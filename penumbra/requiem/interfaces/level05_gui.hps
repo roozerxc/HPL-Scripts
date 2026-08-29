@@ -1,0 +1,215 @@
+int glCount=0;
+int glCurrentChar =0;
+
+//------------------------------------------------------------
+void ClickDiagnosticsImage(string asName, string asMessage, int alVal)
+{
+	SetWidgetInt("CommandBox","SelectedItem",-1);	
+	SetWidgetStringTrans("CommandBox","Text","GUI","Select Command");
+	
+	SetWidgetBool("DiagnosticsWindow","Visible",true);
+	SetWidgetBool("DiagnosticsWindow","Enabled",true);
+	SetAttentionWidget("DiagnosticsWindow");
+	
+	SetWidgetString("DiagnosticsText","Text","");	
+	
+	PlayGuiSound("gui_open_icon", 0.4f);
+}
+
+
+void CloseDiagnosticsWindow(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("DiagnosticsWindow","Visible",false);
+	SetWidgetBool("DiagnosticsWindow","Enabled",false);
+	SetAttentionWidget("");	
+	
+	PlayGuiSound("gui_close_icon", 0.4f);
+}
+
+void OpenCurrentCommand(string asName, string asMessage, int alVal)
+{
+	int lSelected = GetWidgetInt("CommandBox","SelectedItem");
+	
+	if(lSelected < 0)
+		PlayGuiSound("gui_popup_open", 0.9f);
+}
+void SelectCurrentCommand(string asName, string asMessage, int alVal)
+{
+	PlayGuiSound("gui_popup_select", 0.5f);
+}
+
+void RunCurrentCommand(string asName, string asMessage, int alVal)
+{
+	int lSelected = GetWidgetInt("CommandBox","SelectedItem");
+	if(lSelected <0)
+	{
+		WriteCommandText("DiagCommandText00");
+		PlayGuiSound("gui_button_off",0.8f);
+		return;
+	}
+	if(lSelected >=0)
+	{
+		PlayGuiSound("gui_button_on", 1);
+	}
+	
+	//Send message
+	if(lSelected == 0)
+	{	
+		if(GetLocalVar("ParaboleOn")==0)
+		{
+			WriteCommandText("ParaboleSendMessageFail");
+		}
+		else
+		{
+			if(GetLocalVar("ParaboleCalibrated")==0)
+			{
+				WriteCommandText("ParaboleSendMessageFail2");
+			}
+			else
+			{
+				if(GetLocalVar("SignalSent")==0)
+				{
+					WriteCommandText("ParaboleSendMessageSuccess");
+					SetLocalVar("SignalSent",1);
+				}
+				else
+				{
+					WriteCommandText("ParaboleSendMessageDone");
+				}
+			}
+		}
+	}
+	//Calibrate
+	else if(lSelected == 1)
+	{	if(GetLocalVar("ParaboleCalibrated")==0)
+		{
+			if(GetLocalVar("ParaboleOn")==0)
+			{
+				WriteCommandText("ParaboleCalibrateFail");
+			}
+			else
+			{
+				WriteCommandText("ParaboleCalibrateSuccess");	
+				SetLocalVar("ParaboleCalibrated",1);
+			}
+		}
+		else
+		{
+			WriteCommandText("ParaboleCalibrateDone");
+		}
+		
+	}
+	//Properties
+	else if(lSelected == 2)
+	{	
+		if(GetLocalVar("ParaboleOn")==0)
+		{
+			WriteCommandText("ParabolePropertiesBad");
+		}
+		else
+		{
+			if(GetLocalVar("ParaboleCalibrated")==0)
+				WriteCommandText("ParabolePropertiesBad2");
+			else
+				WriteCommandText("ParabolePropertiesGood");
+		}
+	}
+	
+}
+
+void WriteCommandText(string asText)
+{
+	glCurrentChar =0;
+	SetWidgetInt("DiagnosticsText","MaxTextLength",glCurrentChar); 
+	SetWidgetStringTrans("DiagnosticsText","Text","GUI_exp",asText);
+}
+
+
+
+void DoSound(int xButton)
+{
+	PlayGuiSound("gui_button_ok",0.8f);
+}
+
+//------------------------------------------------------------
+
+void PressCloseTerminal(string asName, string asMessage, int alVal)
+{
+	CloseScreenGui();	
+}
+
+//------------------------------------------------------------
+
+void PressOK(int xButton)
+{
+	PlayGuiSound("gui_button_ok", 1);
+}
+
+//------------------------------------------------------------
+
+
+
+///////////////////////////////////////
+/*This function is run once, when gui is loaded*/
+/* (This means all callbacks etc should be done here)*/
+void OnLoad()
+{
+	PlayGuiSound("gui_login", 0.8f);
+	
+	SetWidgetCallback("CloseTerminal","ButtonPressed","PressCloseTerminal");
+	
+	///////////////////
+	//Icons
+	SetWidgetCallback("DiagnosticsImage","MouseDoubleClick","ClickDiagnosticsImage");
+		
+	///////////////////
+	//Diagnostics Window
+	SetWidgetCallback("CloseDiagnosticsWindow","ButtonPressed","CloseDiagnosticsWindow");
+	
+	SetWidgetCallback("RunCommand","ButtonPressed","RunCurrentCommand");
+	SetWidgetCallback("CommandBox","MouseDown","SelectCurrentCommand");
+	SetWidgetCallback("CommandBox","MouseUp","OpenCurrentCommand");
+	
+	AddWidgetItemTrans("CommandBox", "GUI_exp", "Send message");
+	AddWidgetItemTrans("CommandBox", "GUI_exp", "Calibrate signal");
+	AddWidgetItemTrans("CommandBox", "GUI_exp", "Statistics");
+	
+}
+
+///////////////////////////////////////
+/*This function is run when gui is started*/
+void OnStart()
+{
+	
+}
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+	if(glCurrentChar > 1000) return;
+	
+	glCount++;
+	if(glCount == 4)
+	{
+		glCount =0;
+		glCurrentChar++;
+		SetWidgetInt("DiagnosticsText","MaxTextLength",glCurrentChar);
+				
+	}
+}
+
+///////////////////////////////////////
+/*This function is run when gui exits*/
+void OnExit()
+{
+	PlayGuiSound("gui_logout", 0.5f);
+	SetLampLit("terminal01", false, true);
+	
+	
+	if(GetLocalVar("SignalSent")==1)
+	{
+		SetLocalVar("SignalSent",2);
+		CreateTimer("sendsignal",0.3, "SendSignal",false);		
+	}
+}

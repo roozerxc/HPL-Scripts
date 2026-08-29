@@ -1,0 +1,165 @@
+#include "interfaces/GuiSet_Interface.hps"
+#include "helpers/helper_props.hps"
+#include "helpers/helper_audio.hps"
+#include "helper_eventdb.hps"
+#include "helper_map.hps"
+
+//-----------------------------------------------
+
+
+
+
+//------------------------------------------------------------
+
+class cScrEntityBasePhone: iScrGuiSetBase
+{
+	///////////////////////////////////////
+	/*This function is run once, when gui is loaded*/
+	/* (This means all callbacks etc should be done here)*/
+	void OnLoad()
+	{
+		//-------------------------------------------------------
+	
+		/////////////////////////////////////////
+		// DEBUG CALLERS
+		/////////////////////////////////////////
+	
+		//-------------------------------------------------------
+		if(cLux_ScriptDebugOn())
+		{
+			
+		}
+					
+		@mpGUI = mBaseObj.GetSet();
+		
+		mpGUI.GetWidgetFromName("BackgroundScreen").SetVisible(false);
+		
+		////////////////
+		// CREATE LABLES FOR INCOMING CALL
+		cWidgetLabel@ pIncomingCall = cast<cWidgetLabel>(mpGUI.GetWidgetFromName("LabelCallIncoming"));
+		pIncomingCall.SetTextAlign(eFontAlign_Center);
+		
+		AddCallback("AnswerButton", eGuiMessage_ButtonPressed, "Answer");
+		AddCallback("AnswerButton", eGuiMessage_MouseDown, "Answer");
+		
+		AddCallback("HangupButton", eGuiMessage_ButtonPressed, "Hangup");
+		AddCallback("HangupButton", eGuiMessage_MouseDown, "Hangup");
+		
+		msCallerID = "";
+		msCallerIDSMS = "";
+		//mbPhoneButtonPressed = false;
+		//mlPhoneState = 0;
+	}
+	
+	///////////////////////////////////////
+	/*This function is run when gui is started*/
+	void OnStart()
+	{
+
+	}
+	
+	///////////////////////////////////////
+	/*This function is run 60 times a sec*/
+	void OnUpdate(float afTimeStep)
+	{
+		if(cScript_GetGlobalVarBool("PlayerDidNotAnswerInTime") == true && msCallerIDSMS == "")
+		{
+			DropFocus();
+		}
+	}
+
+	///////////////////////////////////////
+	/*This function is run when gui exits*/
+	void OnExit()
+	{
+
+	}
+
+	//-------------------------------------------------------
+	
+	/////////////////////////////////////////
+	// INIT CALLER AND VOICE DEPENDING ON GLOBAL VARS
+	/////////////////////////////////////////
+	
+	//-------------------------------------------------------
+	
+	void SetupCaller()
+	{
+
+	}
+	
+	//-------------------------------------------------------
+	
+	/////////////////////////////////////////
+	// PHONE BUTTON
+	/////////////////////////////////////////
+	
+	//-------------------------------------------------------
+	
+	
+	//-------------------------------------------------------
+	
+	/////////////////////////////////////////
+	// ANSWER OR HANGUP
+	/////////////////////////////////////////
+	
+	//-------------------------------------------------------
+	
+	void Answer(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+	}
+	
+	//-------------------------------------------------------
+	
+	void Hangup(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+	}
+	
+	//-------------------------------------------------------
+	
+	/////////////////////////////////////////
+	// READ SMS OR CLOSE PHONE
+	/////////////////////////////////////////
+	
+	//-------------------------------------------------------
+	
+	void Yes(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+	}
+	
+	//-------------------------------------------------------
+	
+	void No(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		DropFocus();
+	}
+	
+	//-------------------------------------------------------
+	
+	void Close(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		DropFocus();
+	}
+	
+	//-------------------------------------------------------
+	
+	/////////////////////////////////////////
+	// START AND EXIT THE TERMINAL
+	/////////////////////////////////////////
+	
+	//-------------------------------------------------------
+	
+	void OnPlayerEnter()
+	{
+		
+	}
+	
+	void OnPlayerExit()
+	{
+		mpGUI.GetWidgetFromName("BackgroundScreen").SetVisible(false);
+	}
+
+	cGuiSet@ mpGUI;
+	tString msCallerID;
+	tString msCallerIDSMS;
+}

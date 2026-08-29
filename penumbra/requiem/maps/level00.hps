@@ -1,0 +1,180 @@
+
+void ComputerBlink(string asTimer)
+{
+	if(asTimer == "computerblink1")
+	{
+		SetLampLit("terminal01", true,true);
+		CreateTimer("computerblink2",1.5f,"ComputerBlink",false);
+	}
+	else if(asTimer == "computerblink2")
+	{
+		SetLampLit("terminal01", false,false);
+		CreateTimer("computerblink1",1.5f,"ComputerBlink",false);
+	}
+}
+
+void IntroEvents(string asTimer)
+{
+	if(asTimer == "fadein")
+	{
+		StartPlayerLookAt("lookat",0.08f, 0.08f);
+		
+		FadeIn(6);
+		SetDepthOfFieldActive(true,0);
+		
+		CreateTimer("event2",1,"IntroEvents",false);
+	}
+	
+	else if(asTimer == "event2")
+	{
+		SetDepthOfFieldActive(false,9);
+		
+		CreateTimer("event3",0.2,"IntroEvents",false);
+	}
+	
+	else if(asTimer == "event3")
+	{
+		StartPlayerLookAt("lookat1",0.05f, 0.05f);
+		
+		CreateTimer("event3.1",2,"IntroEvents",false);
+		CreateTimer("event4",4,"IntroEvents",false);
+		
+		PlayGuiSound("player_scare_low", 0.5f);
+	}
+	
+	else if(asTimer == "event3.1")
+	{
+		PlayGuiSound("player_scare_low", 0.4f);
+	}
+	
+	else if(asTimer == "event4")
+	{
+		StartPlayerLookAt("lookat2",0.1f, 0.1f);
+		
+		CreateTimer("event5",2,"IntroEvents",false);
+		
+		PlayGuiSound("player_scare_low", 0.3f);
+	}
+	
+	else if(asTimer == "event5")
+	{
+		PlayGuiSound("player_scare_low", 0.2f);
+		
+		StartPlayerLookAt("lookat1",0.1f, 0.1f);
+		
+		CreateTimer("event6",0.4f,"IntroEvents",false);
+		
+		CreateSoundEntity("lookat3", "exp00_door_open", "lookat3");
+		CreateSoundEntity("lookat31", "infected_hunting", "lookat31");
+	}
+	
+	else if(asTimer == "event6")
+	{
+		StartPlayerLookAt("lookat3",8, 8);
+		
+		CreateTimer("event7",0.5f,"IntroEvents",false);
+		
+		PlayGuiSound("player_scare_high", 1);
+	}
+	
+	else if(asTimer == "event7")
+	{
+		StartPlayerLookAt("lookat4",3, 3);
+		
+		CreateTimer("event8",1.5f,"IntroEvents",false);
+		
+		SetPlayerPose("Crouch", false);	
+		
+		FadeOut(8);
+		
+		PlayGuiSound("19_smack_head", 1);
+	}
+	
+	else if(asTimer == "event8")
+	{
+		CreateSoundEntity("lookat32", "infected_hunting", "lookat32");
+		
+		CreateTimer("event9",3,"IntroEvents",false);
+		
+		SetDepthOfFieldActive(true,3);
+	}
+	
+	else if(asTimer == "event9")
+	{
+		CreateSoundEntity("lookat33", "infected_hunting", "lookat33");
+		
+		DestroyTimer("computerblink1");
+		DestroyTimer("computerblink2");
+		
+		FadeOutSoundEntity("amb", 6);
+		
+		SetLampLit("terminal01", false,false);
+		PlayGuiSound("exp00_message_beep_evil", 1);
+		
+		CreateTimer("nextlevel",6,"IntroEvents",false);
+	}
+	
+	else if(asTimer == "nextlevel")
+	{
+		ChangeMap("level01.dae", "Link01", 
+				  "", "",  //Start and end sounds
+				  0.5f, 0.5f,
+				  "LoadTexts", "level01",	//TEXT MESSAGE CAT AND ENT
+				  "loading_01");	//Load image
+	}
+}
+
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	//MAP INIT
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset004_LivingRoom.snv", 0.01f);
+
+	SetSkyboxActive(false);
+	SetAmbientColor(0,0,0);
+
+	
+	//---- DREAM INIT ----///
+	SetLampLit("lamp01", false,false);
+	
+	SetDepthOfFieldActive(true,0);
+	SetupDepthOfField(0,0.1,0.2);
+	
+	FadeOut(0.01);
+	StartPlayerLookAt("lookat0",50, 50);
+	StartDreamFilter(0.5f, 3);
+	StartEnding1();
+	SetLampLit("terminal01", false,false);
+	SetPlayerActive(false);
+	
+	CreateTimer("computerblink1",1,"ComputerBlink",false);
+	CreateTimer("fadein",0.1,"IntroEvents",false);
+	
+	//---- CALLBACK INIT ----//
+	//SetLampLitChangeCallback("terminal01","InteractComputer");
+
+	PreloadSound("infected_hunting.snt");
+	PreloadSound("exp00_message_beep_evil");
+}	
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+	
+}
+
+void OnExit()
+{
+	StopDreamFilter(0.5f);
+}

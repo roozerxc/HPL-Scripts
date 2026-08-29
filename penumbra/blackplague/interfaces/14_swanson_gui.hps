@@ -1,0 +1,126 @@
+//------------------------------------------------------------
+
+void ClickConstructionFile(string asName, string asMessage, int alVal)
+{
+	CreateGuiPopUpTrans(	"GUI","Error",
+				"GUI","CorruptFile",
+				"GUI","OK",
+				"", "",
+				"DoSound2");
+				
+	PlayGuiSound("gui_button_off", 1);
+}
+
+void DoSound2(int xButton)
+{
+	PlayGuiSound("gui_button_ok", 1);
+}
+//------------------------------------------------------------
+
+void OpenChat(int alButton)
+{
+	SetLocalVar("chat_started",1);
+		
+	PlayGuiSound("general_chat_start",1);
+	
+	SetWidgetBool("ChatWindow","Visible",true);
+	SetWidgetBool("ChatWindow","Enabled",true);
+	SetAttentionWidget("ChatWindow");	
+	
+	//TODO: Here should be the real messages.
+		AddRadioMessage(" ", " ","general_static_start1.ogg");
+	AddRadioMessage("voice_swanson", "14_01_1","voice_swanson_14_01_1.ogg");
+	AddRadioMessage("voice_swanson", "14_01_2","voice_swanson_14_01_2.ogg");
+		AddRadioMessage(" ", " ","general_static_misc3.ogg");
+	AddRadioMessage("voice_swanson", "14_01_3","voice_swanson_14_01_3.ogg");
+	AddRadioMessage("voice_swanson", "14_01_4","voice_swanson_14_01_4.ogg");
+	AddRadioMessage("voice_swanson", "14_01_5","voice_swanson_14_01_5.ogg");
+		AddRadioMessage(" ", " ","general_static_misc1.ogg");
+	AddRadioMessage("voice_swanson", "14_01_6","voice_swanson_14_01_6.ogg");
+	
+	SetRadioOnEndCallbackGui("ChatOver");
+	
+	StopSoundEntity("incomingchat", false);	
+}
+
+void ChatOver()
+{
+	PlayGuiSound("gui_chat_end",1);
+	
+	SetWidgetBool("ChatWindow","Visible",false);
+	SetWidgetBool("ChatWindow","Enabled",false);
+	SetAttentionWidget("");	
+	
+	AddRadioMessage("voice_clarence", "14_03_1","voice_clarence_14_03_1.ogg");
+	
+	SetLinkLocked("link01", false);
+}
+
+//------------------------------------------------------------
+
+void PressCloseTerminal(string asName, string asMessage, int alVal)
+{
+	CloseScreenGui();	
+}
+
+//------------------------------------------------------------
+
+
+///////////////////////////////////////
+/*This function is run once, when gui is loaded*/
+/* (This means all callbacks etc should be done here)*/
+void OnLoad()
+{
+	PlayGuiSound("gui_login", 0.8f);
+	
+	SetWidgetCallback("CloseTerminal","ButtonPressed","PressCloseTerminal");
+	
+	
+	CreateLocalVar("chat_started",0);
+	
+	if(GetLocalVar("chat_started")==0)
+	{
+		CreateGuiPopUpTrans(	"GUI","Attention",
+					"GUI","IncomingChat",
+					"GUI","Answer",
+					"", "",
+					"OpenChat");
+		
+		SetWidgetBool("VirusFile","Visible",false);
+		SetWidgetBool("VirusFile","Enabled",false);
+	}
+	
+	
+	///////////////////
+	//Icons
+	SetWidgetCallback("BuildingFile","MouseDoubleClick","ClickConstructionFile");
+	
+	
+}
+
+///////////////////////////////////////
+/*This function is run when gui is started*/
+void OnStart()
+{
+	
+}
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+
+}
+
+///////////////////////////////////////
+/*This function is run when gui exits*/
+void OnExit()
+{
+	PlayGuiSound("gui_logout", 0.5f);
+	
+	SetLampLit("terminal01", false, true);
+	
+	SetLinkLocked("link02", false);
+	SetLampLit("doorlight", true, true);
+	CreateSoundEntity("dooreffects","14_unlock_door", "dooreffects");
+}

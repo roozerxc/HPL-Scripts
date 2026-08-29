@@ -1,0 +1,514 @@
+//////////////////////
+/*CALLBACK FUNCTIONS*/
+
+////////////////////////////////////
+// NEAR BOUNDS OF MAP
+void EnterBounds(string asParent, string asChild)
+{
+	StartFlash(0.5,0.1,0.5);
+	CreateTimer("teleport", 0.5f, "Teleport",false);
+	SetPlayerActive(false);
+	StartPlayerLookAt("centre", 30, 50);
+		
+}
+
+void Teleport(string asTimer)
+{
+	SetPlayerActive(true);
+	StopPlayerLookAt();
+	TeleportPlayerToArea("playerteleport");	
+}
+
+float fMass;
+void EntityEnterBounds(string asParent, string asChild)
+{
+	MoveEntityToArea(asParent,"centre",20,30,2,"StopEntityMove");
+	
+	fMass = GetBodyProperty(asParent,"Mass");
+	SetBodyProperty(asParent,"Mass", 0);
+	
+	EnterBounds("","");
+}
+
+void StopEntityMove(string asEntity)
+{
+	StartPlayerLookAt(asEntity, 7, 15);
+	
+	SetBodyProperty(asEntity,"Mass", fMass);
+	
+	CreateTimer("looky", 0.7f, "StopEntityMove2",false);
+}
+
+void StopEntityMove2(string asTimer)
+{
+	StopPlayerLookAt();
+}
+
+
+
+
+////////////////////////////////////
+// TUT 01 - WALK AND LOOK TUTORIAL 
+void StartWalkAndLookTutorial()
+{
+	SetSubTitleBlackText(true);
+	
+	
+	//Welcome
+	AddSubTitleTrans("00_tutorial", "tut_01_01", 6);	
+	
+	//Movement
+	AddToTempStringTrans("00_tutorial", "tut_01_02");
+	AddToTempString(" ");
+	AddToTempStringAction("Forward");
+	AddToTempString(", ");
+	AddToTempStringAction("Backward");
+	AddToTempString(", ");
+	AddToTempStringAction("Left");
+	AddToTempString(" ");
+	AddToTempStringTrans("Misc", "and");
+	AddToTempString(" ");
+	AddToTempStringAction("Right");
+	AddToTempString(".");
+	AddSubTitleTempString(8);
+	
+	//Look
+	AddSubTitleTrans("00_tutorial", "tut_01_03", 5);
+	
+	//Run
+	AddToTempStringTrans("00_tutorial", "tut_01_04_1");
+	AddToTempString(" ");
+	AddToTempStringAction("Run");
+	AddToTempString(" ");
+	AddToTempStringTrans("00_tutorial", "tut_01_04_2");
+	AddSubTitleTempString(5);
+	
+	CreateTimer("jumptut", 6+8+5+5+2, "JumpTut01",false);
+}
+
+void JumpTut01(string asTimer)
+{
+	StartFlash(0.3,0.1,0.3);
+	SetAmbientColor(0.5,0.5,0.5);
+	CreateTimer("jumptut2", 0.3, "JumpTut02",false);	
+}
+
+void JumpTut02(string asTimer)
+{
+	TeleportPlayerToArea("centre");	
+	SetGameEntityActive("crate01",true);
+	StartPlayerLookAt("jumparea01",1.55f, 15);
+	SetPlayerActive(false);
+	SetWideScreenActive(true);
+	
+	CreateTimer("jumptut3", 3, "JumpTut03",false);
+	
+	AddToTempStringTrans("00_tutorial", "tut_01_05_1");
+	AddToTempString(" ");
+	AddToTempStringAction("Jump");
+	AddToTempString(" ");
+	AddToTempStringTrans("00_tutorial", "tut_01_05_2");
+	AddSubTitleTempString(9);
+}
+
+void JumpTut03(string asTimer)
+{
+	StopPlayerLookAt();
+	SetPlayerActive(true);
+	SetWideScreenActive(false);
+}
+
+void EnterJumpArea01(string asParent, string asChild)
+{
+	RemoveEntityCollideCallback("Enter","Player","jumparea01");
+	
+	AddSubTitleTrans("00_tutorial", "tut_01_06", 6);
+	CreateTimer("jumptut4", 8, "JumpTut04",false);	
+}
+
+void JumpTut04(string asTimer)
+{
+	StartFlash(0.5,0.5,0.5);
+	CreateTimer("jumptut5", 0.5, "JumpTut05",false);	
+}
+
+void JumpTut05(string asTimer)
+{
+	TeleportPlayerToArea("centre");	
+	SetGameEntityActive("crate01",false);
+		
+	StartInteractTutorial();
+}
+
+
+
+////////////////////////////////////
+// TUT 02 - INTERACT TUTORIAL 
+void StartInteractTutorial()
+{
+	SetGameEntityActive("crate02",true);	
+	
+	//Grabbing text
+	AddSubTitleTrans("00_tutorial", "tut_02_01", 5.5f);	
+	AddToTempStringTrans("00_tutorial", "tut_02_02");
+	AddToTempString(" ");
+	AddToTempStringAction("Interact");
+	AddToTempString(".");
+	AddSubTitleTempString(8);
+	
+	//AddSubTitleTrans("00_tutorial", "tut_02_03", 8);
+
+	StartPlayerLookAt("jumparea01",1.55f, 15);
+	SetPlayerActive(false);
+	SetWideScreenActive(true);
+	
+	CreateTimer("interact_tut1", 8, "InteractTut01",false);
+}
+
+void InteractTut01(string asTimer)
+{
+	//SetGameEntityActive("coffin",true);
+	
+	StopPlayerLookAt();
+	SetPlayerActive(true);
+	SetWideScreenActive(false);
+	
+	AddEntityCallback("PlayerInteract","crate02","PlayerInteractCrate02");
+	
+	//AddEntityCallback("PlayerInteract","coffin","PlayerInteractCoffin");
+}
+void PlayerInteractCrate02(string asEntity)
+{
+	RemoveEntityCallback("PlayerInteract","crate02");
+		
+	AddSubTitleTrans("00_tutorial", "tut_02_03", 8);
+	
+	SetGameEntityActive("coffin",true);
+	AddEntityCallback("PlayerInteract","coffin","PlayerInteractCoffin");
+}
+
+void PlayerInteractCoffin(string asEntity)
+{
+	RemoveEntityCallback("PlayerInteract","coffin");
+	
+	CreateTimer("interact_tut1_2", 1.5f, "InteractTut01_2",false);
+} 
+void InteractTut01_2(string asTimer)
+{
+	AddSubTitleTrans("00_tutorial", "tut_02_03_add", 4);
+	
+	AddEntityCallback("PlayerInteract","crate02","PlayerInteractCrate");
+}
+void PlayerInteractCrate(string asEntity)
+{
+	RemoveEntityCallback("PlayerInteract","crate02");
+	
+	AddToTempStringTrans("00_tutorial", "tut_02_07_1");
+	AddToTempString(" ");
+	AddToTempStringAction("Rotate");
+	AddToTempString(" ");
+	AddToTempStringTrans("00_tutorial", "tut_02_07_2");
+	AddSubTitleTempString(7);
+	AddSubTitleTrans("00_tutorial", "tut_02_08",7);
+} 
+void Crate02InCoffin(string asParent, string asChild)
+{
+	RemoveEntityCollideCallback("Enter","crate02","coffinarea");
+	
+	AddSubTitleTrans("00_tutorial", "tut_02_04", 2);
+	SetPlayerActive(false);
+	SetWideScreenActive(true);
+	
+	CreateTimer("interact_tut2", 2, "InteractTut02",false);
+}
+
+void InteractTut02(string asTimer)
+{
+	SetGameEntityActive("crate03",true);
+	
+	StartPlayerLookAt("lookarea01",1.55f, 15);
+	CreateTimer("interact_tut3", 4, "InteractTut03",false);
+	
+	AddSubTitleTrans("00_tutorial", "tut_02_05", 11);
+	AddSubTitleTrans("00_tutorial", "tut_02_06", 6);
+}
+
+void InteractTut03(string asTimer)
+{
+	StopPlayerLookAt();
+	SetPlayerActive(true);
+	SetWideScreenActive(false);
+	
+	SetGameEntityActive("stain01",true);
+}
+
+void Crate03InLight(string asParent, string asChild)
+{
+	RemoveEntityCollideCallback("Enter","crate03","lightarea");
+	
+	StartFlash(2.5,1,0.9);
+	CreateTimer("interact_tut4", 2.5, "InteractTut04",false);
+	
+}
+
+
+void InteractTut04(string asTimer)
+{
+	SetLight3DVisible("pointLight2", false);
+	SetGameEntityActive("stain01",false);
+	
+	SetGameEntityActive("crate02",false);
+	SetGameEntityActive("crate03",false);
+	SetGameEntityActive("coffin",false);
+	
+	TeleportPlayerToArea("centre");	
+	
+	StartInventoryTutorial();
+}
+
+////////////////////////////////////
+// TUT 03 - INVENTORY TUTORIAL 
+void StartInventoryTutorial()
+{
+	AddSubTitleTrans("00_tutorial", "tut_03_01", 5);
+		
+	
+	CreateTimer("inv_tut1", 4, "InvTut01",false);
+}
+
+
+void InvTut01(string asTimer)
+{
+	SetGameEntityActive("shelf01",true);
+	MoveEntityToArea("shelf01", "shelfgoal", 8, 10, 0.1, "ShelfInPlace");
+	
+	SetPlayerActive(false);
+	SetWideScreenActive(true);
+	StartPlayerLookAt("shelfgoal",1.55f, 15);
+}
+
+void ShelfInPlace(string asEntity)
+{
+	StopPlayerLookAt();
+	SetPlayerActive(true);
+	SetWideScreenActive(false);
+	
+	AddToTempStringTrans("00_tutorial", "tut_03_02");
+	AddToTempString(" ");
+	AddToTempStringAction("Interact");
+	AddToTempString(".");
+	AddSubTitleTempString(5);
+	
+	CreateTimer("inv_tut2", 0.1, "InvTut02",false);
+}
+
+void InvTut02(string asTimer)
+{
+	SetGameEntityActive("chemA",true);
+	SetGameEntityActive("chemB",true);
+}
+
+void PickUpItem(string asItem)
+{
+	AddLocalVar("ItemCount",1);
+	
+	if(GetLocalVar("ItemCount")==2)
+	{
+		AddSubTitleTrans("00_tutorial", "tut_03_03", 5);
+		AddToTempStringTrans("00_tutorial", "tut_03_04_1");
+		AddToTempString(" ");
+		AddToTempStringAction("Inventory");
+		AddToTempString(" ");
+		AddToTempStringTrans("00_tutorial", "tut_03_04_2");
+		AddSubTitleTempString(7);
+	}
+}
+
+void CombineItems(string asItem1, string asItem2, int alSlotIndex)
+{
+	RemoveItem("chemA");
+	RemoveItem("chemB");
+	
+	GiveItem("chemC", "tutorial_chemical_C.ent",alSlotIndex);
+	
+	SetInventoryMessageTrans("00_tutorial", "tut_03_05");
+}
+
+void UseItem(string asItem, string asEntity)
+{
+	RemoveItem("chemC");
+	
+	AddBodyForce("shelf01","world",-20000,10000, 0);
+	
+	StartFlash(2.5,1,0.9);
+	CreateTimer("inv_tut3", 2.5, "InvTut03",false);
+}
+
+void InvTut03(string asTimer)
+{
+	SetGameEntityActive("shelf01",false);
+	TeleportPlayerToArea("centre");	
+	
+	StartSneakTutorial();
+}
+
+
+////////////////////////////////////
+// TUT 04 - SNEAK TUTORIAL 
+void StartSneakTutorial()
+{
+	SetSubTitleBlackText(false);
+	SetSkyboxActive(true);
+	SetSkyboxColor(0,0,0,0);
+	
+	SetAmbientColor(0.0,0.0,0.0);
+	SetFogProperties(5, 		//The distance at which fog start
+			40,  		//The distance at which fog has reach max intensity
+			0,0,0   	//Color of fog (r,g,b)
+					//Setting this to color of the skybox
+			);
+	
+	FadeLight3D("pointLight1",0,0,0,0, 500,4);
+	
+	SetGameEntityActive("lamp01",true);
+	SetLight3DVisible("light01", true);
+	
+	
+	
+	AddSubTitleTrans("00_tutorial", "tut_04_01", 8);
+	AddToTempStringTrans("00_tutorial", "tut_04_02");
+	AddToTempString(" ");
+	AddToTempStringAction("Crouch");
+	AddToTempString(".");
+	AddSubTitleTempString(8);
+	AddSubTitleTrans("00_tutorial", "tut_04_03", 9);
+	AddSubTitleTrans("00_tutorial", "tut_04_04", 11);
+	AddSubTitleTrans("00_tutorial", "tut_04_05", 8);
+	AddSubTitleTrans("00_tutorial", "tut_04_06", 8);
+	
+	CreateTimer("sneak_tut1", 8+8+9+11+8+8, "SneakTut01",false);
+}
+
+void SneakTut01(string asTimer)
+{
+	FadeOut(3);
+	CreateTimer("sneak_tut2", 3, "SneakTut02",false);	
+}
+
+
+void SneakTut02(string asTimer)
+{
+	ResetGame();
+}
+
+
+
+
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	//---- MAP INIT ------------
+	//SetMapGameNameTrans("SaveNames", "level14_cave");
+
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset026_Jensy.snv", 0.01f);
+	
+	PlayGameMusic("Penumbra_BP_T1", 0.7f,1,true, 0);
+	
+	// LEVEL INIT
+	SetAmbientColor(0.3,0.3,0.3);
+	SetSkyboxActive(true);
+	SetSkyboxColor(1,1,1,1);
+	
+	SetFogActive(true);
+	SetFogCulling(true);
+	SetFogProperties(5, 		//The distance at which fog start
+			40,  		//The distance at which fog has reach max intensity
+			1,1,1   	//Color of fog (r,g,b)
+					//Setting this to color of the skybox
+			);
+	
+	///////////////////////
+	//Collide callbacks
+	for(int i=1; i <=4; ++i)
+	{	
+		AddEntityCollideCallback("Enter","Player","bounds0"+i,"EnterBounds");
+		
+		AddEntityCollideCallback("Enter","crate02","bounds0"+i,"EntityEnterBounds");
+		AddEntityCollideCallback("Enter","crate03","bounds0"+i,"EntityEnterBounds");
+		
+	}
+	
+	AddEntityCollideCallback("Enter","Player","jumparea01","EnterJumpArea01");
+	
+	AddEntityCollideCallback("Enter","crate02","coffinarea","Crate02InCoffin");
+	
+	AddEntityCollideCallback("Enter","crate03","lightarea","Crate03InLight");
+	
+	///////////////////////
+	//Other callbacks
+	AddPickupCallback("chemA","PickUpItem");
+	AddPickupCallback("chemB","PickUpItem");
+	
+	AddCombineCallback("chemA","chemB", "CombineItems");
+	
+	AddUseCallback("chemC", "shelf01", "UseItem");
+	
+	///////////////////////
+	//Variables
+	CreateLocalVar("ItemCount",0);
+	
+	///////////////////////
+	//Entity setup
+	SetGameEntityActive("crate01",false);
+	SetGameEntityActive("crate02",false);
+	SetGameEntityActive("crate03",false);
+	SetGameEntityActive("coffin",false);
+	SetGameEntityActive("shelf01",false);
+	SetObjectInteractMode("shelf01","Static");
+	SetGameEntityActive("chemA",false);
+	SetGameEntityActive("chemB",false);
+	SetGameEntityActive("lamp01",false);
+	SetGameEntityActive("stain01",false);
+	
+	SetLight3DVisible("light01", false);
+	
+	
+	
+	StartWalkAndLookTutorial();
+	//StartInteractTutorial();
+	//StartInventoryTutorial();
+	//StartSneakTutorial();
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+
+
+
+
+
+
+
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+}
+
+
+
+

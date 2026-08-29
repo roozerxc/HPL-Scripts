@@ -1,0 +1,655 @@
+/////////////////////////////
+// START HIVEMIND SPEAKS
+
+
+//------------------ 01 -------------------------
+
+void HiveMindSpeaks01()
+{
+	AddRadioMessage("voice_hive", "21_07_2","voice_hive_21_07_2.ogg");
+	AddRadioMessage("voice_hive", "21_07_3","voice_hive_21_07_3.ogg");
+	AddRadioMessage("voice_hive", "21_07_4","voice_hive_21_07_4.ogg");		
+	
+	SetRadioOnEndCallback("HiveMindStopSpeak01");
+	
+	SetLampLit("florescent03", true,true);
+	
+	//PlayGameMusic("Penumbra_BP_C7.ogg", 0.9f,0.1f,true, 0);
+}
+
+void HiveMindStopSpeak01()
+{
+	SetDoorLocked("infirmarydoor03", false);
+	AddBodyImpulse("infirmarydoor03_doorShape","World",0,0,25);
+	
+	SetLampLit("florescent03", false,true);
+	SetLampLit("florescent04", true,true);
+}
+
+//----------------- 02 --------------------------
+
+void StartSpeech02(string asParent, string asChild)
+{
+	RemoveEntityCollideCallback("Enter",asParent,asChild);
+	
+	HiveMindSpeaks02();
+	SetDoorLocked("infirmarydoor03", true);
+	
+	PlaySoundEntity("pamb", false);
+}
+
+float fFlashIn =0.5;
+float fFlashImage =0.6;
+float fFlashOut =0.7;
+void HiveMindSpeaks02()
+{
+	PlayGameMusic("Penumbra_BP_C9.ogg", 0.7f,0.1f,true, 0);
+	
+	PlayGuiSound("horror_thump",1);
+	StartImageFlash(fFlashIn,fFlashImage,fFlashOut,"flashback01.jpg",true,true);
+	AddRadioMessage("voice_hive", "21_07_5","voice_hive_21_07_5.ogg");
+	
+	SetRadioOnEndCallback("HiveMindSpeaks02_02");
+}
+
+void HiveMindSpeaks02_02()
+{
+	PlayGuiSound("horror_thump",1);
+	StartImageFlash(fFlashIn,fFlashImage,fFlashOut,"flashback02.jpg",true,true);
+	AddRadioMessage("voice_hive", "21_07_6","voice_hive_21_07_6.ogg");
+	SetRadioOnEndCallback("HiveMindSpeaks02_03");
+}
+
+void HiveMindSpeaks02_03()
+{
+	PlayGuiSound("horror_thump",1);
+	StartImageFlash(fFlashIn,fFlashImage,fFlashOut,"flashback03.jpg",true,true);
+	AddRadioMessage("voice_hive", "21_07_7","voice_hive_21_07_7.ogg");
+	SetRadioOnEndCallback("HiveMindSpeaks02_04");
+}
+
+void HiveMindSpeaks02_04()
+{
+	PlayGuiSound("horror_thump",1);
+	StartImageFlash(fFlashIn,fFlashImage,fFlashOut,"flashback04.jpg",true,true);
+	AddRadioMessage("voice_hive", "21_07_8","voice_hive_21_07_8.ogg");
+	SetRadioOnEndCallback("HiveMindSpeaks02_05");
+}
+
+void HiveMindSpeaks02_05()
+{
+	PlayGuiSound("horror_thump",1);
+	StartImageFlash(fFlashIn,fFlashImage,fFlashOut,"flashback05.jpg",true,true);
+	AddRadioMessage("voice_hive", "21_07_9","voice_hive_21_07_9.ogg");				
+	SetRadioOnEndCallback("HiveMindStopSpeak02");
+}
+
+void HiveMindStopSpeak02()
+{
+	SetDoorLocked("infirmarydoor01", false);
+	AddBodyImpulse("infirmarydoor01_doorShape","World",-25,0,0);
+	
+	SetLampLit("florescent04", false,true);
+	SetLampLit("florescent02", true,true);
+	
+	StopGameMusic(0.3f, 0);
+	
+	StopSoundEntity("pamb", false);
+	FadeOutSoundEntity("amb", 0.3f);
+	StopSoundEntity("vamb1", false);
+	StopSoundEntity("vamb2", false);
+}
+
+//---------------- 03 ---------------------------
+
+void StartSpeech03(string asParent, string asChild)
+{
+	RemoveEntityCollideCallback("Enter",asParent,asChild);
+	SetDoorLocked("infirmarydoor01", true);
+	
+	HiveMindSpeaks03();
+}
+
+void HiveMindSpeaks03()
+{
+	AddRadioMessage("voice_hive", "21_07_10","voice_hive_21_07_10.ogg");
+	AddRadioMessage("voice_hive", "21_07_11","voice_hive_21_07_11.ogg");
+	
+	SetRadioOnEndCallback("HiveMindStopSpeak03");
+}
+
+void HiveMindStopSpeak03()
+{
+	SetDoorLocked("infirmarydoor02", false);
+	AddBodyImpulse("infirmarydoor02_doorShape","World",0,0,25);
+	
+	SetLampLit("florescent02", false,true);
+	SetLampLit("lamp01", true,true);
+}
+
+//-------------------------------------------
+
+
+// STOP HIVEMIND SPEAKS
+/////////////////////////////
+
+/////////////////////////////
+//START ENDING
+
+
+void StartEnding(string asParent, string asChild)
+{
+	PlaySoundEntity("bamb", false);
+	FadeInSoundEntity("amb", 0.1f);
+	
+	PlayGameMusic("Penumbra_EP1_A4.ogg", 1,0.02f,true, 0);
+	
+	RemoveEntityCollideCallback("Enter",asParent,asChild);
+	SetDoorLocked("infirmarydoor02", true);
+	
+	SetSectorPortalActive("1",1, false);
+	SetLampLit("lamp01", true,true);
+	
+	SetGameEntityMaxInteractDist("infirmarydoor02",0);	
+}
+
+//STOP ENDING
+/////////////////////////////
+
+
+/////////////////////////////
+//START TERMINAL
+
+void InteractComputer(bool abOn)
+{
+	if(GetLocalVar("WallCount")==4)
+	{
+		CreateTimer("End",3,"Ending02",false);	
+		
+		SetLampLit("terminal01", true,false);
+		
+		PlayGuiSound("gui_login_22_", 1);
+		
+		SetPlayerActive(false);
+		FadeOut(3);
+		
+		DestroyTimer("breath5");
+		
+		StopGameMusic(0.15f,0);
+	}
+	else if(GetLocalVar("ending")==1)
+	{
+		AddMessageTrans("22_ending", "EventInteractComputer0" + GetLocalVar("CompMess") );
+		SetLampLit("terminal01", false,false);
+	}
+	else
+	{
+		PlayGuiSound("gui_login_22_", 1);
+		
+		SetLampLit("terminal01", true,false);
+		
+		SetPlayerActive(false);
+		FadeOut(3);
+
+		if(GetLocalVar("ending")==0)
+		{
+			CreateTimer("breath1",4,"Breath",false);
+			
+			CreateTimer("End",3,"Ending01",false);	
+			CreateTimer("End2",3.1f,"Ending01",false);	
+			SetLocalVar("ending",1);
+			
+			SetGameEntityActive("notes",true);
+			SetGameEntityActive("calender",true);
+			SetGameEntityActive("link01",true);
+			
+			SetGameEntityMaxInteractDist("infirmarydoor02",2);	
+		}
+	}	
+}
+
+void Ending01(string asTimer)
+{
+	if(asTimer == "End")
+	{
+		FadeLight3D("clight",0,0,0,0,0,0.001);
+		
+		SetLampLit("terminal01",false,false);
+	
+		SetPlayerActive(true);
+		StartEnding1();
+	
+		SetLampLit("terminal01", false,false);
+	
+		AddSubTitleTrans("22_ending", "EventInteractComputer02",6);
+	}
+	
+	if(asTimer == "End2")
+	{
+		StartDreamFilter(0.1f, 1);
+		PlayGuiSound("gui_logout_22_", 0.8f);
+	}
+}
+
+void Ending02(string asTimer)
+{
+	SetPlayerActive(true);
+	StartEnding2();
+}
+
+//STOP TERMINAL
+/////////////////////////////
+
+
+/////////////////////////////
+//START MISC INTERACTIONS
+
+int glDestroyWall=0;
+void InteractAtEnd(string asEntity)
+{
+	if(GetLocalVar("ending")==0) return;
+	
+	if(asEntity == "notes")
+	{
+		AddSubTitleTrans("22_ending","DescNotes",3);
+		glDestroyWall =0;
+		SetGameEntityActive("notes",false);
+	
+		AddLocalVar("BreathCount",1);
+		AddLocalVar("CompMess",1);
+	}
+	else if(asEntity == "calender")
+	{
+		AddSubTitleTrans("22_ending","DescCalender",3);
+		glDestroyWall =1;
+		SetGameEntityActive("calender",false);
+		
+		AddLocalVar("BreathCount",1);
+		AddLocalVar("CompMess",1);
+	}
+	else if(asEntity == "link01")
+	{
+		AddSubTitleTrans("22_ending", "EventDoorLocked02",3);
+		glDestroyWall =2;
+		SetGameEntityActive("link01",false);
+		
+		AddLocalVar("BreathCount",1);
+	}
+	else if(asEntity == "infirmarydoor02")
+	{
+		AddSubTitleTrans("22_ending", "EventDoorLocked01",3);
+		glDestroyWall =3;
+		
+		AddLocalVar("BreathCount",1);
+	}
+	
+	if(GetLocalVar("BreathCount") == 1)
+	{
+		StartPlayerFearFilter(0.1f);
+		
+		PlayGuiSound("horror_3_22", 0.6);
+		
+		DestroyTimer("breath1");
+		CreateTimer("breath2",2.2f,"Breath",false);
+	}
+	if(GetLocalVar("BreathCount") == 2)
+	{
+		StartPlayerFearFilter(0.35f);
+		
+		DestroyTimer("breath2");
+		CreateTimer("breath3",2,"Breath",false);
+	}
+	if(GetLocalVar("BreathCount") == 3)
+	{
+		StartPlayerFearFilter(0.65f);
+		
+		DestroyTimer("breath3");
+		CreateTimer("breath4",1.8f,"Breath",false);
+	}
+	if(GetLocalVar("BreathCount") == 4)
+	{
+		StartPlayerFearFilter(1);
+		
+		PlayGuiSound("horror_4_22", 1);
+		
+		DestroyTimer("breath4");
+		CreateTimer("breath5",1.4f,"Breath",false);
+	}
+	
+	SetPlayerActive(false);
+	CreateTimer("destroy",2,"DestroyWall01",false);
+	
+	PlayGuiSound("horror_flashback",1);
+}
+
+void Breath(string asTimer)
+{
+	if(asTimer == "breath1")
+	{
+		PlayGuiSound("player_scare_low", 0.5f);
+		
+		CreateTimer("breath1",2.5f,"Breath",false);
+	}
+	if(asTimer == "breath2")
+	{
+		PlayGuiSound("player_scare_low", 0.6f);
+		
+		CreateTimer("breath2",2.2f,"Breath",false);
+	}
+	if(asTimer == "breath3")
+	{
+		PlayGuiSound("player_scare_mid", 0.7f);
+		
+		CreateTimer("breath3",2.0f,"Breath",false);
+	}
+	if(asTimer == "breath4")
+	{
+		PlayGuiSound("player_scare_mid", 0.8f);
+		
+		CreateTimer("breath4",1.8f,"Breath",false);
+	}
+	if(asTimer == "breath5")
+	{
+		PlayGuiSound("player_scare_high", 0.9f);
+		
+		CreateTimer("breath5",1.4f,"Breath",false);
+	}
+}
+
+void DestroyWall01(string asTimer)
+{
+	CreateTimer("destroy",1.2,"DestroyWall02",false);
+	StartFlash(1,0.2,2);
+}
+
+void DestroyWall02(string asTimer)
+{
+	AddLocalVar("WallCount",1);
+	
+	////////////////////////////
+	//Do stuff as more walls disappear
+	if(GetLocalVar("WallCount")==1)
+	{
+		StartDreamFilter(0.2f, 1);
+		
+		SetGameEntityActive("florescent05",false);
+		
+		SetFogActive(true);
+		SetFogProperties(0, //The distance at which fog start
+				5,  //The distance at which fog has reach max intensity
+				0,0,0 //Color of fog (r,g,b)
+				);
+				
+		//PlayGameMusic("Penumbra_EP1_A4.ogg", 0.5,0.1f,true, 0);
+	}
+	else if(GetLocalVar("WallCount")==3)
+	{
+		StartDreamFilter(0.4f, 1);
+		
+		SetMeshActive("noshadow_polySurface193",false);
+		SetMeshActive("polySurface256_noshadow",false);
+		SetMeshActive("polySurface255_noshadow",false);
+		SetMeshActive("polySurface257_noshadow",false);
+		SetMeshActive("ceil_polySurface45_noshadow",false);
+		
+		SetFogProperties(0, //The distance at which fog start
+				4,  //The distance at which fog has reach max intensity
+				0,0,0 //Color of fog (r,g,b)
+				);
+		//PlayGameMusic("Penumbra_EP1_A4.ogg", 0.7,0.1f,true, 0);
+	}
+	else if(GetLocalVar("WallCount")==3)
+	{
+		StartDreamFilter(0.6f, 1);
+		
+		SetFogProperties(0, //The distance at which fog start
+				3,  //The distance at which fog has reach max intensity
+				0,0,0 //Color of fog (r,g,b)
+				);
+		
+		//PlayGameMusic("Penumbra_EP1_A4.ogg", 0.9,0.1f,true, 0);
+	}
+	else if(GetLocalVar("WallCount")==4)
+	{
+		StartDreamFilter(0.8f, 1);
+		
+		FadeLight3D("clight",0.409,0.518,0.598,0.6f,1,0.001);
+		
+		SetLampLit("terminal01", true,false);
+		
+		SetFogProperties(0, //The distance at which fog start
+				2.5,  //The distance at which fog has reach max intensity
+				0,0,0 //Color of fog (r,g,b)
+				);
+		//PlayGameMusic("Penumbra_EP1_A4.ogg", 1,0.1f,true, 0);
+	}
+	
+	
+	////////////////////////////
+	//Do stuff depending on wall that disappears
+	if(glDestroyWall == 0)
+	{
+		SetGameEntityActive("wall3",true);
+		
+		SetMeshActive("wall_polySurface44_noshadow",false);
+		SetMeshActive("pCube11",false);
+		SetMeshActive("nocollide_noshadow_vent010",false);
+		
+		SetGameEntityActive("electronics01",false);
+	}
+	else if(glDestroyWall == 1)
+	{
+		SetGameEntityActive("wall4",true);
+		
+		SetMeshActive("wall_polySurface49_noshadow",false);
+		SetMeshActive("nocollide_noshadow_vent09",false);
+		SetMeshActive("polySurface270_noshadow",false);
+		SetMeshActive("noshadow_nocollide_pCube15",false);
+		SetMeshActive("pPlane4_noshadow",false);
+		SetMeshActive("noshadow_polySurface193",false);
+	}
+	else if(glDestroyWall == 2)
+	{
+		SetGameEntityActive("wall2",true);
+		
+		SetMeshActive("wall_polySurface100_noshadow",false);
+		SetMeshActive("polySurface1_noshadow",false);
+		SetMeshActive("polySurface220_noshadow",false);
+		SetMeshActive("pCube17",false);
+		SetMeshActive("switch4",false);
+		SetMeshActive("polySurface259_noshadow",false);
+		SetMeshActive("polySurface52", false);
+		SetMeshActive("polySurface207",false);
+	}
+	else if(glDestroyWall == 3)
+	{
+		SetGameEntityActive("wall1",true);
+		
+		SetMeshActive("wall_polySurface98",false);
+		SetMeshActive("pPlane6_noshadow",false);
+		SetMeshActive("polySurface206",false);
+		SetMeshActive("polySurface258_noshadow",false);
+		SetMeshActive("polySurface219_noshadow",false);
+		SetMeshActive("polySurface253_noshadow",false);
+		SetMeshActive("polySurface254",false);
+		
+		SetGameEntityActive("infirmarydoor02",false);
+		
+		SetGameEntityActive("collider",true);
+	}
+	
+	SetPlayerActive(true);
+	
+	
+}
+
+//STOP MISC INTERACTIONS
+/////////////////////////////
+
+
+void Vapoorize(string asParent, string asChild)
+{
+	SetEntityHealth(asParent, 0);
+}
+
+
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	//MAP INIT
+	SetSkyboxActive(false);
+	SetAmbientColor(0.12,0.03,0.03);
+	
+	SetMapGameNameTrans("SaveNames", "level20_examination_room");
+	
+	SetSectorProperties("1",	1.0, 1.0, 1.0);
+	SetSectorProperties("2",	1.0, 1.0, 1.0);
+	SetSectorProperties("3",	1.0, 1.0, 1.0);
+	SetSectorProperties("4",	1.0, 1.0, 1.0);
+	SetSectorProperties("5",	1.0, 1.0, 1.0);
+	SetSectorProperties("6",	1.0, 1.0, 1.0);
+	SetSectorProperties("Vent1",	0.3, 0.3, 0.3);
+	SetSectorProperties("Vent2",	0.3, 0.3, 0.3);
+	
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset025_Psychotic.snv", 0.01f);
+	
+	/////////////////////////////////
+	//DREAM INIT
+	StopDreamFilter(0.5f);
+	
+	
+	//ENTITY INIT
+	SetDoorLockedProperties("infirmarydoor01","20_examination_room","","interact_closed_door",true);
+	SetDoorLockedProperties("infirmarydoor02","20_examination_room","EventDoorClosed","interact_closed_door",true);
+	SetDoorLockedProperties("infirmarydoor03","20_examination_room","","interact_closed_door",true);
+	
+	SetDoorLockedProperties("storagedoor01","20_examination_room","","interact_closed_door",true);
+	SetDoorLockedProperties("storagedoor02","20_examination_room","","interact_closed_door",true);
+	
+	//SetLampLit("terminal01",false,false);
+	
+	SetDoorLocked("infirmarydoor03", true);
+	SetDoorLocked("infirmarydoor01", true);
+	SetDoorLocked("infirmarydoor02", true);
+	
+	SetDoorLocked("storagedoor01", true);
+	SetDoorLocked("storagedoor02", true);
+	
+	SetLampLit("florescent03", false,false);
+	SetLampLit("florescent04", false,false);
+	SetLampLit("florescent02", false,false);
+	SetLampLit("lamp01", false,false);
+	
+	SetGameEntityActive("collider",false);
+	
+	StopSoundEntity("pamb", false);
+	StopSoundEntity("bamb", false);
+	
+	//SetGameEntityMaxInteractDist("calender",3);
+	
+	SetGameEntityMaxInteractDist("notes",1.2f);
+	
+	PreloadSound("22_plastic_scare.snt");
+	PreloadSound("22_black_scare.snt");
+	PreloadSound("22_vent_amb.snt");
+	PreloadSound("gui_logout_22_.snt");
+	PreloadSound("gui_login_22_.snt");
+	PreloadSound("horror_thump.snt");
+	PreloadSound("horror_3_22.snt");
+	PreloadSound("horror_4_22.snt");
+	PreloadSound("player_scare_high.snt");
+	PreloadSound("player_scare_mid.snt");
+	PreloadSound("player_scare_low.snt");
+	PreloadSound("horror_flashback.snt");
+	
+	//Descriptions in the last room
+	SetGameEntityActive("notes",false);
+	SetGameEntityActive("calender",false);
+	SetGameEntityActive("link01",false);
+		
+	for(int i=1;i<=4;i++)		
+		SetGameEntityActive("wall"+i,false);
+		
+	//LINK INIT
+	/*SetupLink(	"link01", //Link name
+			"level16_infected_corridors.dae", //New map
+			"link05", //Positon on new map
+			"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+			0.5f , 0.5f);//Fade out and in time (seconds).
+	//SetupLinkLockedProp("link01","interact_locked_metal_door","20_examination_room", "LinkDoorLocked");*/
+	//SetLinkLocked("link01", true);
+	
+	
+		
+	//CALLBACK INIT
+	SetLampLitChangeCallback("terminal01","InteractComputer");
+	
+	for(int i=1;i<=15;i++)	
+	{
+		AddEntityCollideCallback("Enter","junk"+i,"wall1","Vapoorize");
+		AddEntityCollideCallback("Enter","junk"+i,"wall2","Vapoorize");
+		AddEntityCollideCallback("Enter","junk"+i,"wall3","Vapoorize");
+		AddEntityCollideCallback("Enter","junk"+i,"wall4","Vapoorize");
+	}
+	
+	AddEntityCollideCallback("Enter","Player","speech02","StartSpeech02");
+	AddEntityCollideCallback("Enter","Player","speech03","StartSpeech03");
+	AddEntityCollideCallback("Enter","Player","ending","StartEnding");
+	
+	AddEntityCallback("PlayerInteract","notes","InteractAtEnd");
+	AddEntityCallback("PlayerInteract","calender","InteractAtEnd");
+		AddEntityCallback("PlayerExamine","notes","InteractAtEnd");
+		AddEntityCallback("PlayerExamine","calender","InteractAtEnd");
+	AddEntityCallback("PlayerInteract", "link01","InteractAtEnd");
+		SetAreaCustomIcon("link01", "DoorLink");
+	AddEntityCallback("PlayerInteract","infirmarydoor02","InteractAtEnd");
+	
+	//VAR INIT
+	CreateLocalVar("ending",0);
+	CreateLocalVar("CompMess",1);
+	CreateLocalVar("WallCount",0);
+	CreateLocalVar("BreathCount",0);
+	
+		
+	//TEXT INIT
+	SetGameEntityDescriptionOnceTrans("nocomputer","22_ending","DescNoComputer");
+	SetGameEntityDescriptionOnceTrans("nomachine","22_ending","DescNoMachine");
+	SetGameEntityDescriptionOnceTrans("ventgrate","22_ending","DescVentGrate");
+	SetGameEntityDescriptionOnceTrans("nopainting","22_ending","DescNoPainting");
+	
+	//SetGameEntityDescriptionOnceTrans("notes","22_ending","DescNotes");
+	//SetGameEntityDescriptionOnceTrans("calender","22_ending","DescCalender");
+}	
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	HiveMindSpeaks01();
+		
+	
+	//PlayGameMusic("Penumbra_BP_C9", 1,0.8f,true, 0);
+	//WHEN DONE WITH FLASHBACKS PLAY Penumbra_EP1_A4.ogg as player goes insane
+	
+	//AddRadioMessage("voice_hive", "21_07_2","voice_hive_21_07_2.ogg");
+	//AddRadioMessage("voice_hive", "21_07_3","voice_hive_21_07_3.ogg");
+	//AddRadioMessage("voice_hive", "21_07_4","voice_hive_21_07_4.ogg");
+	/*AddRadioMessage("voice_hive", "21_07_5","voice_hive_21_07_5.ogg");
+	AddRadioMessage("voice_hive", "21_07_6","voice_hive_21_07_6.ogg");
+	AddRadioMessage("voice_hive", "21_07_7","voice_hive_21_07_7.ogg");
+	AddRadioMessage("voice_hive", "21_07_8","voice_hive_21_07_8.ogg");
+	AddRadioMessage("voice_hive", "21_07_9","voice_hive_21_07_9.ogg");
+	AddRadioMessage("voice_hive", "21_07_10","voice_hive_21_07_10.ogg");
+	AddRadioMessage("voice_hive", "21_07_11","voice_hive_21_07_11.ogg");*/
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+	
+	
+}

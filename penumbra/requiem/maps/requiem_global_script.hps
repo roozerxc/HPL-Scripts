@@ -1,0 +1,709 @@
+/*This function is run when a new game i started */
+void OnInit()
+{
+//----SOUND INIT---------------------
+
+//----MSIC INIT---------------------
+
+//----ITEMS-------------------------------------
+	
+	//for(int i=0; i< 10; ++i)
+		//GiveItem("battery","item_battery.ent", -1);
+	GiveItem("notebook","item_notebook.ent", -1);
+	
+	
+//---- GLOBAL VARIABLES ------------
+
+	
+//TESTING
+
+	/*Expansion
+	 */
+	//return;
+	GiveItem("flashlight","item_flashlight.ent", -1);
+	GiveItem("glowstick","item_glowstick.ent",-1);
+	//GiveItem("gasmask","item_gask_mask.ent",-1);
+	//for(int i=0; i< 10; ++i)
+		//GiveItem("flare01","items_flare.ent", -1);
+}	
+
+/*This function is run everytime a map is loaded for the first time*/
+void OnMapStart()
+{
+	////EXPANSION/////////
+	for(int i=1;i<=9;i++)	//9 Levels
+		for(int ix=1;ix<=3;ix++)	//The maximum number of keys / level
+			AddPickupCallback("key0"+i+"0"+ix, "@PickLevelKey");
+			
+	AddPickupCallback("keybox01_broken_key0301", "@PickLevelKey");	//Special fix for key in box level 3
+	AddPickupCallback("keycrate_broken_key0301", "@PickLevelKey");	//Special fix for key in box level 5
+
+	for(int i=1;i<=7;i++)	//7 Levels
+		for(int ix=1;ix<=2;ix++)	//The maximum number of eloff story / level
+			AddPickupCallback("story0"+i+"0"+ix, "@PickLevelStory");
+	
+	CreateGlobalVar("KeyOne", 0);	//Check what keys player have
+	CreateGlobalVar("KeyTwo", 0);	//Check what keys player have
+	CreateGlobalVar("KeyThree", 0);	//Check what keys player have
+	CreateGlobalVar("ExitEnabled", 0);	//Do end event on interact with portal
+	CreateGlobalVar("GotAllKeysFourLevel", 0);	//Or else portal will work as long as player picked no key in new level
+	CreateGlobalVar("WhatNoteKey", 0);	//What note to write about keys
+}
+
+
+/*This function is run everytime a map is loaded */
+void OnMapLoad()
+{	
+	SetFlashlightDisabled(false);
+	
+	SetGameEntityActive("popen01", false);
+	
+	SetLampLit("ring01", false, false);
+	
+	SetGameEntityActive("statickey1", false);
+	SetGameEntityActive("statickey2", false);
+	SetGameEntityActive("statickey3", false);
+	
+	AddEntityCallback("PlayerInteract","exitlevel","@ExitLevel");
+		SetAreaCustomIcon("exitlevel", "DoorLink");
+		
+	AddEntityCollideCallback("Enter","Player","exitlevel","@EnterEndVortex");
+}
+
+
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{
+
+}
+
+
+//////////////////////
+/*CALLBACK FUNCTIONS*/
+
+
+///////////////////////////////////////////
+/////////////////////////////////
+//EXPANSION START//
+/*Check what keys the player picks up
+ */
+void PickLevelKey(string asItem)
+{	
+	RemoveItem(asItem);
+	
+	SetLight3DVisible(asItem+"_pointLight1", false);
+	KillParticleSystem(asItem+"_glow01");
+	
+	int tempKeyLevel = 0;
+	int tempKeyNr = 0;
+	int whatkey = 0;
+	
+	for(int i=1;i<=9;i++)
+		for(int ix=1;ix<=3;ix++)
+			if(StringContains(asItem, "0"+i+"0"+ix))
+			{
+				tempKeyLevel = i-1;
+				tempKeyNr = ix;
+			}
+	
+	if(tempKeyNr == 2)
+		tempKeyNr = tempKeyNr+19;
+	else if(tempKeyNr == 3)
+		tempKeyNr = tempKeyNr+28;
+		
+	whatkey = tempKeyLevel+tempKeyNr;
+	
+	/*Special fix for key in box level 3
+	 */
+	if(asItem == "keybox01_broken_key0301")
+		whatkey = 3;
+
+	/*Special fix for key in box level 5
+	 */
+	else if(asItem == "keycrate_broken_key0301")
+		whatkey = 25;
+		
+	switch(whatkey)
+	{
+		//--LEVEL 1--//
+		case 1:
+			SetGlobalVar("KeyOne", 1);
+		break;
+				
+		//--LEVEL 2--//
+		case 2:
+			SetGlobalVar("KeyOne", 2);
+			SetLocalVar("GotKey", 1);
+		break;
+		
+		case 22:
+			SetGlobalVar("KeyTwo", 2);
+		break;
+		
+		//--LEVEL 3--//
+		case 3:
+			StopSoundEntity("scont", false);
+			SetGlobalVar("KeyOne", 3);
+		break;
+		
+		case 23:
+			StopSoundEntity("scont", false);
+			SetGlobalVar("KeyTwo", 3);
+		break;
+		
+		//--LEVEL 4--//
+		case 4:
+			SetGlobalVar("KeyOne", 4);
+		break;
+		
+		case 24:
+			SetGlobalVar("KeyTwo", 4);
+		break;
+		
+		//--LEVEL 5--//
+		case 5:
+			SetGlobalVar("KeyOne", 5);
+			if(GetGlobalVar("KeyTwo") == 5)
+				CreateTimer("ee",2.5f, "Eminiss",false);
+		break;
+		
+		case 25:
+			SetGlobalVar("KeyTwo", 5);	
+			if(GetGlobalVar("KeyOne") == 5)
+				CreateTimer("ee",2.5f, "Eminiss",false);
+		break;
+				
+		//--LEVEL 6--//
+		case 6:
+			SetGlobalVar("KeyOne", 6);
+		break;
+		
+		case 26:
+			SetGlobalVar("KeyTwo", 6);
+		break;
+		
+		case 36:
+			SetGlobalVar("KeyThree", 6);
+		break;
+		
+		//--LEVEL 7--//
+		case 7:
+			SetGlobalVar("KeyOne", 7);
+			CreateTimer("red",5, "RedRadioTalk07",false);
+		break;
+		
+		case 27:
+			SetGlobalVar("KeyTwo", 7);
+		break;
+		
+		case 37:
+			SetGlobalVar("KeyThree", 7);
+		break;
+		
+		//--LEVEL 8--//
+		case 8:
+			SetGlobalVar("KeyOne", 8);
+		break;
+		
+		case 28:
+			SetGlobalVar("KeyTwo", 8);
+		break;
+		
+		//--LEVEL 9--//
+		case 9:	
+			SetGlobalVar("KeyOne", 9);
+			if(GetLocalVar("RubbelCleared") == 1 && GetGlobalVar("KeyTwo") == 9)
+				CreateTimer("eminiss1", 5.0f, "StartEminiss", false);
+		break;
+		
+		case 29:
+			SetGlobalVar("KeyTwo", 9);
+			if(GetLocalVar("RubbelCleared") == 1 && GetGlobalVar("One") == 9)
+				CreateTimer("eminiss1", 5.0f, "StartEminiss", false);
+		break;
+		
+		case 39:
+			SetGlobalVar("KeyThree", 9);
+		break;
+	}
+	
+	DoNoteKeys();
+	
+	CreateTimer("delaysave", 0.5f,"@DelaySave", true);
+}
+
+void DoNoteKeys()
+{
+	SetGlobalVar("WhatNoteKey",GetGlobalVar("KeyOne")+GetGlobalVar("KeyTwo")+GetGlobalVar("KeyThree"));
+	
+	int[] aHaveAll = {1,4,6,8,10,18,21,23,27,0,0};
+	
+	int[] aNeedOneMore = {2,3,5,7,9,12,17,20,22,25,26};
+	
+	int[] aNeedTwoMore = {11,16,19,24,0,0,0,0,0,0,0};
+	
+	int iNarrator;
+	
+	iNarrator = RandInt(1,3);
+	
+	AddRadioMessage(" ", " ","general_speaker_noise"+iNarrator+".ogg");
+	
+	for(int i=0;i<=10;i++) 
+	{
+		if(GetGlobalVar("WhatNoteKey") == aHaveAll[i])
+		{
+			RemoveNotebookTask("myorb");
+			AddNotebookTask("myorb", "PersonalNotes","HaveAllKeys");
+			
+			AddRadioMessage("voice_narrator", "narrator.00.03.0"+iNarrator,"voice_narrator_00_03_0"+iNarrator+".ogg");
+			
+			SetGameEntityActive("statickey1", true);
+			
+			SetLampLit("ring01", true, false);
+	
+			SetGameEntityActive("popen01", true);
+			SetGameEntityActive("poff01", false);
+		
+			SetGlobalVar("ExitEnabled", aHaveAll[i]);
+		
+			SetGlobalVar("GotAllKeysFourLevel", 1);
+		}
+		
+		else if(GetGlobalVar("WhatNoteKey") == aNeedOneMore[i])
+		{
+			RemoveNotebookTask("myorb");
+			AddNotebookTask("myorb", "PersonalNotes","NeedOneMoreKey");
+			
+			AddRadioMessage("voice_narrator", "narrator.00.02.0"+iNarrator,"voice_narrator_00_02_0"+iNarrator+".ogg");
+			
+			SetGameEntityActive("statickey2", true);
+		}
+		
+		else if(GetGlobalVar("WhatNoteKey") == aNeedTwoMore[i])
+		{
+			RemoveNotebookTask("myorb");
+			AddNotebookTask("myorb", "PersonalNotes","NeedTwoMoreKey");
+			
+			AddRadioMessage("voice_narrator", "narrator.00.01.0"+iNarrator,"voice_narrator_00_01_0"+iNarrator+".ogg");
+			
+			SetGameEntityActive("statickey3", true);
+		}	
+	}
+}
+
+void DelaySave(string asTimer)
+{
+	AutoSave();
+}
+
+//////////////////////
+//START EXIT THE LEVEL
+void ExitLevel(string asEntity)
+{
+	if(GetGlobalVar("GotAllKeysFourLevel") == 1)
+	{
+		SetFlashlightDisabled(true);
+		TurnOffGlowStick();
+		DropFlare();
+		
+		RemoveNotebookTask("myorb");
+		
+	switch(GetGlobalVar("ExitEnabled"))
+	{
+	case 1:
+		EndLevelTimers();
+		CreateTimer("level1", 3.75f,"@ExitLevelTimer", true);
+	break;
+	case 4:
+		EndLevelTimers();
+		CreateTimer("level2", 3.75f,"@ExitLevelTimer", true);
+	break;
+	case 6:
+		EndLevelTimers();
+		CreateTimer("level3", 3.75f,"@ExitLevelTimer", true);
+	break;
+	case 8:
+		EndLevelTimers();
+		CreateTimer("level4", 3.75f,"@ExitLevelTimer", true);
+		if(GetLocalVar("IfPreview") == 1)
+			AddSubTitleTrans("level04", "PreviewEnd", 10);
+	break;
+	case 10:
+		EndLevelTimers();
+		CreateTimer("level5", 3.75f,"@ExitLevelTimer", true);
+	break;
+	case 18:
+		EndLevelTimers();
+		CreateTimer("level6", 3.75f,"@ExitLevelTimer", true);
+	break;
+	case 21:
+		EndLevelTimers();
+		CreateTimer("level7", 3.75f,"@ExitLevelTimer", true);
+	break;
+	case 23:
+		PlayGameMusic("Penumbra_BP_A12", 1,0.5f,true, 0);
+		EndLevelTimers();
+		CreateTimer("level8", 3.75f,"@ExitLevelTimer", true);
+	break;
+	case 27:
+		EndLevelTimers();
+		CreateTimer("level9", 3.75f,"@ExitLevelTimer", true);
+	break;
+	}
+		SetGlobalVar("GotAllKeysFourLevel", 0);
+	}
+	else
+		CreateTimer("levelnotopen", 0.1f,"@FailExitLevelTimer", true);
+}
+void EndLevelTimers()
+{
+	CreateTimer("end1", 0.01f,"@EndLevelEffects", true);
+	CreateTimer("end1.2", 1.0f,"@EndLevelEffects", true);
+	CreateTimer("end1.3", 2.0f,"@EndLevelEffects", true);
+	CreateTimer("end2", 3.0f,"@EndLevelEffects", true);
+}
+void EndLevelEffects(string asTimer)
+{
+	if(asTimer == "end1")
+	{
+		StartDreamFilter(1, 1);
+		StartPlayerLookAt("exitlevellook1",0.1, 0.1f);
+		SetPlayerActive(false);
+		CreateSoundEntity("exitlevel", "20_mix_ready", "exitlevel");
+		PlayGuiSound("general_endlevel", 1);
+	}
+	if(asTimer == "end1.2")
+	{
+		StartPlayerLookAt("exitlevellook2",0.2, 0.2f);
+		CreateParticleSystem("exitlevel", "particle_portal_teleport", "exitlevel", 1,1,1);
+	}
+	if(asTimer == "end1.3")
+	{
+		StartPlayerLookAt("exitlevel",0.1, 0.1f);
+		CreateLightFlashAtArea("exitlevel", 10,0.5,1,0.25, 1,0.5,3);
+	}
+	else if(asTimer == "end2")
+	{
+		StartFlash(0.5, 1, 0.5);
+		FadeOutSoundEntity("exitlevel", 10);
+	}	
+}
+/*Load next level as player has all keys
+ */
+void ExitLevelTimer(string asTimer)
+{
+	StopPlayerLookAt();
+	SetPlayerActive(true);
+	StopDreamFilter(1);
+	
+	if(asTimer == "level1")
+	{
+		ChangeMap(	"level02.dae", //New map
+					"link01", //Positon on new map
+					"","", //Stop and end sound.
+					0.5f , 0.5f,//Fade out and in time (seconds).
+					"LoadTexts", "level02", //Load text (cat and entry)
+					"loading_02.jpg"); 
+	}
+	else if(asTimer == "level2")
+	{
+		ChangeMap(	"level03.dae", //New map
+					"link01", //Positon on new map
+					"","", //Stop and end sound.
+					0.5f , 0.5f,//Fade out and in time (seconds).
+					"LoadTexts", "level03", //Load text (cat and entry)
+					"loading_03.jpg"); 
+	}
+	else if(asTimer == "level3")
+	{
+		ChangeMap(	"level04.dae", //New map
+					"link01", //Positon on new map
+					"","", //Stop and end sound.
+					0.5f , 5,//Fade out and in time (seconds).
+					"LoadTexts", "level04", //Load text (cat and entry)
+					"loading_04.jpg"); 
+	}
+	else if(asTimer == "level4")
+	{
+		if(GetLocalVar("IfPreview") == 1)
+		{
+			 ResetGame();
+			return;
+		}
+		ChangeMap(	"level05.dae", //New map
+					"link01", //Positon on new map
+					"","", //Stop and end sound.
+					0.5f , 0.5f,//Fade out and in time (seconds).
+					"LoadTexts", "level05", //Load text (cat and entry)
+					"loading_05.jpg"); 
+	}
+	else if(asTimer == "level5")
+	{
+		ChangeMap(	"level06.dae", //New map
+					"link01", //Positon on new map
+					"","", //Stop and end sound.
+					0.5f , 0.5f,//Fade out and in time (seconds).
+					"LoadTexts", "level06", //Load text (cat and entry)
+					"loading_06.jpg"); 
+	}
+	else if(asTimer == "level6")
+	{
+		ChangeMap(	"level07.dae", //New map
+					"link01", //Positon on new map
+					"","", //Stop and end sound.
+					0.5f , 0.5f,//Fade out and in time (seconds).
+					"LoadTexts", "level07", //Load text (cat and entry)
+					"loading_07.jpg"); 
+	}
+	else if(asTimer == "level7")
+	{
+		ChangeMap(	"level08.dae", //New map
+					"link01", //Positon on new map
+					"","", //Stop and end sound.
+					0.5f , 0.5f,//Fade out and in time (seconds).
+					"LoadTexts", "level08", //Load text (cat and entry)
+					"loading_08.jpg"); 
+	}
+	else if(asTimer == "level8")
+	{
+		ChangeMap(	"level09.dae", //New map
+					"link01", //Positon on new map
+					"","", //Stop and end sound.
+					0.5f , 0.5f,//Fade out and in time (seconds).
+					"LoadTexts", "level09", //Load text (cat and entry)
+					"loading_09.jpg"); 
+	}
+	else if(asTimer == "level9")
+	{
+		TeleportPlayerToArea("teleport");
+		
+		SetGameEntityMaxInteractDist("mrdoor01",1.4f);
+			
+		CreateTimer("red1", 0.5f,"StartRedEnd", false);
+		CreateTimer("red1.1", 3,"StartRedEnd", false);
+		CreateTimer("red1.2", 12,"StartRedEnd", false);
+	}
+}
+/*Not all keys collected so portal fail
+ */
+void FailExitLevelTimer(string asTimer)
+{
+	PlayGuiSound("20_mix_ready", 1);
+	
+	AddSubTitleTrans("level01","ExitNoKey",4);
+}
+/*Player tries to walkthrough the portal
+ */
+void EnterEndVortex(string asParent, string asChild)
+{
+	PlayGuiSound("20_mix_ready", 1);
+}
+//STOP EXIT THE LEVEL//
+///////////////////////
+
+/*For eloff diary pages
+ */
+void PickLevelStory(string asItem)
+{
+	RemoveItem(asItem);
+	
+	SetLight3DVisible(asItem+"_pointLight1", false);
+					
+	int tempStoryLevel = 0;
+	int tempStoryNr = 0;
+	int whatStory = 0;
+	
+	for(int i=1;i<=7;i++)
+		for(int ix=1;ix<=2;ix++)
+			if(StringContains(asItem, "0"+i+"0"+ix))
+			{
+				tempStoryLevel = i-1;
+				tempStoryNr = ix;
+			}
+	
+	if(tempStoryNr == 2)
+		tempStoryNr = tempStoryNr+19;
+		
+	whatStory = tempStoryLevel+tempStoryNr;
+
+	switch(whatStory)
+	{
+		//LEVEL 1
+		case 1:
+			AddRadioMessage("voice_eloff", "eloff.01.01.01","voice_eloff_01_01_01.ogg");
+			PlayGuiSound("horror_flashback", 1);
+			CreateTimer("ftimer1", 2,"@FlashBackTimer", true);
+			AddRadioMessage("voice_eloff", "eloff.01.01.02","voice_eloff_01_01_02.ogg");	
+			AddRadioMessage("voice_eloff", "eloff.01.01.03","voice_eloff_01_01_03.ogg");	
+		break;
+		
+		case 21:
+			AddRadioMessage("voice_eloff", "eloff.01.02.01","voice_eloff_01_02_01.ogg");
+			AddRadioMessage("voice_eloff", "eloff.01.02.02","voice_eloff_01_02_02.ogg");	
+			AddRadioMessage("voice_eloff", "eloff.01.02.03","voice_eloff_01_02_03.ogg");	
+		break;
+		
+		//LEVEL 3
+		case 3:
+			AddRadioMessage("voice_eloff", "eloff.03.01.01","voice_eloff_03_01_01.ogg");
+			AddRadioMessage("voice_eloff", "eloff.03.01.02","voice_eloff_03_01_02.ogg");
+			AddRadioMessage("voice_eloff", "eloff.03.01.03","voice_eloff_03_01_03.ogg");
+			SetRadioOnEndCallback("EloffDoneSoundsBack");
+			
+			SetLocalVar("EloffTalking", 1);
+			AutoSave();
+		break;
+		
+		//LEVEL 5
+		case 5:
+			AddRadioMessage("voice_eloff", "eloff.05.01.01","voice_eloff_05_01_01.ogg");
+			AddRadioMessage("voice_eloff", "eloff.05.01.02","voice_eloff_05_01_02.ogg");
+			AddRadioMessage("voice_eloff", "eloff.05.01.03","voice_eloff_05_01_03.ogg");
+		break;
+		
+		//LEVEL 6
+		case 6:
+			DoEloffEvent();
+		break;
+	
+		//LEVEL 7
+		case 7:
+			AddRadioMessage("voice_eloff", "eloff.07.01.01","voice_eloff_07_01_01.ogg");
+			AddRadioMessage("voice_eloff", "eloff.07.01.02","voice_eloff_07_01_02.ogg");
+			AddRadioMessage("voice_eloff", "eloff.07.01.03","voice_eloff_07_01_03.ogg");
+			AddRadioMessage("voice_eloff", "eloff.07.01.04","voice_eloff_07_01_04.ogg");
+			AutoSave();
+		break;
+		case 27:
+			AddRadioMessage("voice_eloff", "eloff.07.02.01","voice_eloff_07_02_01.ogg");
+			AddRadioMessage("voice_eloff", "eloff.07.02.02","voice_eloff_07_02_02.ogg");
+			SetRadioOnEndCallback("DoEloffBlack01");	//IN local script
+		break;
+	}
+}
+void FlashBackTimer(string asTimer)
+{
+	if(asTimer == "ftimer1")
+		StartImageFlash(1,1,1,"flashback_eloff.jpg",true,true);	
+	else
+		StartImageFlash(1,1,1,"flashback_eminiss.jpg",true,true);	
+}
+void DoEloffEvent()
+{
+	FadeOutSoundEntity("hums6", 0.2f);
+	FadeOutSoundEntity("vent3", 0.2f);
+	FadeOutSoundEntity("flows4", 0.2f);
+	FadeOutSoundEntity("amb1", 0.2f);
+	FadeOutSoundEntity("amb2", 0.2f);
+	
+	StopGameMusic(0.2,0);
+	
+	DestroyTimer("anom");
+	
+	StartDreamFilter(10, 0.4f);
+	
+	CreateTimer("eloff1", 3,"@EloffEventTimer", true);
+	CreateTimer("eloff2", 6,"@EloffEventTimer", true);
+	CreateTimer("eloff3", 8,"@EloffEventTimer", true);
+	CreateTimer("eloff4", 10,"@EloffEventTimer", true);
+	
+	CreateTimer("eloffbreath", 9,"@EloffEventTimer", true);
+}
+void EloffEventTimer(string asTimer)
+{
+	if(asTimer == "eloff1")
+	{
+		StartFlash(4, 1, 2);
+		
+		FadeInSoundEntity("ring", 0.2f);
+
+	}
+	else if(asTimer == "eloff2")
+	{
+		SetAmbientColor(0.4,0.4,0.4);
+		
+		SetSkyboxActive(true);
+		
+		SetFogActive(true);
+
+		TeleportPlayerToArea("teleportplayer");
+		
+		PlayGuiSound("horror_thump", 1);
+	} 
+	else if(asTimer == "eloff3")
+	{
+		FadeOutSoundEntity("ring", 0.15f);
+	}
+	else if(asTimer == "eloff4")
+	{
+		AddRadioMessage("voice_eloff", "eloff.06.01.01","voice_eloff_06_01_01.ogg");
+		AddRadioMessage("voice_eloff", "eloff.06.01.02","voice_eloff_06_01_02.ogg");
+		AddRadioMessage("voice_eloff", "eloff.06.01.03","voice_eloff_06_01_03.ogg");
+		SetRadioOnEndCallback("@EloffEventVoiceOver");
+	}
+	else if(asTimer == "eloff5")
+	{
+		SetAmbientColor(0.1,0.1,0.15);
+		
+		SetSkyboxActive(false);
+
+		SetFogActive(false);
+		
+		StopSoundEntity("hums6", false);
+		StopSoundEntity("vent3", false);
+		StopSoundEntity("flows4", false);
+		StopSoundEntity("amb1", false);
+		StopSoundEntity("amb2", false);
+		
+		TeleportPlayerToArea("teleportplayerback");
+		
+		PlayGuiSound("horror_thump", 1);
+		
+		FadeOutSoundEntity("ring", 0.1f);
+		
+		StopDreamFilter(0.4f);
+		
+		DestroyTimer("eloffbreath");
+	}
+	else if(asTimer == "eloff6")
+	{
+		CreateTimer("anom",RandInt(30,120), "Anomoly",false);	
+		
+		PlayGameMusic("Penumbra_BP_A9", 0.8f,0.05f,true, 0);
+		
+		/*Just incase as sound could be stuck in loop
+		 */
+		FadeOutSoundEntity("gate02soundstart", 5);
+		FadeOutSoundEntity("gate03soundstart", 5);
+		FadeOutSoundEntity("gate04soundstart", 5);
+		
+		FadeInSoundEntity("hums6", 0.1f);
+		FadeInSoundEntity("vent3", 0.1f);
+		FadeInSoundEntity("flows4", 0.1f);
+		FadeInSoundEntity("amb1", 0.1f);
+		FadeInSoundEntity("amb2", 0.1f);
+		
+		AutoSave();
+	}	
+	else
+	{
+		PlayGuiSound("player_scare_low_rev", 0.7f);
+
+		CreateTimer("eloffbreath", 4,"@EloffEventTimer", true);
+	}
+	
+}
+void EloffEventVoiceOver()
+{
+	SetGameEntityActive("whiteback", false);
+	
+	StartFlash(2, 1, 2);
+	
+	FadeInSoundEntity("ring", 0.4f);
+	
+	CreateTimer("eloff5", 2,"@EloffEventTimer", true);
+	CreateTimer("eloff6", 3,"@EloffEventTimer", true);
+}
+//EXPANSION STOP//
+/////////////////////////////
+////////////////////////////////////////////

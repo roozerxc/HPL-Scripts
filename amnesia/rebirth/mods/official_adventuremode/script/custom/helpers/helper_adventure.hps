@@ -1,0 +1,89 @@
+#include "custom/helpers/helper_modules_custom.hps"
+
+void GhoulProgression_SetQuiet(bool abQuiet)
+{
+	iScrGhoulProgressionHandler_Interface @pHandler = cast<iScrGhoulProgressionHandler_Interface>(cLux_GetUserModuleFromID(eModuleType_Custom_GhoulProgressionHandler));
+	pHandler.SetQuiet(abQuiet);
+}
+
+void Adventure_PlayHeartbeat(float afDuration=5.f, float afRate=0.5f, float afFocus=1.f, float afLevel=0.f)
+{
+	int m_idAudio_FearSystemLoop = -1;
+	m_idAudio_FearSystemLoop = PlayerEmotion_PlaySound(eEmotionPlaylistType_Heartbeat, eEmotionSoundType_FearLoop, 10, "player/UI/fear_system/fear_system", afDuration, 0.1f, 0.1f); 
+	PlayerEmotion_SetSoundParams(eEmotionPlaylistType_Heartbeat, m_idAudio_FearSystemLoop, afRate, afFocus, afLevel, 0);
+}
+
+//-------------------------------------------------
+
+void Ghoul_SetAdventureDistanceActive(const tString &in asAgentName, bool abActive)
+{
+	cScript_SetGlobalArgBool(0, abActive);
+	if(cScript_RunGlobalFunc(asAgentName, "cScrAgentGhoul", "_Global_SetAdventureDistanceActive") == false)
+	{
+		Error("Could not run '"+asAgentName+"' / _Global_SetAdventureDistanceActive()");
+	}
+}
+
+//-------------------------------------------------
+
+void Adventure_SetSafeRoomEffects(const tString &in asEntity, int alState, const tString &in asMusic = "A2_01_02_SafeArea")
+{
+	bool bPlayMusic = (asMusic!="");
+	
+	//////////////////
+	// Enter safe area
+	if (alState==1)
+	{
+		if (bPlayMusic)
+			Music_PlayExt(asMusic, true, 0.25, 1.0f, 4.0f, 0.0f, eMusicPrio_SceneAmb, true);
+		
+		if (Pregnancy_GetBabyKicksEnabled()==false) return;
+		
+		////////////////
+		// Pause the baby kick cooldown timer
+		const float fCooldownTime = cLux_GetCurrentMap().GetTimerTime("Timer_BabyKickCooldown");
+		if (fCooldownTime > 0)
+		{
+			cLux_AddDebugMessage("Cooldown time to the next baby kick: " + fCooldownTime);
+			cLux_GetCurrentMap().SetTimerPaused("Timer_BabyKickCooldown", true);
+			return;
+		}
+		
+		///////////
+		// baby Kick
+		const float fDelay = cMath_RandRectf(4.f, 8.f);
+		cLux_GetCurrentMap().AddTimer("Timer_DoBabyKick", fDelay, "$_OnTimer_DoBabyKick");
+	}
+	
+	/////////////////
+	// Exit safe area
+	else if (alState==-1)
+	{
+		if (bPlayMusic)
+			Music_Stop(4.0f, eMusicPrio_SceneAmb);
+		
+		///////////////////
+		// Unpause the baby kick cooldown timer
+		const float fCooldownTime = cLux_GetCurrentMap().GetTimerTime("Timer_BabyKickCooldown");
+		if (fCooldownTime > 0)
+		{
+			cLux_AddDebugMessage("Cooldown time to the next baby kick: " + fCooldownTime);
+			cLux_GetCurrentMap().SetTimerPaused("Timer_BabyKickCooldown", false);
+		}
+		
+		cLux_GetCurrentMap().RemoveTimer("Timer_DoBabyKick");
+	}
+}
+
+void _OnTimer_DoBabyKick(const tString &in asTimer)
+{
+	Pregnancy_DoBabyKick(true);
+	
+	////////////////
+	// Reset the baby kick cooldown timer
+	cLux_GetCurrentMap().RemoveTimer("Timer_BabyKickCooldown");
+	const float fCooldownTime = cMath_RandRectf(30.f, 45.f);
+	cLux_AddDebugMessage("Cooldown time to the next baby kick: " + fCooldownTime);
+	cLux_GetCurrentMap().AddTimer("Timer_BabyKickCooldown", fCooldownTime, "");
+	cLux_GetCurrentMap().SetTimerPaused("Timer_BabyKickCooldown", true);
+}

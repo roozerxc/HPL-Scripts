@@ -1,0 +1,1268 @@
+//////////////////////
+/*CALLBACK FUNCTIONS*/
+
+
+
+//////////////////////
+//START PLACE COG WHEEL
+
+void CogWheelAttached(string asArea, string asBody)
+{
+	if(StringContains(asBody, "cogwheel"))
+	{
+		int lAreaNum = GetLocalVar(asArea+"num");
+		int lBodyNum = GetLocalVar(asBody+"num");
+		int lAttachment1 = GetLocalVar("cogattachment1");
+		int lAttachment2 = GetLocalVar("cogattachment2");
+		int lAttachment3 = GetLocalVar("cogattachment3");
+		
+		bool bFits = true;
+		
+		//Check if wheel will fit.
+		if(lAreaNum == 1)
+		{
+			if(lBodyNum==3) bFits = false;
+			if(lBodyNum==1 && lAttachment2 == 3) bFits = false;
+			if(lBodyNum==2 && lAttachment2 == 3) bFits = false;
+			if(lBodyNum==2 && lAttachment3 == 3) bFits = false;
+		}
+		if(lAreaNum == 2)
+		{
+			if(lBodyNum==3 && lAttachment1 == 1) bFits = false;
+			if(lBodyNum==3 && lAttachment1 == 2) bFits = false;
+		}
+		if(lAreaNum == 3)
+		{
+			if(lBodyNum==3 && lAttachment1 == 2) bFits = false;
+		}
+		
+		if(bFits == false)
+		{
+			//Play some no fit sound here? (needs some timer or it will be played 1000times in a row.
+			return;				
+		}
+		
+		SetLocalVar("cogattachment"+lAreaNum, lBodyNum);		
+		AllowAttachment();
+	}
+}
+
+//---------------------------------------
+
+void CogWheelDetached(string asArea, string asBody)
+{
+	int lAreaNum = GetLocalVar(asArea+"num");
+	
+	SetLocalVar("cogattachment"+lAreaNum, 0);		
+}
+
+
+//---------------------------------------
+
+
+void StopCogs(string asTimer)
+{
+	if(asTimer == "stopcogs3")
+	{
+		for(int i=1; i<=3; ++i)
+			SetJointControllerActive("rotcog0"+i+"_joint1","move", false);
+		
+		SetGameEntityActive("metalball01", true);	
+	
+		CreateSoundEntity("bsound3", "exp06_spawn_ball3", "bsound3");
+		
+		FadeOutSoundEntity("cengine", 0.3f);
+		StopSoundEntity("crun", true);
+	}
+	else if(asTimer == "stopcogs1")
+		CreateSoundEntity("bsound1", "exp06_spawn_ball1", "bsound1");
+	else if(asTimer == "stopcogsx")
+		SetLampLit("coglight", false, false);
+	else
+		CreateSoundEntity("bsound2", "exp06_spawn_ball2", "bsound2");
+}
+
+void PressCogButton(string asEntity)
+{
+	int lAttachment1 = GetLocalVar("cogattachment1");
+	int lAttachment2 = GetLocalVar("cogattachment2");
+	int lAttachment3 = GetLocalVar("cogattachment3");
+			
+	
+	if(lAttachment1 == 1 && lAttachment2 == 2 && lAttachment3 == 3)
+	{
+		RemoveEntityCallback("PlayerInteract", "cogbutton");
+		
+		for(int i=1; i<=3; ++i)
+		{
+			SetGameEntityActive("rotcog0"+i, true);
+			SetGameEntityActive("cogwheel0"+i, false);
+			
+			SetJointControllerActive("rotcog0"+i+"_joint1","move", true);
+		}
+		SetLampLit("coglight", true, false);
+	
+		FadeInSoundEntity("cengine", 0.5f);
+		PlaySoundEntity("crun", true);
+		
+		PlayGameMusic("penumbra_requiem_PS4", 0.8f,0.5f,false, 5);
+		
+		CreateTimer("stopcogs1",3.0f, "StopCogs",false);	
+		CreateTimer("stopcogs2",4.0f, "StopCogs",false);	
+		CreateTimer("stopcogs3",5.0f, "StopCogs",false);	
+		
+		AutoSave();	
+	}
+	else
+	{
+		CreateTimer("stopcogsx",1.0f, "StopCogs",false);
+		
+		SetLampLit("coglight", true, false);
+		
+		PlaySoundEntity("cfail", false);
+	}
+	
+	PlayGuiSound("key_turn_back", 0.7f);
+}
+
+//---------------------------------------
+
+//STOP PLACE COG WHEEL
+//////////////////////
+
+
+//////////////////////
+//START LEVERS
+
+void LeverAttached(string asArea, string asBody)
+{
+	if(StringContains(asBody, "leverpiece"))
+	{
+		AllowAttachment();
+		
+		int lNum = GetLocalVar(asArea);
+		
+		SetLocalVar(asBody+"_area", lNum);	
+		CreateTimer(asBody,0.2f, "SwitchToRealLever",false);	
+		
+		SetGameEntityDescriptionOnceTrans("controlpanel01","level07","DescControlPanel02");
+		
+		AutoSave();
+	}
+}
+
+void SwitchToRealLever(string asBody)
+{
+	int lNum = GetLocalVar(asBody+"_area");
+	
+	SetGameEntityActive("lever"+lNum, true);		
+	SetGameEntityActive(asBody, false);
+}
+
+
+//----------------------------------------------------
+
+int[] vSlopedCylState = {
+			1, 1, 0, 0,  0, 1, 0, 1,  0,	
+			0, 0, 1, 1,  0, 0, 1, 0,  0,
+			1, 0, 0, 1,  1, 1, 0, 1,  1,	
+			0, 1, 1, 0,  1, 0, 1, 0,  0
+		};
+
+void SetSlopedCylinderState(int alState)
+{
+	for(int i=1; i<=9; ++i)
+	{
+		int lOldState = GetLocalVar("SlopedCylinderState"+i);
+		int lNewState = vSlopedCylState[alState*9 + (i-1)];
+		
+		if(lOldState != lNewState)
+		{
+			SetLocalVar("SlopedCylinderState"+i, lNewState);
+			
+			if(lNewState == 1)
+				MoveEntityToArea("slopedcyl"+i, "slopecylup"+i, 0.8, 0.8f, 0.05f, "");	
+			else
+				MoveEntityToArea("slopedcyl"+i, "slopecyldown"+i, 0.8, 0.8f, 0.05f, "");	
+		}
+	}
+}
+
+void PullPistonLever(string asName, int alType, int alState)
+{
+	int lNum = GetLocalVar(asName+"num")-1;
+	
+	if(alState == 1)
+	{
+		SetSlopedCylinderState(lNum * 2 + 0);		
+	}
+	else if(alState == -1)
+	{
+		SetSlopedCylinderState(lNum * 2 + 1);
+	}
+	
+	CreateSoundEntity("slopecylup5", "exp07_small_piston" ,"slopecylup5");	
+}
+
+//STOP LEVERS
+//////////////////////
+
+//////////////////////
+//START LASER RINGT
+
+void PlayerEnterLaserDeath(string asParent, string asChild)
+{
+	PlayGuiSound("08_flick", 1);
+	CreateLightFlashAtArea(asChild, 10,1,0,0, 1,0.1,1);	
+	CreateTimer("dsound",0.4, "DelayLaser",false);	
+}
+void DelayLaser(string asTimer)
+{	
+	PlayGuiSound("level04_gen_gib", 0.8);
+	GivePlayerDamage(300,"BloodSplash");
+}
+
+void ObjectBounce(string asParent, string asChild)
+{
+	CreateSoundEntity(asParent, "exp07_flick",asParent);
+	CreateParticleSystem(asParent, "particle_spark_laser",asParent,1,1,1);
+	CreateLightFlashAtArea(asParent, 5,1,0.3,0.3, 1,0.1,0.5f);	
+}
+void MetalBallAtGoal(string asParent, string asChild)
+{
+	RemoveEntityCollideCallback("Enter", asParent, asChild);
+	
+	SetLampLit("wlight01", false, false);
+	
+	FadeLight3D("pointLight2",0,1,1,1, 6, 0.5f);
+	
+	CreateSoundEntity("laseroff1", "exp07_ball_placed", "laseroff1");
+	PlayGuiSound("20_mix_ready", 1);
+	
+	SetLocalVar("Pound", 0);
+	
+	CreateTimer("laseroff1",1.5, "LaserOffEvent",false);
+	CreateTimer("laseroff2",3, "LaserOffEvent",false);
+	CreateTimer("laseroff3",3.5, "LaserOffEvent",false);
+	CreateTimer("laseroff4",3.7, "LaserOffEvent",false);
+	CreateTimer("laseroff5",4.0, "LaserOffEvent",false);
+
+	PlayGameMusic("penumbra_requiem_PS1", 0.8f,0.5f,false, 5);
+	
+	SetLocalVar("BallDone", 1);		
+}
+void PlayerEnterLaserStop(string asParent, string asChild)
+{
+	if(GetLocalVar("BallDone") == 1)
+	{
+		CreateTimer("laseroff6",0.1f, "LaserOffEvent",false);
+		SetGameEntityActive(asChild, false);
+	}
+}
+void LaserOffEvent(string asTimer)
+{
+	if(asTimer == "laseroff1")
+	{
+		FadeLight3D("pointLight2",1,0,1,0, 6, 0.5f);
+		PlayGuiSound("20_mix_ready", 1);
+	}
+	else if(asTimer == "laseroff2")
+	{
+		FadeLight3D("pointLight2",1,0,0,1, 6, 0.5f);
+		PlayGuiSound("20_mix_ready", 1);
+	}
+	else if(asTimer == "laseroff3")
+	{
+		CreateBeam("laseroff1","beam_red_laser.beam", "laseroff1", "laseroff2");
+		
+		CreateSoundEntity("laseroff1", "exp07_laser_beam", "laseroff1");
+	}
+	else if(asTimer == "laseroff4")
+	{
+		CreateBeam("laseroff2","beam_red_laser.beam", "laseroff2", "laseroff3");
+		CreateSoundEntity("laseroff2", "exp07_laser_beam", "laseroff2");
+	}
+	else if(asTimer == "laseroff5")
+	{
+		CreateBeam("laseroff3","beam_red_laser.beam", "laseroff3", "laseroff4");
+		CreateSoundEntity("laseroff3", "exp07_laser_beam", "laseroff3");
+		FadeLight3D("extralight",1,0,0,0, 0.5, 2);
+	}
+	else
+	{
+		SetGameEntityActive("laserpush", false);
+		SetGameEntityActive("laserdeath", false);
+		FadeLight3D("laserlight",0,0,0,0, 4, 2.0f);
+
+		for(int i=1; i<=3; ++i)
+		{
+		DestroyBeam("laser"+i);	
+		}
+	
+		CreateSoundEntity("laseroff4", "exp07_laser_off", "laseroff4");
+		
+		PlayGuiSound("12_close_door", 0.7f);
+		
+		StartScreenShake(0.01f, 0.1f,0.3f,0.6f);
+		
+		FadeLight3D("pointLight2",0,0,0,0, 0, 2);
+		
+		SetLampLit("wlight01", true, false);
+		
+		DestroyBeam("laseroff1");
+		DestroyBeam("laseroff2");
+		DestroyBeam("laseroff3");
+		DestroyBeam("laseroff4");
+		FadeLight3D("extralight",0,0,0,0, 0, 2);
+		
+		SetLocalVar("Pound", 1);
+		
+		AutoSave();
+	}
+}
+//STOP LASER RINGT
+//////////////////////
+
+
+//////////////////////
+//START LARGE PISTONS
+
+
+int glLargePistonNum = 3;
+float[] gfLargePistonMoveTime = {2.0f, 5.0f};
+//The following is in percent of move time #2
+float[] gfLargePistonStartOffset = {	0.0f,	//0
+					0.5f, 	//1
+					1.0f, 	//2
+				};	 
+					
+
+//---------------------
+
+void MoveLargePiston(string asEntity)
+{
+	int lMove = GetLocalVar(asEntity+"move");
+	lMove = lMove==0 ? 1 : 0;
+	SetLocalVar(asEntity+"move", lMove);
+	
+	int lNum = GetLocalVar(asEntity+"num");
+	
+	if(lMove ==0)
+	{
+		MoveEntityToArea(asEntity, "largepistonmove_"+lMove+"_"+lNum, 5, 2.5f, 0.1f, "");
+		
+		if(GetLocalVar("Pound") == 1)
+			CreateSoundEntity("pistonsteam"+lNum,"exp07_steam","pistonsteam"+lNum);
+		
+		SetLocalVar(asEntity+"crushing",1);
+	}
+	else	
+	{
+		MoveEntityToArea(asEntity, "largepistonmove_"+lMove+"_"+lNum, 2, 0.5f, 0.2f, "");	
+		
+		if(GetLocalVar("Pound") == 1)
+		{
+			CreateParticleSystem("pistonsteam"+lNum, "particle_piston_steam", "pistonsteam"+lNum,1,1,1);
+			CreateSoundEntity("pistonsteam"+lNum,"exp07_piston_bash","pistonsteam"+lNum);
+		
+			StartScreenShake(0.01f, 0.1f,0.3f,0.6f);
+		}
+		
+		SetLocalVar(asEntity+"crushing",0);
+	}
+	
+	CreateTimer(asEntity, gfLargePistonMoveTime[lMove], "MoveLargePiston",false);
+}
+
+//---------------------
+
+void PlayerEnterCrushArea(string asParent, string asChild)
+{
+	int lNum = GetLocalVar(asChild+"num");
+	
+	SetLocalVar("largepiston"+lNum+"playercrushready",1);
+}
+
+void PlayerLeaveCrushArea(string asParent, string asChild)
+{
+	int lNum = GetLocalVar(asChild+"num");
+	
+	
+	SetLocalVar("largepiston"+lNum+"playercrushready",0);
+		
+}	
+
+void PlayerEnterPiston(string asParent, string asChild)
+{
+	if(GetLocalVar("PlayerCrushed")==1) return;	//So the player is only crushed once!
+	
+	int lPlayerInside = GetLocalVar(asChild+"playercrushready");
+	int lCrushing = GetLocalVar(asChild+"crushing");
+	
+	if(lPlayerInside==1 && lCrushing==1)
+	{
+		PlayGuiSound("12_implode_player", 1);
+		
+		FadeOut(0.5f);
+		GivePlayerDamage(300,"BloodSplash");
+		
+		CreateTimer("endfade",1.8f, "FadeInAfterDeath",false);	
+		
+		SetGameEntityActive("mapbound", false);
+		
+		SetLocalVar("PlayerCrushed",1);
+	}	
+}
+
+//---------------------
+
+void InitLargePistons()
+{
+	CreateLocalVar("PlayerCrushed",0);
+		
+	
+	for(int i=0; i<glLargePistonNum; ++i)
+	{
+		CreateLocalVar("largepiston"+i+"move",1);
+		CreateLocalVar("largepiston"+i+"num",i);
+		CreateLocalVar("pistoncrucharea"+i+"num",i);
+		CreateLocalVar("largepist"+i+"crushing",0);	//If piston is going down and can crush.
+		
+		CreateLocalVar("largepiston"+i+"playercrushready",0);	//If player is inside crush area.
+		
+		AddEntityCollideCallback("Enter", "Player","pistoncrucharea"+i, "PlayerEnterCrushArea");
+		AddEntityCollideCallback("Leave", "Player","pistoncrucharea"+i, "PlayerLeaveCrushArea");
+		
+		AddEntityCollideCallback("Enter", "Player","largepiston"+i, "PlayerEnterPiston");
+		
+		CreateTimer("largepiston"+i, gfLargePistonStartOffset[i] * gfLargePistonMoveTime[1], "MoveLargePiston",false);
+	}	
+}	
+
+
+//STOP LARGE PISTONS
+//////////////////////
+
+
+
+//////////////////////
+//START CYLINDERS
+
+
+int glCylinderNum = 9;
+float gfCylinderMoveTime = 3.0f;
+//The following is in percent of move time #2
+float[] gfCylinderStartOffset = {	0.0f,	//0
+					1.0f, 	//1
+					1.5f, 	//2
+					0.0f,	//3
+					1.0f, 	//4
+					1.5f, 	//5
+					0.0f,	//6
+					1.0f, 	//7
+					1.5f, 	//8
+				};	 
+					
+
+//---------------------
+
+void MoveCylinder(string asEntity)
+{
+	int lMove = GetLocalVar(asEntity+"move");
+	lMove = lMove==0 ? 1 : 0;
+	SetLocalVar(asEntity+"move", lMove);
+	
+	int lNum = GetLocalVar(asEntity+"num");
+	
+	MoveEntityToArea(asEntity, "cylindermove_"+lMove+"_"+lNum, 1, 0.5f, 0.1f, "");
+	
+	if(GetLocalVar("Radio") == 0)
+	{
+	if(asEntity=="cylinder0")
+		CreateSoundEntityAt("Entity", asEntity, asEntity, "exp07_cylinder");
+	else if(asEntity=="cylinder2")
+		CreateSoundEntityAt("Entity", asEntity, asEntity, "exp07_cylinder");
+	else if(asEntity=="cylinder4")
+		CreateSoundEntityAt("Entity", asEntity, asEntity, "exp07_cylinder");
+	else if(asEntity=="cylinder7")
+		CreateSoundEntityAt("Entity", asEntity, asEntity, "exp07_cylinder");
+	}
+	
+	CreateTimer(asEntity, gfCylinderMoveTime, "MoveCylinder",false);
+}
+
+//---------------------
+
+void InitCylinders()
+{
+	for(int i=0; i<glCylinderNum; ++i)
+	{
+		CreateLocalVar("cylinder"+i+"move",0);
+		CreateLocalVar("cylinder"+i+"num",i);
+		
+		CreateTimer("cylinder"+i, gfCylinderStartOffset[i] * gfCylinderMoveTime, "MoveCylinder",false);
+	}
+	
+	CreateSoundEntity("cylindermove_1_1", "exp07_start_cylinder", "cylindermove_1_1");
+}
+
+void PlayerStartCylinders(string asEntity)
+{
+	PlayGuiSound("key_turn_back", 0.7f);
+	
+	RemoveEntityCallback("PlayerInteract", "button01");
+	
+	SetLampLit("light01", true, false);
+	
+	InitCylinders();
+	
+	AutoSave();
+}
+	
+
+
+//STOP CYLINDERS
+//////////////////////
+
+//////////////////////
+//START BLOCKED DOOR
+
+void InteractBlockingCrate(string asEntity)
+{
+	RemoveEntityCallback("PlayerInteract", "woodcrate01");
+	
+	SetDoorLocked("armoury01", false);
+	
+	AutoSave();
+}
+
+
+//STOP BLOCKED DOOR
+//////////////////////
+
+
+//////////////////////
+//START BURNING BARREL
+
+void StartMusic(string asParent, string asChild)
+{
+	PlayGameMusic("penumbra_requiem_A1", 1,0.5f,true, 3);
+}
+void StopMusic(string asParent, string asChild)
+{
+	StopGameMusic(0.5f, 3);
+}
+void StartBarrel(string asParent, string asChild)
+{
+	CreateTimer("createbarell", 0.0f, "CreateBarrel",false);
+}
+void StopBarrel(string asParent, string asChild)
+{
+	DestroyTimer("createbarell");
+}
+
+void CreateBarrel(string asTimer)
+{
+	int lCount = GetLocalVar("barrelcount");
+	SetLocalVar("barrelcount",lCount +1);
+	
+	CreateSoundEntity("barrelldrop", "exp07_drop_barrel", "barrelldrop");
+	
+	CreateEntityAtArea("barrel"+lCount, "level07_burning_barrel", "barrelldrop");
+	
+	AddEntityCallback("OnBreak","barrel"+lCount, "RemoveJustInCase");
+	
+	CreateTimer("createbarell", 9, "CreateBarrel",false);
+	
+	CreateTimer("barrel"+lCount, 25, "DestroyBarrelJustInCase",false);
+}
+
+void DestroyBarrelJustInCase(string asTimer)
+{
+	SetEntityHealth(asTimer, 0);
+}
+
+void RemoveJustInCase(string asEntity)
+{
+	DestroyTimer(asEntity);
+}
+//STOP BURNING BARREL
+//////////////////////
+
+
+//////////////////////
+//START OUTSIDE OF MAP
+
+void ObjectOutsideMap(string asParent, string asChild)
+{
+	TeleportEntityToArea(asParent, "teleportpipe",
+						true, false,
+						0, 0, 0);
+		
+	PlayGuiSound("09_pitch", 0.7f);
+	
+	StartScreenShake(0.3, 0,0.1f,0.1f);
+	
+	CreateParticleSystem("teleportpipe", "particle_spark_spawn", "teleportpipe", 1, 1, 1);
+	
+	CreateLightFlashAtArea("teleportpipe", 5,1,0,1, 1,0.05,1);	
+}
+
+void PlayerOutsideMap(string asParent, string asChild)
+{
+	FadeOut(0.5f);
+	
+	if(asChild == "fadescreen")
+		return;
+		
+	CreateTimer("endfade",0.8f, "FadeInAfterDeath",false);	
+	CreateTimer("death",0.6f, "FadeInAfterDeath",false);	
+	
+	PlayGuiSound("21_4_death", 0.7f);
+}
+
+void FadeInAfterDeath(string asTimer)
+{
+	if(asTimer == "death")
+		GivePlayerDamage(300,"BloodSplash");
+		
+	FadeIn(1.2f);
+}
+
+//STOP OUTSIDE OF MAP
+//////////////////////
+
+
+////////////////////////////
+//START MISC & STORY STUFF//
+/*No use of panels in start to not confuse
+ */
+void ElectricPanelOn(bool bOn)
+{
+	if(bOn)
+	{
+		AddSubTitleTrans("level06", "EventElecPanel", 2);
+		
+		SetLampLit("elpanel01", false, false);
+	}
+}
+void TriggerEloff(string asParent, string asChild)
+{
+	if(GetLocalVar("BallDone") == 1 && GetGlobalVar("KeyOne") == 7 && 
+	   GetGlobalVar("KeyTwo") == 7 && GetGlobalVar("KeyThree") == 7)
+	{
+		CreateTimer("story0702",0.1f, "@PickLevelStory",true);	//in global and then back to local
+		
+		CreateParticleSystem("cloud3", "particle_blood_lvl7", "cloud3", 1,1,1);
+		CreateSoundEntity("cloud3", "exp07_blood", "cloud3");
+		
+		SetGameEntityActive(asChild, false);
+	}
+}
+void TriggerNarrator(string asParent, string asChild)
+{
+	AddLocalVar("CountWheels", 1);
+	
+	if(GetLocalVar("CountWheels") == 2)
+	{
+		SetGameEntityActive(asChild, false);
+		
+		AddRadioMessage(" ", " ","general_speaker_noise2.ogg");
+		AddRadioMessage("voice_narrator", "narrator.07.01.01","voice_narrator_07_01_01.ogg");
+		AddRadioMessage("voice_narrator", "narrator.07.01.02","voice_narrator_07_01_02.ogg");
+		AddRadioMessage("voice_narrator", "narrator.07.01.03","voice_narrator_07_01_03.ogg");
+		SetRadioOnEndCallback("NarratorPaus");
+	}
+	
+	RemoveEntityCollideCallback("Enter", asParent, asChild);
+}
+void NarratorPaus()
+{
+	CreateTimer("nar",2.5f, "NarratorPausTimer",false);	
+}
+void NarratorPausTimer(string asTimer)
+{
+	AddRadioMessage("voice_narrator", "narrator.07.01.04","voice_narrator_07_01_04.ogg");
+}
+void RedRadioTalk07(string asTimer)
+{
+	SetLocalVar("Radio", 1);
+	
+	AddRadioMessage(" ", " ","item_radio_noise1.ogg");
+	AddRadioMessage("voice_red", "red.07.01.01","voice_red_07_01_01.ogg");
+	AddRadioMessage("voice_red", "red.07.01.02","voice_red_07_01_02.ogg");
+	AddRadioMessage("voice_red", "red.07.01.03","voice_red_07_01_03.ogg");
+	AddRadioMessage("voice_red", "red.07.01.04","voice_red_07_01_04.ogg");
+	SetRadioOnEndCallback("RedDone");
+}
+void RedDone()
+{
+	SetLocalVar("Radio", 0);
+}
+
+void WheelTurnSteamOffOn(string asName, int alType, int alState)
+{
+	if(alState == 0) return;
+	
+	SetWheelStuck("valve01",alState);
+	
+	PlayGuiSound("05_turn_valve", 0.8);
+	
+	CreateTimer("release",0.5f, "ReleaseWheel",false);	
+	
+	if(alState == 1)
+	{
+		KillParticleSystem("steampuzzle");
+		StopSoundEntity("steampuzzle", false);
+		
+		for(int i=1;i<=4;i++)
+		{
+			KillParticleSystem("steam"+i);
+			StopSoundEntity("steam"+i, false);
+		}
+		
+		/*for(int i=0;i<=2;i++)
+		{
+			DestroyTimer("largepiston"+i);
+			MoveEntityToArea("largepiston"+i, "largepistonmove_1_"+i, 5, 2.5f, 0.1f, "");
+			SetGameEntityActive("pistoncrucharea"+i, false);
+		}*/
+		
+		//FadeOutSoundEntity("engine1", 5);
+		//FadeOutSoundEntity("engine2", 5);
+		//FadeOutSoundEntity("engine3", 5);
+		
+		FadeOutSoundEntity("pipeflow", 2);
+		
+		SetGameEntityActive("steamarea", false);
+		
+		SetLampLit("steamlight", false, false);
+	}
+	else if(alState == -1)
+	{
+		CreateParticleSystem("steampuzzle", "particle_steam_lvl7", "steampuzzle", 1,1,1);
+		//CreateSoundEntity("steampuzzle", "exp08_steam", "steampuzzle");
+		PlaySoundEntity("steampuzzle", false);
+		
+		for(int i=1;i<=4;i++)
+		{
+		CreateParticleSystem("steam"+i, "particle_steam_large_exp", "steam"+i, 1,1,1);
+		//CreateSoundEntity("steam"+i, "10_steam", "steam"+i);
+		PlaySoundEntity("steam"+i, false);
+		}
+		
+		/*for(int i=0;i<=2;i++)
+			SetGameEntityActive("pistoncrucharea"+i, true);*/
+			
+		//InitLargePistons();
+		
+		//FadeInSoundEntity("engine1", 5);
+		//FadeInSoundEntity("engine2", 5);
+		//FadeInSoundEntity("engine3", 5);
+		
+		FadeInSoundEntity("pipeflow", 2);
+		
+		SetGameEntityActive("steamarea", true);
+		
+		SetLampLit("steamlight", true, false);
+	}
+}
+void ReleaseWheel(string asTimer)
+{
+	SetWheelStuck("valve01",0);
+}
+void PlayerInSteam(string asParent, string asChild)
+{
+	GivePlayerDamage(200, "Ice");
+	PlayGuiSound("02_steam_death", 1);
+}
+void DarkEyes(string asTimer)
+{
+	if(asTimer == "cloud")
+	{
+		int tCloud = RandInt(1,2);
+		
+		CreateParticleSystem("cloud"+tCloud, "particle_death_cloud", "cloud"+tCloud, 1,1,1);
+		FadeInSoundEntity("clouds"+tCloud, 0.2f);
+		
+		CreateTimer("cloudoff",10, "DarkEyes",false);
+		CreateTimer("cloud",10+RandInt(30,50), "DarkEyes",false);	
+	}
+	else if(asTimer == "cloudoff")
+	{
+		FadeOutSoundEntity("clouds1", 0.08f);
+		FadeOutSoundEntity("clouds2", 0.08f);
+	}
+	else
+	{
+		int tEye = RandInt(1,6);
+		
+		CreateParticleSystem("eye"+tEye, "particle_eyes", "eye"+tEye, 1,1,1);
+		CreateSoundEntity("eye"+tEye, "exp07_bark", "eye"+tEye);
+	
+		CreateTimer("eyes",1+RandInt(1,15), "DarkEyes",false);	
+	}
+}
+void IntroLevel(string asTimer)
+{
+	if(asTimer == "intro1")
+	{
+		SetPlayerActive(false);
+		FadeIn(13);
+	}
+	else if(asTimer == "intro1.1")
+	{
+		StartPlayerLookAt("look2", 0.2f, 0.2f);
+		FadeInSoundEntity("ring", 0.05f);
+	}	
+	else if(asTimer == "intro1.2")
+	{
+		FadeInSoundEntity("amb", 0.2f);
+		PlayGameMusic("Penumbra_BP_A15", 1,0.2f,true, 0);
+	}
+	else if(asTimer == "intro2")
+	{
+		SetPlayerPose("Stand", false);
+		
+		DestroyTimer("breath");
+		
+		PlayGuiSound("player_scare_high", 0.6);
+	}
+	else if(asTimer == "intro3")
+	{
+		CreateParticleSystem("cloud3", "particle_blood_lvl7", "cloud3", 1,1,1);
+		
+		FadeOutSoundEntity("ring", 0.1f);
+
+		StartPlayerLookAt("look3", 2, 2);
+		
+		FadeLight3D("pointLight1",0,0,0,0,0,0.1f);
+		
+		CreateTimer("eyes",1, "DarkEyes",false);	
+		CreateTimer("cloud",5, "DarkEyes",false);	
+	}
+	else if(asTimer == "intro3.1")
+	{
+		StopPlayerLookAt();
+		
+		SetPlayerActive(true);
+		SetWideScreenActive(false);
+		
+		InitLargePistons();
+		
+		AutoSave();
+	}
+	else if(asTimer == "breath")
+	{
+		PlayGuiSound("player_scare_low", 0.5f);
+		CreateTimer("breath",2, "IntroLevel",false);
+	}
+	else
+	{
+		StopSoundEntity("cloud3", false);
+	}
+}
+//--//
+
+			
+void DoEloffBlack01()
+{
+	PlayGuiSound("02_flick", 1);
+	FadeOut(0.1);
+
+	CreateTimer("eblack1", 0.5,"EloffBlackTimer", true);
+	
+	AddRadioMessage("voice_eloff", "eloff.07.02.03","voice_eloff_07_02_03.ogg");
+	SetRadioOnEndCallback("DoEloffBlack02");
+}
+void DoEloffBlack02()
+{
+	PlayGuiSound("02_flick", 1);
+	FadeOut(0.1);
+
+	CreateTimer("eblack2", 1,"EloffBlackTimer", true);
+	CreateTimer("eblack2.1", 2,"EloffBlackTimer", true);
+}
+void DoEloffBlack03()
+{
+	FadeOut(0.1);
+	
+	PlayGuiSound("02_flick", 1);
+	PlaySoundEntity("scare", false);
+	PlaySoundEntity("ring", false);
+	
+	CreateTimer("eblack3", 0.5,"EloffBlackTimer", true);
+	CreateTimer("eblack3.1", 4,"EloffBlackTimer", true);
+	CreateTimer("eblack3.2", 5.5,"EloffBlackTimer", true);
+}
+void EloffBlackTimer(string asTimer)
+{
+	if(asTimer == "eblack1")
+	{
+		FadeIn(0.1);
+	}
+	else if(asTimer == "eblack2")
+	{
+		FadeIn(0.1);
+	}
+	else if(asTimer == "eblack2.1")
+	{
+		AddRadioMessage("voice_eloff", "eloff.07.02.04","voice_eloff_07_02_04.ogg");
+		SetRadioOnEndCallback("DoEloffBlack03");
+	}
+	else if(asTimer == "eblack3")
+	{
+		SetPlayerActive(false);
+	}
+	else if(asTimer == "eblack3.1")
+	{
+		StopSoundEntity("scare", false);
+		StopSoundEntity("ring", false);
+		//PlayGuiSound("02_flick", 1);
+		FadeIn(0.2);
+		SetPlayerActive(true);
+	}
+	else
+		AutoSave();
+}
+//STOP MISC & STORY STUFF//
+///////////////////////////
+
+void EnterPoundShake(string asParent, string asChild)
+{
+	SetLocalVar("Pound", 1);
+}
+void LeavePoundShake(string asParent, string asChild)
+{
+	SetLocalVar("Pound", 0);
+}
+void EnterPistonOff(string asParent, string asChild)
+{
+		SetSectorPortalActive("CENTER", 2, false);
+}
+void LeavePistonOff(string asParent, string asChild)
+{
+		SetSectorPortalActive("CENTER", 2, true);
+}
+void EnterDonkeyOff(string asParent, string asChild)
+{
+	SetSectorPortalActive("CENTER", 1, false);
+}
+void LeaveDonkeyOff(string asParent, string asChild)
+{
+	SetSectorPortalActive("CENTER", 1, true);
+}
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	GiveItem("flare01","items_flare.ent", -1);
+	GiveItem("flare01","items_flare.ent", -1);
+	
+	// ---- ENVIRONMENT INIT ---- //	
+	SetMapGameNameTrans("SaveNames_exp", "level07");
+	
+	SetAmbientColor(0.12,0.08,0.08); // 0.0 till 1.0 R G B
+	SetSkyboxActive(true);
+	SetSkyboxColor(0.045,0.03,0.03,1);
+	
+	SetFogActive(true);
+	SetFogCulling(true);
+	SetFogProperties(2, 		//The distance at which fog start
+			20,  		//The distance at which fog has reach max intensity
+			0.045,0.03,0.03   	//Color of fog (r,g,b)
+					//Setting this to color of the skybox
+			);
+	
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset017_Mountains.snv", 0.01f);
+	LinkSoundEnvToSector("01", "soundenvs/EnvPreset036_Factory_ShortPassage.snv", 0.01f,10);
+	LinkSoundEnvToSector("02", "soundenvs/EnvPreset036_Factory_ShortPassage.snv", 0.01f,10);
+	LinkSoundEnvToSector("05", "soundenvs/EnvPreset001j_Vent.snv", 0.01f,10);
+	LinkSoundEnvToSector("06", "soundenvs/EnvPreset002_Room.snv", 0.01f,10);
+	LinkSoundEnvToSector("03", "soundenvs/EnvPreset043_Factory_SmallRoom.snv", 0.01f,10);
+	LinkSoundEnvToSector("04", "soundenvs/EnvPreset043_Factory_SmallRoom.snv", 0.01f,10);
+	
+	SetSectorProperties("05",	0.7, 0.7, 0.7);
+	SetSectorProperties("06",	1.3, 1.3, 1.3);
+
+	bool bTemp=true;
+	if(bTemp)
+	{
+		CreateParticleSystem("cloud3", "particle_blood_lvl7", "cloud3", 1,1,1);
+		CreateSoundEntity("cloud3", "exp07_blood", "cloud3");
+		
+		StartPlayerLookAt("look1", 100, 100);
+		SetWideScreenActive(true);
+
+		StopSoundEntity("amb", false);
+		FadeOut(0);
+		
+		SetPlayerPose("Crouch", true);
+		
+		CreateTimer("intro1",0.01, "IntroLevel",false);	
+		CreateTimer("intro1.1",1, "IntroLevel",false);
+		CreateTimer("intro1.2",8, "IntroLevel",false);			
+		CreateTimer("intro2",10, "IntroLevel",false);
+		CreateTimer("intro3",10.5, "IntroLevel",false);
+		CreateTimer("intro3.1",11.5, "IntroLevel",false);
+		CreateTimer("intro4",22, "IntroLevel",false);
+		CreateTimer("breath",3, "IntroLevel",false);	
+	}
+	else
+		InitLargePistons();	//If intro enabled init will be after intro done.
+	
+	SetSectorPortalActive("CENTER", 1, false);
+	SetSectorPortalActive("CENTER", 2, false);
+	
+	// ---- AUDIO INIT ---- //
+	StopSoundEntity("cfail", false);
+	StopSoundEntity("cengine", false);
+	StopSoundEntity("crun", false);
+	StopSoundEntity("clouds1", false);
+	StopSoundEntity("clouds2", false);
+	StopSoundEntity("ring", false);
+	StopSoundEntity("scare", false);
+	
+	// ---- ENTITY INIT ---- //
+	AttachBillboardToLight3D("extrabb","extralight",true);
+	
+	SetWheelCallback("valve01", "Enter", "WheelTurnSteamOffOn");
+	
+	SetLampLit("coglight", false, false);
+	SetLampLit("light01", false, false);
+	SetLampLit("elpanel01", false, false);
+	
+	SetLight3DOnlyAffectInSector("machineroomlamp04_pointLight1", false);
+	SetLight3DOnlyAffectInSector("wlight03_light1", false);
+	
+	//InitLargePistons();
+	//InitCylinders(); <- This is done when button is pressed.
+	
+	SetDoorLocked("armoury01", true);
+	
+	SetGameEntityActive("metalball01", false);
+			
+		
+	// ----- EFFECTS ---- //
+	CreateParticleSystem("steampuzzle", "particle_steam_lvl7", "steampuzzle", 1,1,1);
+	//CreateSoundEntity("steampuzzle", "exp08_steam", "steampuzzle");
+		
+	for(int i=1;i<=4;i++)
+	{
+		CreateParticleSystem("steam"+i, "particle_steam_large_exp", "steam"+i, 1,1,1);
+		//CreateSoundEntity("steam"+i, "10_steam", "steam"+i);
+	}
+	
+	
+	// ---- COGWHEEL SETUP ---- //
+	for(int i=1; i<=3; ++i)
+	{
+		SetupStickArea("stickcog0"+i,true,
+				true, true,
+				false, 0.2f,
+				"exp07_attach_cog","exp07_detach_cog",	//<- Sounds here
+				"","",  //<- Particle systems here
+				"CogWheelAttached","CogWheelDetached");
+				
+		CreateLocalVar("stickcog0"+i+"num", i);
+		CreateLocalVar("cogwheel0"+i+"num", i);
+		
+		CreateLocalVar("cogattachment"+i, 0);
+		
+		SetGameEntityActive("rotcog0"+i, false);
+	}
+	
+	
+	// ---- BURNING BARREL SETUP ---- //
+	SetupDamageArea("explodebarrel", 120, 3, 100, false,false, "", "");
+	
+	for(int i=0; i<=6; ++i)
+	{
+		SetupForceArea("barrelforce"+i, 
+			50, 30, 
+			2, 110, 	
+			true, false, 
+			true, false);
+	}
+
+	CreateLocalVar("barrelcount", 0);
+	
+	
+	// ---- LEVER STICKY ---- //
+	for(int i=1; i<=2; ++i)
+	{
+		SetupStickArea("leverstick"+i,false,
+			true, true,
+			false, 0.2f,
+			"imp_electronic_med","",	//<- Sounds here
+			"","",  //<- Particle systems here
+			"LeverAttached","");	
+		
+		CreateLocalVar("leverstick"+i, i);
+		CreateLocalVar("leverpiece0"+i+"_area", 0);
+		CreateLocalVar("lever"+i+"num", i);
+		
+		SetGameEntityActive("lever"+i, false);
+		
+		SetLeverCallback("lever"+i,"Enter", "PullPistonLever");
+	}
+	
+	// ---- SLOPED CYLINDER ---- //
+	for(int i=1; i<=8; ++i)
+	{
+		CreateLocalVar("SlopedCylinderState"+i, 0);
+	}
+	
+	
+	// ---- FORCE AREA ---- //
+	
+	SetupForceArea("laserpush", 
+			200, 60, 
+			5, 110, 	
+			true, false, 
+			true, false);
+	
+	for(int i=1; i<=3; ++i)
+	{
+		SetupForceArea("roofpush"+i, 
+			50, 30, 
+			2, 110, 	
+			true, false, 
+			true, false);
+	}
+	
+	SetupForceArea("endpipepush", 
+			50, 30, 
+			1, 110, 	
+			true, false, 
+			true, false);
+	
+	// ---- CALLBACKS ---- //
+	for(int i=1; i<=10; ++i)
+		AddEntityCollideCallback("Enter", "laserrbounce"+i, "cogwheel02", "ObjectBounce");
+	
+	SetLampLitChangeCallback("elpanel01","ElectricPanelOn");
+	
+	AddEntityCollideCallback("Enter", "Player", "laseroff5", "PlayerEnterLaserStop");
+	
+	AddEntityCollideCallback("Enter", "Player", "pistonoff", "EnterPistonOff");
+	AddEntityCollideCallback("Leave", "Player", "pistonoff", "LeavePistonOff");
+	AddEntityCollideCallback("Enter", "Player", "donkeyoff", "EnterDonkeyOff");
+	AddEntityCollideCallback("Leave", "Player", "donkeyoff", "LeaveDonkeyOff");
+	
+	AddEntityCollideCallback("Enter", "Player", "startbarrel", "StartBarrel");
+	AddEntityCollideCallback("Leave", "Player", "startbarrel", "StopBarrel");
+	AddEntityCollideCallback("Enter", "Player", "startmusic", "StartMusic");
+	AddEntityCollideCallback("Leave", "Player", "startmusic", "StopMusic");
+	
+	AddEntityCollideCallback("Enter", "Player", "steamarea", "PlayerInSteam");
+	
+	AddEntityCollideCallback("Enter", "Player", "poundshake", "EnterPoundShake");
+	AddEntityCollideCallback("Leave", "Player", "poundshake", "LeavePoundShake");
+	
+	AddEntityCollideCallback("Enter", "cogwheel01", "countwheels", "TriggerNarrator");
+	AddEntityCollideCallback("Enter", "cogwheel02", "countwheels", "TriggerNarrator");
+	AddEntityCollideCallback("Enter", "cogwheel03", "countwheels", "TriggerNarrator");
+	
+	AddEntityCollideCallback("Enter", "Player", "triggereloff", "TriggerEloff");
+	
+	AddEntityCallback("PlayerInteract", "cogbutton", "PressCogButton");
+	AddEntityCallback("PlayerInteract", "woodcrate01", "InteractBlockingCrate");
+	AddEntityCallback("PlayerInteract", "button01", "PlayerStartCylinders");
+	
+	AddEntityCollideCallback("Enter", "ballgoal", "metalball01", "MetalBallAtGoal");
+	
+	AddEntityCollideCallback("Enter", "Player", "laserdeath", "PlayerEnterLaserDeath");
+	
+	AddEntityCollideCallback("Enter", "Player","fadescreen", "PlayerOutsideMap");
+	AddEntityCollideCallback("Leave", "Player","mapbound", "PlayerOutsideMap");
+	AddEntityCollideCallback("Leave", "metalball01", "mapbound", "ObjectOutsideMap");
+	AddEntityCollideCallback("Enter", "metalball01", "mapbound4", "ObjectOutsideMap");
+	AddEntityCollideCallback("Leave", "leverpiece01", "mapbound", "ObjectOutsideMap");
+	AddEntityCollideCallback("Leave", "leverpiece02", "mapbound", "ObjectOutsideMap");
+	
+	AddEntityCollideCallback("Enter", "leverpiece01", "mapbound2", "ObjectOutsideMap");
+	AddEntityCollideCallback("Enter", "leverpiece02", "mapbound2", "ObjectOutsideMap");
+	AddEntityCollideCallback("Enter", "leverpiece01", "mapbound3", "ObjectOutsideMap");
+	AddEntityCollideCallback("Enter", "leverpiece02", "mapbound3", "ObjectOutsideMap");
+	
+	for(int i=1; i<=3; ++i)
+	{
+		AddEntityCollideCallback("Leave","cogwheel0"+i,"mapbound", "ObjectOutsideMap");
+		
+		AddEntityCollideCallback("Enter","cogwheel0"+i,"mapbound2", "ObjectOutsideMap");
+		AddEntityCollideCallback("Enter","cogwheel0"+i,"mapbound3", "ObjectOutsideMap");
+	}
+
+	AddEntityCollideCallback("Leave","cogwheel02","mapbound5", "ObjectOutsideMap");
+	
+	
+	// -- TEXTS ----- /
+	SetGameEntityDescriptionOnceTrans("steamsign","level07","DescSteamSign");
+	SetGameEntityDescriptionOnceTrans("steamarea","level07","DescSteamArea");
+	SetGameEntityDescriptionOnceTrans("cogwheel01","level07","DescCogWheel");
+	SetGameEntityDescriptionOnceTrans("cogwheel02","level07","DescCogWheel");
+	SetGameEntityDescriptionOnceTrans("cogwheel03","level07","DescCogWheel");
+	SetGameEntityDescriptionOnceTrans("leverpiece01","level07","DescLeverPiece");
+	SetGameEntityDescriptionOnceTrans("leverpiece02","level07","DescLeverPiece");
+	SetGameEntityDescriptionOnceTrans("controlpanel01","level07","DescControlPanel");
+	SetGameEntityDescriptionOnceTrans("metalball01","level07","DescMetalBall");
+	SetGameEntityDescriptionOnceTrans("laserdeath","level07","DescLaserRing");
+	SetGameEntityDescriptionOnceTrans("mount01","level07","DescCogWheelMount");
+	SetGameEntityDescriptionOnceTrans("mount02","level07","DescCogWheelMount");
+	SetGameEntityDescriptionOnceTrans("mount03","level07","DescCogWheelMount");
+	SetGameEntityDescriptionOnceTrans("descslopes","level07","DescSlopes");
+	SetGameEntityDescriptionOnceTrans("descballdrop","level07","DescBalldrop");
+	
+	// ---- VARIABLES ---- //
+	CreateLocalVar("BallDone", 0);
+	CreateLocalVar("CountWheels", 0);
+	CreateLocalVar("Radio", 0);
+	CreateLocalVar("Pound", 0);
+	
+	SetGlobalVar("KeyOne", 6);
+	SetGlobalVar("KeyTwo", 6);
+	SetGlobalVar("KeyThree", 6);
+	
+	PreloadSound("exp07_cylinder"); 
+	PreloadSound("exp07_start_cylinder"); 
+	PreloadSound("exp06_spawn_ball1"); 
+	PreloadSound("exp06_spawn_ball2"); 
+	PreloadSound("exp06_spawn_ball3"); 
+	PreloadSound("exp07_piston_bash"); 
+	PreloadSound("exp07_steam"); 
+	PreloadSound("exp07_blood"); 
+	PreloadSound("exp07_bark"); 
+	
+	
+	////////////////////////////
+	// DEBUG:
+	//SetGameEntityActive("metalball01", true);
+	
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	ClearSavedMaps();
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+}
+
+
+
+

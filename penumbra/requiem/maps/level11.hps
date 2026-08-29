@@ -1,0 +1,254 @@
+//////////////////////
+/*CALLBACK FUNCTIONS*/
+
+////////////////////////////
+////INTRO PUZZLE 1 START////
+void FadeEffect01(string asTimer)
+{
+	SetPlayerActive(false);
+	SetFlashlightDisabled(true);
+	
+	FadeIn(3.5);
+	
+	//FadeOutSoundEntity("ring1",0.3f);
+	
+	SetDepthOfFieldActive(true,0);
+	SetupDepthOfField(0,0.1,0.2);
+}
+void IntroEffect01(string asTimer)
+{
+	StartPlayerLookAt("intro2",0.25f, 4);
+}
+void IntroEffect02(string asTimer)
+{
+	SetWideScreenActive(false);
+	
+	StopPlayerLookAt();
+	
+	SetDepthOfFieldActive(false,4);
+	
+	SetGameEntityActive("intro1",false);
+	SetGameEntityActive("intro2",false);
+}
+void HornEvent01(string asTimer)
+{
+  	PlaySoundEntity("horn1",false);
+  	
+	PlayGameMusic("Penumbra_EP1_A1",0.7,0.2,true,0);
+	
+	CreateTimer("Horn2", 1, "HornEvent02",false);
+}
+void HornEvent02(string asTimer)
+{	
+	CreateTimer("Horn3", 0.75, "HornEvent03",false);
+}
+void HornEvent03(string asTimer)
+{	
+	SetFlashlightDisabled(false);
+	SetPlayerActive(true);
+	
+	//AddMessageTrans("12_mental_realm","EventBegin");
+	
+	//SetMessagesOverCallback("HornEvent04");
+}
+void HornEvent04()
+{
+	//Finally the player is unlocked and can move, the intro sequence is over.
+	SetFlashlightDisabled(false);
+	SetPlayerActive(true);
+}
+////INTRO PUZZLE 1 STOP////
+///////////////////////////
+
+
+
+/////////////////
+//START END LEVEL
+void EnterEndLevel(string asParent, string asChild)
+{
+	//AddRadioMessage("voice_clarence", "12_07_1","voice_clarence_12_07_1.ogg");
+	SetFlashlightDisabled(false);
+	
+	CreateTimer("levelend",1,"ChangeLevel", false);
+	SetPlayerActive(false);
+	StartFlash(1, 0.5, 1);
+}
+
+
+void ChangeLevel(string asTimer)
+{
+	SetGameEntityActive("worm1", false);
+	
+	SetPlayerActive(true);
+	ChangeMap(	"level05_sewers.dae", //New map
+				"link01", 	//Positon on new map
+				"voice_clarence_12_07_1","", 		//Stop and end sound.
+				0.1f , 0.1f,//Fade out and in time (seconds).
+				"","", 	//Load text (cat and entry);
+				"loadscreen_sewer.jpg");
+}
+
+//STOP END LEVEL
+////////////////
+
+void EndEvent(string asTimer)
+{
+	if(asTimer == "breath")
+	{
+		PlayGuiSound("player_scare_low", 0.9f);
+		CreateTimer("breath", 2, "EndEvent",false);
+	}
+	else if(asTimer == "breath1")
+		PlayGuiSound("player_scare_low", 0.4f);
+	else if(asTimer == "breath2")
+		PlayGuiSound("player_scare_low", 0.6f);
+	else if(asTimer == "breath3")
+		PlayGuiSound("player_scare_low", 0.8f);
+		
+	else if(asTimer == "end1")
+	{
+		SetDepthOfFieldActive(true,6);
+		FadeInSoundEntity("ring1", 0.1f);
+		StartPlayerLookAt("intro3", 0.1f, 0.1f);
+	}
+	else if(asTimer == "end2")
+	{
+		StartFlash(5, 2, 5);
+		//FadeOutSoundEntity("ring1", 0.1f);
+	}
+	else if(asTimer == "end3")
+	{
+		TurnOffGlowStick();
+		SetFlashlightDisabled(true);
+		DropFlare();
+		SetPlayerActive(false);
+		FadeOut(2);
+		FadeOutSoundEntity("ring1",0.15f);
+		FadeOutSoundEntity("amb1",0.15f);
+		FadeOutSoundEntity("engine1",0.15f);
+		FadeOutSoundEntity("engine2",0.15f);
+		StopGameMusic(0.15f,0);
+		DestroyTimer("breath");
+		CreateTimer("breath3", 1, "EndEvent",false);
+		CreateTimer("breath2", 3.5, "EndEvent",false);
+		CreateTimer("breath1", 7.5, "EndEvent",false);
+	}
+	else if(asTimer == "end4")
+	{
+		StartCredits();
+	}
+}
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{	
+	//---- MAP INIT ---------------------------------------------------
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset025_Psychotic.snv", 0.01f);
+	
+	//---- SPECIAL INIT ---------------------------------------------------
+	StartDreamFilter(0.1, 0);
+
+	//---- AREA INIT ---------------------------------------------------
+	AddEntityCollideCallback("Enter","Player","endlevel","EnterEndLevel");
+
+
+	//---- AUDIO INIT -----------------------------------------------
+	PreloadSound("12_horn.snt"); 
+	PreloadSound("12_amb.snt"); 
+	PreloadSound("horror_thump.snt");
+	PreloadSound("player_heartbeat"); 
+
+	StopSoundEntity("scare1",false);
+	StopSoundEntity("horn1",false);
+
+	StopSoundEntity("amb1",false);
+	StopSoundEntity("engine1",false);
+	StopSoundEntity("engine2",false);
+	StopSoundEntity("ring1",false);
+
+	
+	//---- LEVEL INIT -------------------------------------------
+	SetAmbientColor(0.25,0.25,0.3);
+	SetSkyboxActive(true);
+	SetSkyboxColor(0.5,0.5,1,1);
+
+	SetSectorProperties("1",0.2,0.1,0.1);
+	SetSectorProperties("2",0.2,0.1,0.1);
+	
+	SetWaveGravityActive(true);
+	SetupWaveGravity(6, //Max angle
+			8.0f, //Time for each wave
+			9.8, //Gravity size
+			"x" //Axis of wave.
+			);
+	
+	//---- INTRO INIT --------------------------------------------		
+	bool bIntro = true;	
+
+	if(bIntro)
+	{
+		SetPlayerPose("Stand", true);
+		
+		FadeOut(0);
+		
+		FadeInSoundEntity("amb1",0.3f);
+		FadeInSoundEntity("engine1",0.3f);
+		FadeInSoundEntity("engine2",0.3f);
+		//FadeInSoundEntity("ring1",0.3f);
+		
+		SetPlayerActive(false);
+		SetWideScreenActive(true);
+		
+		StartPlayerLookAt("intro1",100, 0.001f);
+		
+		//For fade from black at start
+		CreateTimer("Fade1", 3.5, "FadeEffect01",false);
+		//For wide screen end and view movement
+		CreateTimer("Intro1", 3, "IntroEffect01",false);
+		CreateTimer("Intro2", 9, "IntroEffect02",false);
+		//Horn sound and finally setting player active
+		CreateTimer("Horn1", 8.5, "HornEvent01",false);
+		
+		CreateTimer("breath1", 16, "EndEvent",false);
+		CreateTimer("breath2", 18, "EndEvent",false);
+		CreateTimer("breath3", 20, "EndEvent",false);
+		CreateTimer("breath", 22, "EndEvent",false);
+		CreateTimer("end1", 25, "EndEvent",false);
+		CreateTimer("end2", 30, "EndEvent",false);
+		CreateTimer("end3", 35, "EndEvent",false);
+		CreateTimer("end4", 45, "EndEvent",false);
+	}
+
+	
+	//---- VARIABLES ---------------------------------------------------
+
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+
+
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{
+
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+
+}
+
+
+
+

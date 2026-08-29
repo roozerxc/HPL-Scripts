@@ -1,0 +1,1740 @@
+//////////////////////
+/*CALLBACK FUNCTIONS*/
+
+
+//////////////////////
+//START OPEN WOOD STORAGE
+
+
+void WoodStorageButtonOnMin(string asJoint)
+{
+	//If not down, increment count
+	if(GetLocalVar(asJoint+"_down") == 0)
+	{
+		AddLocalVar("WoodStorageButtonCount", 1);
+		SetLocalVar(asJoint+"_down", 1);
+	}
+	
+	if(GetLocalVar("WoodStorageButtonCount") == 3)
+	{
+		SetGameEntityActive("stepbehind9", true);
+		SetGameEntityActive("stepbehind10", true);
+		SetGameEntityActive("stepbehind11", true);
+		SetGameEntityActive("stepbehind12", true);
+		
+		SetDoorLocked("wooddoor", false);
+		
+		CreateSoundEntity("steammalfunc", "exp08_malfunc_steam", "steammalfunc");  
+		CreateSoundEntity("steammalfunc2", "exp08_malfunc_metal", "steammalfunc2"); 
+		
+		AddBodyImpulse("wooddoor_doorShape", "World", 0,0,10);
+		
+		CreateTimer("doorevent1", 1.4f, "OpenDoorAgain",false);
+		CreateTimer("doorevent2", 1.7f, "OpenDoorAgain",false);
+		CreateTimer("doorevent3", 6, "OpenDoorAgain",false);
+		
+		for(int i=1; i<=3; i++)
+		{	
+			SetJointCallback("fbutton0"+i+"_joint1", "OnMin", "");
+			SetJointCallback("fbutton0"+i+"_joint1", "OnMax", "");
+		}
+		
+		AutoSave();
+	}
+	else
+		ButtonSound("down");
+	//AddSubTitle("Count: "+GetLocalVar("WoodStorageButtonCount"), 1.0f);
+}
+
+void OpenDoorAgain(string asTimer)
+{
+	if(asTimer == "doorevent1")
+	{
+		StartScreenShake(0.1, 0.05,1,2);
+		
+		CreateSoundEntity("explosion1", "exp08_steam_explosion", "steamshed"); 
+		CreateSoundEntity("explosion2", "exp08_explosion", "steamshed2"); 
+		
+		SetEntityHealth("wooddoor", 0);
+	}
+	else if(asTimer == "doorevent2")
+	{
+		AddBodyImpulse("wooddoor_broken_polySurfaceShape2", "World", 0,1,5);
+		AddBodyImpulse("wooddoor_broken_polySurfaceShape3", "World", 0,2,3);
+		AddBodyImpulse("wooddoor_broken_polySurfaceShape4", "World", 0,3,4);
+		AddBodyImpulse("wooddoor_broken_polySurfaceShape5", "World", 0,1,5);
+		AddBodyImpulse("wooddoor_broken_polySurfaceShape13", "World", 0,2,6);
+		
+		CreateParticleSystem("steamshed", "particle_steam_lvl8", "steamshed", 1,1,1);
+		
+		CreateSoundEntity("steamshed", "exp08_steam", "steamshed"); 
+		
+	}
+	else if(asTimer == "doorevent3")
+	{
+		FadeOutSoundEntity("steamshed", 0.5f);
+		
+		KillParticleSystem("steamshed");
+		
+		CreateParticleSystem("steamshedx", "particle_steam_off_lvl8", "steamshed", 1,1,1);
+		
+		//CreateSoundEntity("steamshedx", "exp08_steam_weak", "steamshed"); 
+		FadeInSoundEntity("steamshedx", 4);
+	}
+	
+}
+
+//----------------------------------
+
+void WoodStorageButtonOnMax(string asJoint)
+{
+	//If down, decrement count
+	if(GetLocalVar(asJoint+"_down") == 1)
+	{
+		AddLocalVar("WoodStorageButtonCount", -1);
+		SetLocalVar(asJoint+"_down", 0);
+	}
+	
+	ButtonSound("up");
+	//AddSubTitle("Count: "+GetLocalVar("WoodStorageButtonCount"), 1.0f);	
+}
+
+
+//STOP OPEN WOOD STORAGE
+//////////////////////
+
+
+//////////////////////
+//START OPEN CHEM STORAGE
+
+void ChemStorageButtonOnMin(string asJoint)
+{
+	//If not down, increment count
+	if(GetLocalVar(asJoint+"_down") == 0)
+	{
+		AddLocalVar("ChemStorageButtonCount", 1);
+		SetLocalVar(asJoint+"_down", 1);
+	}
+	
+	if(GetLocalVar("ChemStorageButtonCount") == 2)
+	{
+		CreateSoundEntity("unlockcabinet","exp08_unlock_cabinet", "unlockcabinet");
+		CreateSoundEntity("unlockcabinet2","exp05_spark", "unlockcabinet");
+		CreateParticleSystem("unlockcabinet", "particle_spark_burst_small", "unlockcabinet",1,1,1);
+		
+		SetDoorLocked("storage01", false);
+		
+		FadeLight3D("storage01_greenlight", 0,1,0,1,0.075,0.05);	
+		FadeLight3D("storage01_redlight", 0,0,0,0,0.075,0.05);	
+	
+		AddBodyImpulse("storage01_doorShape", "World", 3,0,0);
+		CreateTimer("openstorage01again", 0.3f, "OpenStorageDoorAgain",false);
+		
+		
+		for(int i=4; i<=5; i++)
+		{	
+			SetJointCallback("fbutton0"+i+"_joint1", "OnMin", "");
+			SetJointCallback("fbutton0"+i+"_joint1", "OnMax", "");
+		}
+		
+		AutoSave();
+	}
+	
+	ButtonSound("down");
+
+	//AddSubTitle("Count: "+GetLocalVar("ChemStorageButtonCount"), 1.0f);	
+}
+
+void OpenStorageDoorAgain(string asTimer)
+{
+	AddBodyImpulse("storage01_doorShape", "World", 3,0,0);
+}
+
+//----------------------------------
+
+void ChemStorageButtonOnMax(string asJoint)
+{
+	//If down, decrement count
+	if(GetLocalVar(asJoint+"_down") == 1)
+	{
+		AddLocalVar("ChemStorageButtonCount", -1);
+		SetLocalVar(asJoint+"_down", 0);
+	}
+	
+	ButtonSound("up");
+
+	//AddSubTitle("Count: "+GetLocalVar("ChemStorageButtonCount"), 1.0f);	
+}
+
+void ButtonSound(string asDirection)
+{
+	if(GetLocalVar("ButtonDown") == 1) return;
+
+	if(asDirection == "down")
+	{
+		if(GetLocalVar("ButtonDown") == 0)
+		{
+			PlayGuiSound("12_open_door", 0.7f);
+			SetLocalVar("ButtonDown", 1);
+		}
+	}
+	else
+	{
+		if(GetLocalVar("ButtonDown") == 0)
+		{
+			PlayGuiSound("12_turn_valve", 0.5f);
+			SetLocalVar("ButtonDown", 1);
+		}
+	}
+	
+	CreateTimer("buttonback", 0.5f, "ButtonSoundOn",false);
+}		
+void ButtonSoundOn(string asTimer)
+{
+	SetLocalVar("ButtonDown", 0);
+}
+
+//----------------------------------
+
+void InteractKeyPad(string asEntity)
+{
+	OpenScreenGui("level08_gui.gui");
+}
+
+void openstorage02(string asTimer)
+{
+	AddBodyImpulse("storage02_doorShape", "World", -3,0,0);
+		
+	PlayGuiSound("exp08_unlock_cabinet", 1);
+	
+	SetGameEntityActive("stepbehind5", true);
+	SetGameEntityActive("stepbehind6", true);
+	SetGameEntityActive("stepbehind7", true);
+	SetGameEntityActive("stepbehind8", true);
+		
+	FadeLight3D("storage02_greenlight", 0,1,0,1,0.075,0.05);	
+	FadeLight3D("storage02_redlight", 0,0,0,0,0.075,0.05);	
+}
+
+//STOP OPEN CHEM STORAGE
+//////////////////////
+
+
+//////////////////////
+//START FIRE UP BOILER
+
+void PullSparkLever(string asName, int alType, int alState)
+{
+	if(alState != 1) return;
+	if(GetLocalVar("WoodInBoiler")==2) return;
+
+	CreateSoundEntity("boilerspark", "exp08_spark", "boilerbelly");
+	CreateParticleSystem("boilerspark", "particle_spark_lvl8", "boilerbelly", 1,1,1);
+	CreateLightFlashAtArea(	"boilerbelly",3,
+					0.8,0.6, 0.2, 0.5,
+					0.5, 3.5);
+					
+	SetLeverStuck("sparklever01", 1);
+		
+	if(GetLocalVar("WoodInBoiler")==1)
+	{
+		SetLocalVar("FireInBoiler", 1);
+		SetLocalVar("WoodInBoiler",2);
+
+		for(int i=1; i<=3; ++i)
+		{
+			SetWheelStuck("steamvalve"+i,-1);	
+		}
+		
+		PlayGameMusic("penumbra_requiem_PS2", 1.0f,0.15f,false, 5);
+		
+		CreateTimer("valvetonormal1", 1.0f, "SetValvesBackToNormal", false);		
+		CreateTimer("valvetonormal2", 1.5f, "SetValvesBackToNormal", false);		
+		CreateTimer("red", 3, "SetValvesBackToNormal", false);	
+		
+		CreateTimer("sparklever2", 2, "ReleaseLeverAgain", false);
+		return;
+	}
+	
+	CreateTimer("sparklever", 2, "ReleaseLeverAgain", false);
+}
+void ReleaseLeverAgain(string asTimer)
+{
+	if(asTimer == "sparklever")
+	{
+		SetLeverStuck("sparklever01", 0);
+		StopSoundEntity("boilerspark", false);
+		AddSubTitleTrans("level08", "EventLeverSparks", 4);
+	}
+	else
+	{
+		StopSoundEntity("boilerspark", false);
+	}
+}
+
+void SetValvesBackToNormal(string asTimer)
+{
+	if(asTimer == "red")
+	{
+		AddRadioMessage(" ", " ","item_radio_noise4.ogg");
+		AddRadioMessage("voice_red", "red.08.02.01","voice_red_08_02_01.ogg");
+		AddRadioMessage("voice_red", "red.08.02.02","voice_red_08_02_02.ogg");
+		return;
+	}
+	
+	if(asTimer == "valvetonormal1")
+	{
+		SetLampLit("flight", true, false);
+		
+		FadeInSoundEntity("ambon", 0.5f);
+		FadeOutSoundEntity("amboff", 0.5f);
+		
+		CreateParticleSystem("boilerfire", "particle_fire03_large", "boilerbelly", 1,1,1);
+		//CreateSoundEntity("boilerfire", "exp08_fire_burning", "boilerbelly");
+		PlaySoundEntity("boilerfire", true);
+	
+		FadeLight3D("pointLight1",1,0.592, 0.111,0.4,6.2, 0.4);
+	
+		if(GetLocalVar("woodpiece01") == 1)
+			CreateTimer("woodpiece01", 0.5f, "RemoveWoodTimer", false);	
+		if(GetLocalVar("woodpiece02") == 1)
+			CreateTimer("woodpiece02", 0.5f, "RemoveWoodTimer", false);	
+		if(GetLocalVar("woodpiece03") == 1)
+			CreateTimer("woodpiece03", 0.5f, "RemoveWoodTimer", false);	
+		return;
+	}
+	
+	SetLight3DFlicker("pointLight1",
+                          0.9,0.5, 0.3,0.3,
+                          6.2,
+                          0.01, 0.2,
+                          "","",
+                          0.01, 0.2,
+                          "","",
+                          true,
+                          0.01, 0.2);
+	SetLight3DFlickerActive("pointLight1", true);
+	
+	for(int i=1; i<=3; ++i)
+	{
+		SetWheelStuck("steamvalve"+i,0);	
+	}	
+}
+
+
+
+//-------------------------------------------
+
+
+void WoodEnterBoilerBelly(string asArea, string asBody)
+{
+	if(StringContains(asBody,"woodpiece0"))
+	{
+		AllowAttachment();
+	
+		SetLocalVar("WoodInBoiler", 1);
+		
+		SetLocalVar(asBody, 1);
+		
+		CreateSoundEntity("boilerbelly", "imp_wood_box_low", "boilerbelly");
+		
+		SetGameEntityDescriptionOnceTrans("removewood","","");
+		
+		AddSubTitleTrans("level08", "EventWoodInBoiler", 3);
+	}
+}
+
+void BarrelInBurner(string asParent, string asChild)
+{
+	AddBodyImpulse(asParent, "World", 1,0,0);
+	AddSubTitleTrans("level08", "EventBarrelInBurner", 3);
+}
+void RemoveWood(string asParent, string asChild)
+{
+	if(GetLocalVar("FireInBoiler") == 1)
+		CreateTimer(asParent, 0.5f, "RemoveWoodTimer", false);	
+		
+	SetLocalVar(asParent, 1);
+}
+void DontRemoveWood(string asParent, string asChild)
+{
+	SetLocalVar(asParent, 0);
+}
+void RemoveWoodTimer(string asTimer)
+{
+	SetEntityHealth(asTimer, 0);
+}
+//STOP FIRE UP BOILER
+//////////////////////
+
+
+//////////////////////
+//START TURN ON/OFF PIPES
+
+
+void SteamWheelEnd(string asName, int alType, int alState)
+{
+	if(alState ==0) return;
+	
+	if(GetLocalVar("FireInBoiler")==0)
+	{
+		AddSubTitleTrans("level08", "EventValveNoFire", 6);
+		
+		if(alState == 1)
+			SetWheelStuck(asName, 1);
+		if(alState == -1)
+			SetWheelStuck(asName, -1);
+		CreateTimer(asName, 0.5f, "ReleaseValve", false);	
+		
+		return;
+	}
+	
+	int lNum = GetLocalVar(asName+"num");
+	int lPower = GetLocalVar(asName+"power");
+	
+	//Turn on!
+	if(alState == 1)
+	{
+		if(lPower > 0) return;	//already on
+		
+		SetWheelStuck(asName, 1);
+		
+		AddLocalVar("steam_on_count", 1);
+		SetLocalVar(asName+"active", 1);	
+		
+		UpdateSteamPipes();
+	}
+	//Turn off
+	else
+	{
+		if(lPower == 0) return;	//already off
+		
+		SetWheelStuck(asName, -1);
+		
+		AddLocalVar("steam_on_count", -1);	
+		SetLocalVar(asName+"power", 0);	
+		SetLocalVar(asName+"active", 0);	
+		
+		KillParticleSystem("pipesteam"+lNum);
+		StopSoundEntity("steamhole"+lNum, false);
+		StopSoundEntity("ssteamhole"+lNum, false);
+		
+		if(lNum == 1)
+			SetPlatformsActive(1, false);
+		else if(lNum == 2)
+			SetPlatformsActive(4, false);
+		else if(lNum == 3)
+			SetPlatformsActive(2, false);
+		
+		UpdateSteamPipes();
+	}
+	
+	CreateTimer(asName, 0.5f, "ReleaseValve", false);		
+}
+void ReleaseValve(string asName)
+{
+	SetWheelStuck(asName, 0);
+}
+//--------------------
+
+void UpdateSteamPipes()
+{
+	for(int i=1; i<=3; ++i)
+	{
+		if(GetLocalVar("steamvalve"+i+"active")==0) 
+		{
+			continue;
+		}
+		
+		int lPrevPower = GetLocalVar("steamvalve"+i+"power");
+			
+		
+		////////////////
+		//All pipes or active, make sure steam is weak
+		if(GetLocalVar("steam_on_count")==3)
+		{
+			if(lPrevPower != 1)
+			{
+				SetLocalVar("steamvalve"+i+"power", 1);	
+				
+				if(lPrevPower != 0)
+				{
+					KillParticleSystem("pipesteam"+i);	
+					StopSoundEntity("steamhole"+i, false);
+					StopSoundEntity("ssteamhole"+i, false);
+				}
+				
+				CreateParticleSystem("pipesteam"+i,"particle_weak_steam", "steamhole"+i,1,1,1); 
+				//CreateSoundEntity("steamhole"+i, "exp08_steam_weak", "steamhole"+i);
+				PlaySoundEntity("steamhole"+i, false);
+				
+				if(i == 1)
+					SetPlatformsActive(1, false);
+				else if(i == 2)
+					SetPlatformsActive(4, false);
+				else if(i == 3)
+					SetPlatformsActive(2, false);
+				
+			}
+		}
+		////////////////
+		//NOT all pipes or active, make sure steam is strong
+		else
+		{
+			if(lPrevPower != 2)
+			{
+				SetLocalVar("steamvalve"+i+"power", 2);
+				
+				if(lPrevPower != 0)
+				{
+					KillParticleSystem("pipesteam"+i);
+					StopSoundEntity("steamhole"+i, false);
+					StopSoundEntity("ssteamhole"+i, false);
+				}
+				
+				CreateParticleSystem("pipesteam"+i,"particle_strong_steam", "steamhole"+i,1,1,1); 		
+				//CreateSoundEntity("steamhole"+i, "exp08_steam_strong", "steamhole"+i);
+				PlaySoundEntity("ssteamhole"+i, false);
+				
+				if(i == 1)
+					SetPlatformsActive(1, true);
+				else if(i == 2)
+					SetPlatformsActive(4, true);
+				else if(i == 3)
+					SetPlatformsActive(2, true);
+			}
+		}			
+	}
+}
+
+//--------------------
+
+//STOP TURN ON/OFF PIPES
+//////////////////////
+
+
+
+//////////////////////
+//START PLATFORM MOVEMENT
+
+//-----------------------------
+
+void SetupPlatforms()
+{
+	//////////////////////////////////////
+	//Platforms 1
+	CreateLocalVar("platform1_dir",0);
+	CreateLocalVar("platform1Animation",0);
+	
+	//////////////////////////////////////
+	//Platforms 2
+	CreateLocalVar("platform2_dir",1);
+	CreateLocalVar("platform2Animation",0);
+	
+	//////////////////////////////////////
+	//Platforms 3
+	CreateLocalVar("platform3_dir",0);
+	CreateLocalVar("platform3Animation",0);
+	
+	//////////////////////////////////////
+	//Platforms 4
+	CreateLocalVar("platform41_dir",0);
+	CreateLocalVar("platform42_dir",1);
+	CreateLocalVar("platform43_dir",0);
+	CreateLocalVar("platform44_dir",1);
+	CreateLocalVar("platform41Animation",0);
+	CreateLocalVar("platform42Animation",0);
+	CreateLocalVar("platform43Animation",0);
+	CreateLocalVar("platform44Animation",0);
+}
+
+
+//-----------------------------
+
+void PlatformSingle_MoveEnd(string asEntityName)
+{
+	int lDir = GetLocalVar(asEntityName+"_dir");
+	lDir = lDir==1 ? 0 : 1;
+	SetLocalVar(asEntityName+"_dir", lDir);
+	
+	if(lDir == 0)
+	{
+		MoveEntityToArea(asEntityName, asEntityName+"_down", 1, 0.8f, 0.5f, "PlatformSingle_MoveEnd");	
+		
+		ChangeEntityAnimation(asEntityName,"off",true);	
+		
+		if(GetLocalVar(asEntityName+"Animation") == 1)
+		CreateTimer(asEntityName, 0.1f, "BeginAnimationDown", false);
+		
+		FadeInSoundEntity(asEntityName+"sound2",1);
+		
+		if(StringContains(asEntityName,"platform2"))
+			CreateTimer("force", 3, "ForceBoxAway", false);
+			
+		if(StringContains(asEntityName,"platform4"))
+			CreateTimer(asEntityName+"sound2", 3, "FadeOutSteam", false);
+		else
+			CreateTimer(asEntityName+"sound2", 7, "FadeOutSteam", false);
+	}
+	else
+	{
+		MoveEntityToArea(asEntityName, asEntityName+"_up", 1, 0.8f, 0.5f, "PlatformSingle_MoveEnd");
+		
+		ChangeEntityAnimation(asEntityName,"off",true);
+		
+		if(GetLocalVar(asEntityName+"Animation") == 1)
+			CreateTimer(asEntityName, 0.1f, "BeginAnimationUp", false);
+		
+		FadeInSoundEntity(asEntityName+"sound",1);
+		
+		if(StringContains(asEntityName,"platform2"))
+			SetGameEntityActive("forcebox", false);
+			
+		if(StringContains(asEntityName,"platform4"))
+		{
+			CreateParticleSystem(asEntityName+"_down","particle_platform_steam02", asEntityName+"_down",1,1,1); 	
+			CreateTimer(asEntityName+"sound", 3, "FadeOutSteam", false);	
+		}
+		else
+		{
+			CreateParticleSystem(asEntityName+"_down","particle_platform_steam", asEntityName+"_down",1,1,1); 	
+			CreateTimer(asEntityName+"sound", 7, "FadeOutSteam", false);	
+		}
+	}
+}
+void BeginAnimationDown(string asTimer)
+{
+	ChangeEntityAnimation(asTimer,"down",true);
+}
+void BeginAnimationUp(string asTimer)
+{
+	ChangeEntityAnimation(asTimer,"up",true);
+}
+void FadeOutSteam(string asTimer)
+{
+	if(StringContains(asTimer, "sound2"))
+		FadeOutSoundEntity(asTimer,0.5f);
+	else
+		FadeOutSoundEntity(asTimer,0.5f);
+}
+void ForceBoxAway(string asTimer)
+{
+	SetGameEntityActive("forcebox", true);
+}
+//-----------------------------
+
+void SetPlatformsActive(int alNum, bool abActive)
+{
+	//AddSubTitle("Platform no "+alNum+" active: "+ (abActive?1:0), 1.0f);	
+	
+	//NOTE: 1-3 are sepperated incase special settings are wanted.
+	
+	SetLocalVar("Platform"+alNum+"Active", abActive ? 1:0);
+	
+	//////////////////////////////////////
+	//Platforms 1
+	if(alNum == 1)
+	{
+		if(abActive)
+		{
+			PlatformSingle_MoveEnd("platform1");
+			CreateParticleSystem("platform1_down2","particle_platform_steam_bottom", "platform1_down",1,1,1);
+			//CreateSoundEntity("platform1_down", "exp08_water_boil", "platform1_down");
+			PlaySoundEntity("platform1down", false);
+			SetLocalVar("platform1Animation", 1);
+		}
+		else
+		{
+			KillParticleSystem("platform1_down2");
+			StopSoundEntity("platform1down", false);
+			MoveEntityToArea("platform1", "platform1_down", 5, 9.8f, 0.5f, "");
+			SetLocalVar("platform1Animation", 0);
+		}
+	}
+	
+	//////////////////////////////////////
+	//Platforms 2
+	else if(alNum == 2)
+	{
+		if(abActive)
+		{
+			PlatformSingle_MoveEnd("platform2");
+			SetLocalVar("platform2Animation", 1);
+		}
+		else
+		{
+			MoveEntityToArea("platform2", "platform2_down", 5, 9.8f, 0.5f, "");
+			SetLocalVar("platform2Animation", 0);
+		}
+	}	
+		
+	//////////////////////////////////////
+	//Platforms 3
+	else if(alNum == 3)
+	{
+		if(abActive)
+		{
+			PlatformSingle_MoveEnd("platform3");
+			CreateParticleSystem("platform3_down2","particle_platform_steam_bottom", "platform3_down",1,1,1); 
+			//CreateSoundEntity("platform3_down", "exp08_water_boil", "platform3_down");
+			PlaySoundEntity("platform3down", false);
+			SetLocalVar("platform3Animation", 1);
+		}
+		else
+		{
+			KillParticleSystem("platform3_down2");
+			StopSoundEntity("platform3down", false);
+			MoveEntityToArea("platform3", "platform3_down", 5, 9.8f, 0.5f, "");
+			SetLocalVar("platform3Animation", 0);
+		}
+	}
+	//////////////////////////////////////
+	//Platforms 4
+	else if(alNum == 4)
+	{
+		if(abActive)
+		{
+			for(int i=1; i<=4;++i) 
+				PlatformSingle_MoveEnd("platform4"+i);		
+			
+			CreateParticleSystem("4platformsteam","particle_platform_steam_bottom02", "4platformsteam",1,1,1); 
+			//CreateSoundEntity("4platformsteam", "exp08_water_boil_large", "4platformsteam");
+			PlaySoundEntity("4platformsteam", false);
+			SetLocalVar("platform41Animation", 1);
+			SetLocalVar("platform42Animation", 1);
+			SetLocalVar("platform43Animation", 1);
+			SetLocalVar("platform44Animation", 1);
+		}
+		else
+		{
+			KillParticleSystem("4platformsteam");
+			StopSoundEntity("4platformsteam", false);
+			MoveEntityToArea("platform41", "platform41_down", 5, 9.8f, 0.5f, "");
+			MoveEntityToArea("platform42", "platform42_up", 5, 9.8f, 0.5f, "");
+			MoveEntityToArea("platform43", "platform43_down", 5, 9.8f, 0.5f, "");
+			MoveEntityToArea("platform44", "platform44_up", 5, 9.8f, 0.5f, "");
+			SetLocalVar("platform41Animation", 0);
+			SetLocalVar("platform42Animation", 0);
+			SetLocalVar("platform43Animation", 0);
+			SetLocalVar("platform44Animation", 0);
+		}
+	}
+}
+//STOP PLATFORM MOVEMENT
+//////////////////////
+
+
+//////////////////////
+//START CHEM MIX
+
+void ChemicalInPot(string asParent, string asChild)
+{
+	RemoveEntityCollideCallback("Enter", asParent, asChild);
+	
+	AddLocalVar("ChemPotCount", 1);	
+	
+	SetGameEntityActive(asChild, false);
+	
+	CreateSoundEntity("chempot01", "exp08_add_chemical", "chempot01");
+	
+	if(GetLocalVar("ChemPotCount")==2)
+	{
+		StartScreenShake(0.1f, 1,1,2);
+
+		FadeInSoundEntity("chemfade", 1);
+		
+		CreateTimer("chem1", 1, "ChemSoundEffect", false);	
+		CreateTimer("chem2", 2, "ChemSoundEffect", false);
+		CreateTimer("chem3", 3, "ChemSoundEffect", false);
+		
+		CreateTimer("red3", 3, "RedDialogue", false);	
+	}
+}
+void ChemSoundEffect(string asTimer)
+{
+	if(asTimer == "chem3")
+	{
+		PlayGameMusic("penumbra_requiem_PS3", 1.0f,0.15f,false, 5);
+		
+		AutoSave();
+	}
+	else if(asTimer == "chem2")
+		SetPlatformsActive(3, true);
+	else
+	{
+		CreateSoundEntity("chempot01x", "exp08_chemical_react", "chempot01");
+		CreateLightFlashAtArea("chempot01", 12, 0.3, 1, 0.3, 1, 0.1f, 4);
+	}
+}
+
+
+//STOP CHEM MIX
+//////////////////////
+
+//////////////////////
+//START CHEM MIX
+
+void PlayerInAcid(string asParent, string asChild)
+{
+	GivePlayerDamage(300, "Poison");	
+	
+	PlayGuiSound("level06_acid", 1);
+	PlayGuiSound("level06_drown", 0.5f);
+	
+	CreateParticleSystemOnCamera("death","particle_acid_death");
+}
+
+void PlayerOutOfLevel(string asParent, string asChild)
+{
+	GivePlayerDamage(300, "BloodSplash");	
+	
+	PlayGuiSound("12_implode_player", 1);
+	
+	FadeOut(0.5f);
+	
+	CreateTimer("back", 0.5f, "FadeInAgain", false);	
+	
+	SetGameEntityActive(asChild, false);
+}
+void FadeInAgain(string asTimer)
+{
+	FadeIn(0.5f);
+}
+//STOP CHEM MIX
+//////////////////////
+
+
+///////////////////
+//START WHISPERS//
+void WhisperEvent(string asTimer)
+{
+	if(asTimer == "whisper1")
+	{
+		string[] sWhispers = {"horror_1_whisper_infirmary", "horror_2_whisper_sewer", 
+							  "horror_3_22", "horror_4_22", "horror_whisper_messhall", 
+							  "horror_whisper_vent"};
+							  
+		PlayGuiSound(sWhispers[RandInt(0,5)],0.7-RandFloat(0.0,0.2));
+		
+		CreateTimer("whisper2", 2+RandInt(0,2), "WhisperEvent", false);	
+	}
+	else if(asTimer == "whisper2")
+	{
+		StartDreamFilter(0.2+RandFloat(0.0,0.4), 0.2+RandFloat(0.0,0.4));
+		
+		CreateTimer("whisper3", 2+RandInt(2,4), "WhisperEvent", false);	
+	}
+	else if(asTimer == "whisper3")
+	{
+		StartScreenShake(0.001f+RandFloat(0.0,0.009), 2,2,2);
+		
+		string[] sNoise = {"horror_rock_worm_far", "horror_growl", "02_vent_amb","16_black_scare","16_plastic_scare"};
+		
+		PlayGuiSound(sNoise[RandInt(0,4)],1);
+		
+		CreateTimer("whisper4", 4, "WhisperEvent", false);	
+		CreateTimer("whisper1", 30+RandInt(30,150), "WhisperEvent", false);
+	}
+	else
+		StopDreamFilter(0.4-RandFloat(0.0,0.2));
+}
+//STOP WHISPERS//
+/////////////////
+
+
+//////////////////
+//START DIALOGUE//
+void RedDialogue(string asTimer)
+{
+	if(asTimer =="red1")
+	{
+		AddRadioMessage(" ", " ","item_radio_noise2.ogg");
+		AddRadioMessage("voice_red", "red.08.01.01","voice_red_08_01_01.ogg");
+		AddRadioMessage("voice_red", "red.08.01.02","voice_red_08_01_02.ogg");
+		AddRadioMessage("voice_red", "red.08.01.03","voice_red_08_01_03.ogg");
+	}
+	else
+	{
+		AddRadioMessage(" ", " ","item_radio_noise1.ogg");
+		AddRadioMessage("voice_red", "red.08.03.01","voice_red_08_03_01.ogg");
+		AddRadioMessage("voice_red", "red.08.03.02","voice_red_08_03_02.ogg");
+	}
+}	
+void PlayNarrator(string asParent, string asChild)
+{
+	if(GetGlobalVar("KeyOne") == 8 && GetGlobalVar("KeyTwo") == 8)
+	{
+	
+		AddRadioMessage("", "","general_speaker_noise"+RandInt(1,3)+".ogg");
+		AddRadioMessage("voice_narrator", "narrator.08.01.01","voice_narrator_08_01_01.ogg");
+	
+		SetGameEntityActive(asChild, false);
+	}
+}
+/*For the locker puzzle
+ */
+void InteractComScreen(string asEntity)
+{
+	RemoveEntityCallback("PlayerInteract","comscreen");
+
+	AddRadioMessageAtPos("", "","general_speaker_noise"+RandInt(1,3)+".ogg", "comarea", 0.5f,12);
+	AddRadioMessageAtPos("GUI_exp", "6","voice_narrator_19_06_5.ogg", "comarea", 0.5f,12);
+	AddRadioMessageAtPos("GUI_exp", "4","voice_narrator_19_06_7.ogg", "comarea", 0.5f,12);
+	AddRadioMessageAtPos("GUI_exp", "9","voice_narrator_19_06_2.ogg", "comarea", 0.5f,12);
+	AddRadioMessageAtPos("GUI_exp", "7","voice_narrator_19_06_4.ogg", "comarea", 0.5f,12);
+	AddRadioMessageAtPos("", "","voice_narrator_05_01_01_rewind.ogg", "comarea", 0.5f,12);
+	
+	/*AddRadioMessage("", " ","general_speaker_noise"+RandInt(1,3)+".ogg");
+	AddRadioMessage("GUI_exp", "6","voice_narrator_19_06_5.ogg");
+	AddRadioMessage("GUI_exp", "4","voice_narrator_19_06_7.ogg");
+	AddRadioMessage("GUI_exp", "9","voice_narrator_19_06_2.ogg");
+	AddRadioMessage("GUI_exp", "7","voice_narrator_19_06_4.ogg");
+	AddRadioMessage("", "","voice_narrator_05_01_01_rewind.ogg");*/
+	
+	SetLight3DVisible("comlight", false);	
+	SetLight3DFlickerActive("comlight",false);
+	
+	SetRadioOnEndCallback("CodeDone");
+}
+void CodeDone()
+{
+	AddEntityCallback("PlayerInteract","comscreen","InteractComScreen");
+	
+	SetLight3DVisible("comlight", true);	
+	SetLight3DFlickerActive("comlight",true);
+}
+//STOP DIALOGUE//
+/////////////////
+
+
+void PushBoxAway(string asParent, string asChild)
+{
+	AddBodyForce(asParent,"World", 400, 80,0);
+}
+
+void DelayWheels(string asTimer)
+{
+	for(int i=1; i<=3; ++i)
+	{
+		SetWheelCallback("steamvalve"+i, "Enter", "SteamWheelEnd");
+		
+		CreateLocalVar("steamvalve"+i+"power", 0); //0=off, 1=weak, 2 = strong
+		CreateLocalVar("steamvalve"+i+"active", 0);
+		CreateLocalVar("steamvalve"+i+"num", i);
+	}
+	CreateLocalVar("steam_on_count", 0);
+}
+
+void Do4Save(string asParent, string asChild)
+{
+	if(GetGlobalVar("KeyOne") == 7 && GetGlobalVar("KeyTwo") == 8 && GetLocalVar("DoneSave1") == 0)
+	{
+		SetLocalVar("DoneSave1", 1);
+		AutoSave();
+	}
+	else if(GetGlobalVar("KeyOne") == 8 && GetGlobalVar("KeyTwo") == 7 && GetLocalVar("DoneSave2") == 0)
+	{
+		SetLocalVar("DoneSave2", 1);
+		AutoSave();
+	}
+	else if(GetGlobalVar("KeyOne") == 7 && GetGlobalVar("KeyTwo") == 7 && GetLocalVar("DoneSave3") == 0)
+	{
+		SetLocalVar("DoneSave3", 1);
+		AutoSave();
+	}
+	else if(GetGlobalVar("KeyOne") == 8 && GetGlobalVar("KeyTwo") == 8 && GetLocalVar("DoneSave4") == 0)
+	{
+		SetLocalVar("DoneSave4", 1);
+		AutoSave();
+	}
+	else if(GetLocalVar("Platform4Active")==1 && GetLocalVar("DoneSave5") == 0)
+	{
+		SetLocalVar("DoneSave5", 1);
+		AutoSave();
+	}
+}
+
+void DoChemTeleport(string asParent, string asChild)
+{
+	PlayGuiSound("09_pitch", 0.8f);
+	
+	StartScreenShake(0.6, 0,0.2,0);
+	
+	TeleportEntityToArea(asParent,"endport",true,true,0,0,0);
+	CreateParticleSystem("endport", "particle_spark_spawn.ps", "endport", 1, 1, 1);
+	CreateLightFlashAtArea("endport", 5,1,0,1, 1,0.05,1);	
+}
+
+void OpenHatch(string asParent, string asChild)
+{
+	SetJointControllerActive("hatch02_joint1","opened", true);
+	CreateTimer("openhatch", 2, "OpenHatchDone", false);	
+}
+void OpenHatchDone(string asTimer)
+{
+	SetJointControllerActive("hatch02_joint1","opened", false);
+}
+void EnterHatch(string asParent, string asChild)
+{
+	SetGameEntityActive("ladder02", true);
+}
+void LeaveHatch(string asParent, string asChild)
+{
+	SetGameEntityActive("ladder02", false);
+}
+void PlayBelowHatch(string asParent, string asChild)
+{
+	SetGameEntityActive("ladder02", true);
+}
+void TeleportWood(string asParent, string asChild)
+{
+	PlayGuiSound("09_pitch", 0.8f);
+	
+	StartScreenShake(0.6, 0,0.2,0);
+	
+	TeleportEntityToArea(asParent,"endwood",true,true,0,0,0);
+	CreateParticleSystem("endwood", "particle_spark_spawn.ps", "endwood", 1, 1, 1);
+	CreateLightFlashAtArea("endwood", 5,1,0,1, 1,0.05,1);	
+}
+
+void LevelIntro(string asTimer)
+{
+	if(asTimer == "levelintro1")
+	{
+		FadeInSoundEntity("ring", 0.05f);
+		
+		SetPlayerActive(false);
+		StartPlayerLookAt("look3", 0.3f, 0.3f);
+		FadeIn(4);
+	}
+	else if(asTimer == "levelintro2")
+	{
+		PlayGuiSound("player_scare_med", 0.7f);
+		StartPlayerLookAt("look1", 3.5, 3.5);
+	}
+	else if(asTimer == "levelintro3")
+	{
+		PlayGuiSound("player_scare_high", 0.5f);
+		CreateSoundEntity("metalbang", "exp08_rumble", "look4");
+		CreateLightFlashAtArea("look4", 10,1,0.5,0.7, 1,0.05,3);	
+	}
+	else if(asTimer == "levelintro3.1")
+	{
+		StartPlayerLookAt("look4", 0.4, 0.4);
+	}
+	else if(asTimer == "levelintro4")
+	{
+		FadeOutSoundEntity("ring", 0.1f);
+		
+		PlayGuiSound("player_scare_med", 0.5f);
+		StartPlayerLookAt("look2", 2, 2);
+	}
+	else if(asTimer == "levelintro4.1")
+	{
+		PlayGuiSound("player_scare_low", 0.7f);
+		SetupDepthOfField(0.5, 1,2);
+		SetDepthOfFieldActive(true, 2);
+	}
+	else if(asTimer == "levelintro5")
+	{
+		CreateSoundEntity("metalbang2", "exp08_metal_impact", "look2");
+		StartScreenShake(0.02f, 0.2,0.8f,1);
+		SetDepthOfFieldActive(false, 8);
+	}
+	else if(asTimer == "levelintro5.1")
+	{
+		StartPlayerLookAt("look1", 0.2f, 0.2f);
+	}
+	else if(asTimer == "levelintro6")
+	{
+		CreateSoundEntity("worm", "enemy_worm_boss_attack_air", "look5");
+		CreateLightFlashAtArea("look5", 10,1,0.2,0.2, 1,0.05,4);	
+	}
+	else if(asTimer == "levelintro7")
+	{
+		DestroyTimer("breath");
+		PlayGuiSound("player_scare_high", 1);
+		StartPlayerLookAt("look5", 6, 6);
+	}
+	else if(asTimer == "levelintro8")
+	{
+		StartFlash(0.2, 5, 1);
+	}
+	else if(asTimer == "levelintro9")
+	{
+		SetFogProperties(1.5, 		//The distance at which fog start
+			17,  		//The distance at which fog has reach max intensity
+			0.08,0.06,0.06   	//Color of fog (r,g,b)
+					//Setting this to color of the skybox
+			);
+	}
+	else if(asTimer == "levelintro10")
+	{
+		SetPlayerPose("Crouch", true);
+		PlayGuiSound("11_body_fall", 0.8f);
+		StartPlayerLookAt("look6", 4, 4);
+		SetDepthOfFieldActive(true, 0.1);
+	}
+	else if(asTimer == "levelintro11")
+	{
+		SetDepthOfFieldActive(false, 8);
+		PlayGuiSound("player_scare_med", 0.8f);
+		StartPlayerLookAt("look5", 0.2, 0.2);
+		
+		FadeInSoundEntity("vent4", 0.1f);
+		FadeInSoundEntity("vent5",  0.1f);
+		FadeInSoundEntity("buzz9",  0.1f);
+		FadeInSoundEntity("hum5",  0.1f);
+		FadeInSoundEntity("amboff",  0.1f);
+	}
+	else if(asTimer == "levelintro12")
+	{
+		SetPlayerPose("Stand", false);
+		StartPlayerLookAt("look6", 1, 1);
+		PlayGuiSound("pick_cloth", 0.5f);
+		FadeLight3D("introlight",0,0,0,0,0, 0.1f);
+	}
+	else if(asTimer == "levelintro13")
+	{
+		StartPlayerLookAt("look5", 1.3, 1.3);
+	}
+	else if(asTimer == "levelintro14")
+	{
+		SetPlayerActive(true);
+		StopPlayerLookAt();
+		SetWideScreenActive(false);
+		
+		PlaySoundEntity("dripps21", false);
+		PlaySoundEntity("dripps20", false);
+	
+		CreateTimer("whisper1", 100+RandInt(15,25), "WhisperEvent", false);	
+		CreateTimer("red1", 5, "RedDialogue", false);	
+	
+		AutoSave();
+	}
+	else if(asTimer == "breath")
+	{	
+		PlayGuiSound("player_scare_low", 0.8);
+		CreateTimer("breath", 2, "LevelIntro", false);	
+	}
+	else if(asTimer == "step1")
+	{	
+		AddLocalVar("StepCount", 1);
+		
+		if(GetLocalVar("StepCount") <=2)
+			CreateSoundEntity("step"+GetLocalVar("StepCount"), "rock_step_high", "look1");
+			
+		else if(GetLocalVar("StepCount") >2 && GetLocalVar("StepCount") <=4)
+			CreateSoundEntity("step"+GetLocalVar("StepCount"), "rock_step_med", "look1");
+		
+		else if(GetLocalVar("StepCount") >4 && GetLocalVar("StepCount") <=6)
+			CreateSoundEntity("step"+GetLocalVar("StepCount"), "rock_step_low", "look1");
+		
+		else if(GetLocalVar("StepCount") >6 && GetLocalVar("StepCount") <=9)
+			CreateSoundEntity("step"+GetLocalVar("StepCount"), "rock_step_lower", "look1");
+		
+		if(GetLocalVar("StepCount") <=9)
+			CreateTimer("step1", 0.2f+RandFloat(0.0f,0.1f), "LevelIntro", false);		
+	}
+	else if(asTimer == "step2")
+	{	
+		AddLocalVar("StepCount2", 1);
+		
+		if(GetLocalVar("StepCount2") <=1)
+			CreateSoundEntity("step"+GetLocalVar("StepCount2"), "rock_step_high", "look2");
+			
+		else if(GetLocalVar("StepCount2") >1 && GetLocalVar("StepCount2") <=4)
+			CreateSoundEntity("step"+GetLocalVar("StepCount2"), "rock_step_med", "look2");
+		
+		else if(GetLocalVar("StepCount2") >4 && GetLocalVar("StepCount2") <=6)
+			CreateSoundEntity("step"+GetLocalVar("StepCount2"), "rock_step_low", "look2");
+		
+		else if(GetLocalVar("StepCount2") >7 && GetLocalVar("StepCount2") <=9)
+			CreateSoundEntity("step"+GetLocalVar("StepCount2"), "rock_step_lower", "look2");
+		
+		if(GetLocalVar("StepCount2") <=9)
+			CreateTimer("step2", 0.2f+RandFloat(0.0f,0.1f), "LevelIntro", false);
+	}
+}
+
+void StepBehind(string asParent, string asChild)
+{
+	if(asChild=="stepbehind2")
+	{
+		CreateTimer("stepbehind1x", 0.2, "StepBehindTimer", false);
+		CreateTimer("stepbehind1", 0.8, "StepBehindTimer", false);
+	}
+	else if(asChild=="stepbehind3")
+	{
+		CreateTimer("stepbehind2", 0.2, "StepBehindTimer", false);
+		CreateTimer("stepbehind2", 0.8, "StepBehindTimer", false);
+	}
+	else if(asChild=="stepbehind4")
+	{
+		CreateTimer("stepbehind3", 0.2, "StepBehindTimer", false);
+		CreateTimer("stepbehind3", 0.8, "StepBehindTimer", false);
+	}
+	
+}
+void StepBehindTimer(string asTimer)
+{
+	if(asTimer == "stepbehind1x")
+		CreateTimer("blaho", 2, "StepBehindTimer", false);
+		
+	if(asTimer == "blaho")
+	{
+		SetGameEntityActive("stepbehind1", false);
+		SetGameEntityActive("stepbehind2", false);
+		SetGameEntityActive("stepbehind3", false);
+		SetGameEntityActive("stepbehind4", false);
+		return;
+	}
+	
+	AddLocalVar("StepCount", 1);
+	CreateSoundEntity("s"+GetLocalVar("StepCount"), "metal_step_med","stepbehind1");
+}
+
+void StepBehind2(string asParent, string asChild)
+{
+	if(asChild=="stepbehind6")
+	{
+		CreateTimer("stepbehind5x", 0.2, "StepBehindTimer2", false);
+		CreateTimer("stepbehind5", 0.8, "StepBehindTimer2", false);
+	}
+	else if(asChild=="stepbehind7")
+	{
+		CreateTimer("stepbehind6", 0.2, "StepBehindTimer2", false);
+		CreateTimer("stepbehind6", 0.8, "StepBehindTimer2", false);
+	}
+	else if(asChild=="stepbehind8")
+	{
+		CreateTimer("stepbehind7", 0.2, "StepBehindTimer2", false);
+		CreateTimer("stepbehind7", 0.8, "StepBehindTimer2", false);
+	}
+	
+}
+void StepBehindTimer2(string asTimer)
+{
+	if(asTimer == "stepbehind5x")
+		CreateTimer("blaho2", 2, "StepBehindTimer2", false);
+		
+	if(asTimer == "blaho2")
+	{
+		SetGameEntityActive("stepbehind5", false);
+		SetGameEntityActive("stepbehind6", false);
+		SetGameEntityActive("stepbehind7", false);
+		SetGameEntityActive("stepbehind8", false);
+		return;
+	}
+	
+	AddLocalVar("StepCount", 1);
+	CreateSoundEntity("s"+GetLocalVar("StepCount"), "metal_step_low","stepbehind5");
+}
+
+void StepBehind3(string asParent, string asChild)
+{
+	if(asChild=="stepbehind10")
+	{
+		CreateTimer("stepbehind9x", 0.2, "StepBehindTimer3", false);
+		CreateTimer("stepbehind9", 0.8, "StepBehindTimer3", false);
+	}
+	else if(asChild=="stepbehind11")
+	{
+		CreateTimer("stepbehind10", 0.2, "StepBehindTimer3", false);
+		CreateTimer("stepbehind10", 0.8, "StepBehindTimer3", false);
+	}
+	else if(asChild=="stepbehind12")
+	{
+		CreateTimer("stepbehind11", 0.2, "StepBehindTimer3", false);
+		CreateTimer("stepbehind11", 0.8, "StepBehindTimer3", false);
+	}
+	
+}
+void StepBehindTimer3(string asTimer)
+{
+	if(asTimer == "stepbehind9x")
+		CreateTimer("blaho3", 2, "StepBehindTimer3", false);
+		
+	if(asTimer == "blaho3")
+	{
+		SetGameEntityActive("stepbehind9", false);
+		SetGameEntityActive("stepbehind10", false);
+		SetGameEntityActive("stepbehind11", false);
+		SetGameEntityActive("stepbehind12", false);
+		return;
+	}
+	
+	AddLocalVar("StepCount", 1);
+	CreateSoundEntity("s"+GetLocalVar("StepCount"), "rock_step_low","stepbehind9");
+}
+
+void SlamHatch(string asParent, string asChild)
+{
+	if(GetLocalVar("ChemPotCount")==2)
+	{
+		SetJointControllerActive("hatch02_joint1","closed", true);
+		
+		CreateSoundEntity("openhatch", "exp08_slam_hatch", "openhatch");
+		CreateParticleSystem("openhatch", "particle_worm_dust_falling", "openhatch", 1, 1, 1);
+		
+		SetLocalVar("StepCount2", 0);
+		
+		CreateTimer("hatchmonster", 0.1, "StepHatch", false);
+		CreateTimer("stephatch", 1, "StepHatch", false);
+		CreateTimer("hatchoff", 2, "StepHatch", false);
+		
+		StartScreenShake(0.02f, 0.1,0.9f,1);
+		
+		RemoveEntityCollideCallback("Leave","Player","playerdown");
+	}
+}
+void StepHatch(string asTimer)
+{
+	if(asTimer == "stephatch")
+	{	
+		AddLocalVar("StepCount2", 1);
+		
+		if(GetLocalVar("StepCount2") <=1)
+			CreateSoundEntity("shatch"+GetLocalVar("StepCount2"), "rock_step_high", "hatchstep");
+			
+		else if(GetLocalVar("StepCount2") > 1 && GetLocalVar("StepCount2") <=3)
+			CreateSoundEntity("shatch"+GetLocalVar("StepCount2"), "rock_step_med", "hatchstep");
+		
+		else if(GetLocalVar("StepCount2") >3 && GetLocalVar("StepCount2") <=5)
+		{
+			CreateSoundEntity("shatch"+GetLocalVar("StepCount2"), "rock_step_low", "hatchstep");
+			CreateParticleSystem("phatchstep", "particle_worm_dust_falling", "hatchstep", 1, 1, 1);
+		}
+		else if(GetLocalVar("StepCount2") >5 && GetLocalVar("StepCount2") <=8)
+			CreateSoundEntity("shatch"+GetLocalVar("StepCount2"), "rock_step_lower", "hatchstep");
+		
+		if(GetLocalVar("StepCount2") <=9)
+			CreateTimer("stephatch", 0.3f+RandFloat(0.0f,0.1f), "LevelIntro", false);
+	}
+	else if(asTimer == "hatchoff")
+		SetJointControllerActive("hatch02_joint1","closed", false);
+	else
+	{
+		CreateSoundEntity("openhatch2", "exp07_piston_bash", "openhatch");
+		CreateSoundEntity("rubmlals", "exp08_holemonster", "hatchstep");
+	}
+}
+
+void ChangeMass(string asParent, string asChild)
+{
+	SetBodyProperty("bbox04", "Mass", 20);
+	SetGameEntityActive(asChild, false);
+}
+
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	GiveItem("flare01","items_flare.ent", -1);
+	GiveItem("flare01","items_flare.ent", -1);
+	
+	// ---- ENVIRONMENT INIT ---- //
+	SetMapGameNameTrans("SaveNames_exp", "level08");
+	
+	SetAmbientColor(0.08,0.04,0.04); // 0.0 till 1.0 R G B
+	SetSkyboxActive(true);
+	SetSkyboxColor(0.08,0.06,0.06,1);
+	
+	SetFogActive(true);
+	SetFogCulling(true);
+	SetFogProperties(3, 		//The distance at which fog start
+			25,  		//The distance at which fog has reach max intensity
+			0.08,0.06,0.06   	//Color of fog (r,g,b)
+					//Setting this to color of the skybox
+			);
+
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset038_Factory_LongPassage.snv", 0.01f);
+	LinkSoundEnvToSector("03", "soundenvs/EnvPreset018_Quarry.snv", 0.01f,10);
+	LinkSoundEnvToSector("X06", "soundenvs/EnvPreset021_SewerPipe.snv", 0.01f,10);
+	LinkSoundEnvToSector("X04", "soundenvs/EnvPreset039_Factory_LargeRoom.snv", 0.01f,10);
+	LinkSoundEnvToSector("X05", "soundenvs/EnvPreset039_Factory_LargeRoom.snv", 0.01f,10);
+
+	PlayGameMusic("Penumbra_BP_A16", 0.8f,0.1f,true, 0);
+	
+	bool bTemp=true;
+	if(bTemp)
+	{
+		CreateLocalVar("StepCount", 0);
+		CreateLocalVar("StepCount2", 0);
+		
+		PlayGuiSound("horror_whisper_vent", 0.6f);
+		
+		FadeOut(0);
+		SetWideScreenActive(true);
+		StartPlayerLookAt("look3", 50, 50);
+		
+		CreateTimer("levelintro1", 0.01, "LevelIntro", false);	
+		CreateTimer("levelintro2", 4.2f, "LevelIntro", false);	
+		CreateTimer("levelintro3", 5, "LevelIntro", false);	
+		CreateTimer("levelintro3.1", 5.6f, "LevelIntro", false);	
+		CreateTimer("levelintro4", 10.4f, "LevelIntro", false);
+		CreateTimer("levelintro4.1", 10.8, "LevelIntro", false);
+		CreateTimer("levelintro5", 12, "LevelIntro", false);
+		CreateTimer("levelintro5.1", 13, "LevelIntro", false);
+		CreateTimer("breath", 14, "LevelIntro", false);
+		CreateTimer("levelintro6", 20, "LevelIntro", false);
+		CreateTimer("levelintro7", 20.2, "LevelIntro", false);
+		CreateTimer("levelintro8", 20.2, "LevelIntro", false);
+		CreateTimer("levelintro9", 21, "LevelIntro", false);
+		CreateTimer("levelintro10", 23, "LevelIntro", false);
+		CreateTimer("levelintro11", 25, "LevelIntro", false);
+		CreateTimer("levelintro12", 28, "LevelIntro", false);
+		CreateTimer("levelintro13", 29, "LevelIntro", false);
+		CreateTimer("levelintro14", 30, "LevelIntro", false);
+		
+		CreateTimer("step1", 4, "LevelIntro", false);
+		CreateTimer("step2", 10, "LevelIntro", false);
+	}
+	
+	StopSoundEntity("ring", false);
+	
+	// ---- ENTITY INIT ---- //	
+	SetBodyProperty("bbox04", "Mass", 0);
+	
+	SetGameEntityActive("stepbehind5", false);
+	SetGameEntityActive("stepbehind6", false);
+	SetGameEntityActive("stepbehind7", false);
+	SetGameEntityActive("stepbehind8", false);
+	SetGameEntityActive("stepbehind9", false);
+	SetGameEntityActive("stepbehind10", false);
+	SetGameEntityActive("stepbehind11", false);
+	SetGameEntityActive("stepbehind12", false);
+	
+	SetupPlatforms();
+			
+	SetGameEntityActive("forcebox", false);
+	
+	SetLight3DFlicker("comlight",
+		1,0,0,0, //Color
+		0.2, //Radius
+		0.1, 0.1, "general_comradio", "",
+		0.1, 0.1, "","",
+		true, 0.5,0.5);
+	SetLight3DFlickerActive("comlight",true);
+	
+	SetupStickArea("woodstick", false,
+					true, true,
+					false, 0.3f,
+					"", "",
+					"", "",
+					"WoodEnterBoilerBelly", "");
+					
+	SetupForceArea("alittlehelp", 
+			80, 80,
+			0.8f,50,
+			false, false,
+			true,false);
+	
+	SetupForceArea("roofforce", 
+			80, 80,
+			1.2f,50,
+			false, false,
+			true,false);
+	
+	SetupForceArea("roofforce2", 
+			80, 80,
+			1.2f,50,
+			false, false,
+			true,false);
+			
+	SetupForceArea("roofforce3", 
+			80, 80,
+			1.2f,50,
+			false, false,
+			true,false);
+	SetupForceArea("roofforce3", 
+			80, 80,
+			0.6f,50,
+			false, false,
+			true,false);
+			
+	SetLight3DOnlyAffectInSector("wallflour04_pointLight1", false);
+	
+	SetLampLit("machineroomlamp05", false, false);
+	SetLampLit("machineroomlamp010", false, false);
+	SetLampLit("machineroomlamp014", false, false);
+	SetLampLit("wlight011", false, false);
+	SetLampLit("wlight013", false, false);
+	SetLampLit("flight", false, false);
+	
+	for(int i=1;i<=3;i++)
+	{
+		StopSoundEntity("platform"+i+"sound", false);
+		StopSoundEntity("platform"+i+"sound2", false);
+	}
+	for(int i=1;i<=4;i++)
+	{
+		StopSoundEntity("platform4"+i+"sound", false);
+		StopSoundEntity("platform4"+i+"sound2", false);
+	}
+	
+	StopSoundEntity("steamshedx", false);
+	StopSoundEntity("boilerfire", false);
+	StopSoundEntity("steamhole1", false);
+	StopSoundEntity("steamhole2", false);
+	StopSoundEntity("steamhole3", false);
+	StopSoundEntity("ssteamhole1", false);
+	StopSoundEntity("ssteamhole2", false);
+	StopSoundEntity("ssteamhole3", false);
+	StopSoundEntity("platform1down", false);
+	StopSoundEntity("platform3down", false);
+	StopSoundEntity("4platformsteam", false);
+	
+	StopSoundEntity("chemfade", false);
+	StopSoundEntity("ambon", false);
+	
+	StopSoundEntity("vent4", false);
+	StopSoundEntity("vent5", false);
+	StopSoundEntity("buzz9", false);
+	StopSoundEntity("hum5", false);
+	StopSoundEntity("dripps21", false);
+	StopSoundEntity("dripps20", false);
+	StopSoundEntity("amboff", false);
+	
+	SetGameEntityActive("ladder02", false);
+	
+	
+	// ---- CHEM STORAGE BUTTONS ---- //
+	
+	for(int i=4; i<=5; i++)
+	{
+		SetJointCallback("fbutton0"+i+"_joint1", "OnMin", "ChemStorageButtonOnMin");
+		SetJointCallback("fbutton0"+i+"_joint1", "OnMax", "ChemStorageButtonOnMax");
+		
+		CreateLocalVar("fbutton0"+i+"_joint1_num", i);
+		CreateLocalVar("fbutton0"+i+"_joint1_down", 0);
+	}
+	CreateLocalVar("ChemStorageButtonCount", 0);
+	
+	SetDoorLockedProperties("storage01", 
+				"level08","LockedStorage01",
+				"door_locker_max",
+				true);
+	SetDoorLocked("storage01", true);
+	
+	SetDoorLockedProperties("storage02", 
+				"level08","LockedStorage02",
+				"door_locker_max",
+				true);
+	SetDoorLocked("storage02", true);
+	
+	FadeLight3D("storage01_greenlight", 0,0,0,0,0.075,0.05);	
+	FadeLight3D("storage02_greenlight", 0,0,0,0,0.075,0.05);	
+	
+			
+	// ---- WOOD STORAGE BUTTONS ---- //
+	
+	for(int i=1; i<=3; i++)
+	{
+		SetJointCallback("fbutton0"+i+"_joint1", "OnMin", "WoodStorageButtonOnMin");
+		SetJointCallback("fbutton0"+i+"_joint1", "OnMax", "WoodStorageButtonOnMax");
+		
+		CreateLocalVar("fbutton0"+i+"_joint1_num", i);
+		CreateLocalVar("fbutton0"+i+"_joint1_down", 0);
+	}
+	CreateLocalVar("WoodStorageButtonCount", 0);
+	
+	SetDoorLockedProperties("wooddoor", 
+				"level08","LockedWoodenDoor",
+				"interact_closed_door",
+				true);
+	SetDoorLocked("wooddoor", true);
+	
+	
+	// ---- STEAM PIPES ---- //
+	CreateTimer("delaywheels", 5, "DelayWheels", false);
+	
+	
+	// ---- CALLBACKS ---- //
+	AddEntityCollideCallback("Enter","Player","changemass", "ChangeMass");
+	
+	AddEntityCollideCallback("Leave","Player","playerdown", "SlamHatch");
+	
+	AddEntityCollideCallback("Enter","Player","stepbehind1", "StepBehind");
+	AddEntityCollideCallback("Enter","Player","stepbehind2", "StepBehind");
+	AddEntityCollideCallback("Enter","Player","stepbehind3", "StepBehind");
+	AddEntityCollideCallback("Enter","Player","stepbehind4", "StepBehind");
+	
+	AddEntityCollideCallback("Enter","Player","stepbehind5", "StepBehind2");
+	AddEntityCollideCallback("Enter","Player","stepbehind6", "StepBehind2");
+	AddEntityCollideCallback("Enter","Player","stepbehind7", "StepBehind2");
+	AddEntityCollideCallback("Enter","Player","stepbehind8", "StepBehind2");
+	
+	AddEntityCollideCallback("Enter","Player","stepbehind9", "StepBehind3");
+	AddEntityCollideCallback("Enter","Player","stepbehind10", "StepBehind3");
+	AddEntityCollideCallback("Enter","Player","stepbehind11", "StepBehind3");
+	AddEntityCollideCallback("Enter","Player","stepbehind12", "StepBehind3");
+	
+	AddEntityCollideCallback("Enter","Player","playerdown", "PlayBelowHatch");
+	AddEntityCollideCallback("Enter","Player","openhatch", "OpenHatch");
+	AddEntityCollideCallback("Enter","hatch02","hatchopened", "EnterHatch");
+	AddEntityCollideCallback("Leave","hatch02","hatchopened", "LeaveHatch");
+	
+	AddEntityCollideCallback("Enter","woodpiece01","teleportwood", "TeleportWood");
+	AddEntityCollideCallback("Enter","woodpiece02","teleportwood", "TeleportWood");
+	AddEntityCollideCallback("Enter","woodpiece03","teleportwood", "TeleportWood");
+	
+	AddEntityCollideCallback("Enter","woodpiece01","removewood", "RemoveWood");
+	AddEntityCollideCallback("Enter","woodpiece02","removewood", "RemoveWood");
+	AddEntityCollideCallback("Enter","woodpiece03","removewood", "RemoveWood");
+	AddEntityCollideCallback("Leave","woodpiece01","removewood", "DontRemoveWood");
+	AddEntityCollideCallback("Leave","woodpiece02","removewood", "DontRemoveWood");
+	AddEntityCollideCallback("Leave","woodpiece03","removewood", "DontRemoveWood");
+	
+	AddEntityCollideCallback("During","bbox04","forcebox", "PushBoxAway");
+	AddEntityCollideCallback("During","chemical01","forcebox", "PushBoxAway");
+	AddEntityCollideCallback("During","chemical02","forcebox", "PushBoxAway");
+	
+	AddEntityCollideCallback("Enter","chemical01","teleportchem1", "DoChemTeleport");
+	AddEntityCollideCallback("Enter","chemical02","teleportchem1", "DoChemTeleport");
+	AddEntityCollideCallback("Enter","chemical01","teleportchem2", "DoChemTeleport");
+	AddEntityCollideCallback("Enter","chemical02","teleportchem2", "DoChemTeleport");
+	
+	
+	AddEntityCollideCallback("Enter","Player","4save", "Do4Save");
+	
+	AddEntityCollideCallback("Enter","Player","donarrator", "PlayNarrator");
+	AddEntityCollideCallback("Enter","Player","deathbysquish", "PlayerOutOfLevel");
+	
+	SetLeverCallback("sparklever01", "Enter", "PullSparkLever");
+	
+	//AddEntityCollideCallback("Enter", "boilerbelly", "woodpiece01", "WoodEnterBoilerBelly");
+	for(int i=1; i<=2; ++i)
+		AddEntityCollideCallback("Enter", "chempot01", "chemical0"+i, "ChemicalInPot");
+	AddEntityCollideCallback("Enter","Player","platform4acid", "PlayerInAcid");
+	AddEntityCollideCallback("Enter","Player","chempot01", "PlayerInAcid");
+	AddEntityCollideCallback("Enter","Player","chempot02", "PlayerInAcid");
+	for(int i=1; i<=4; ++i)
+		AddEntityCollideCallback("Enter", "metalbarrel"+i, "woodstick", "BarrelInBurner");
+	AddEntityCallback("PlayerInteract","keypad","InteractKeyPad");
+	AddEntityCallback("PlayerInteract","comscreen","InteractComScreen");
+	
+		
+	// --- TEXTS ---- //
+	SetGameEntityDescriptionOnceTrans("chemical01","level08","DescJar");
+	SetGameEntityDescriptionOnceTrans("chemical02","level08","DescJar");
+	SetGameEntityDescriptionOnceTrans("descboiler","level08","DescBoiler");
+	SetGameEntityDescriptionOnceTrans("removewood","level08","DescBoilerInside");
+	SetGameEntityDescriptionOnceTrans("comscreen","level08","DescCom");
+	SetGameEntityDescriptionOnceTrans("keypad","level08","DescKeyPad");
+	SetGameEntityDescriptionOnceTrans("woodpiece01","level08","DescWoodPiece");
+	SetGameEntityDescriptionOnceTrans("woodpiece02","level08","DescWoodPiece");
+	SetGameEntityDescriptionOnceTrans("woodpiece03","level08","DescWoodPiece");
+	SetGameEntityDescriptionOnceTrans("hatch01","level08","DescHatchAcidDump");
+	SetGameEntityDescriptionOnceTrans("hatch02","level08","DescHatch");
+	SetGameEntityDescriptionOnceTrans("hatch03","level08","DescHatch");
+	SetGameEntityDescriptionOnceTrans("sparklever01","level08","DescBoilerLever");
+	SetGameEntityDescriptionOnceTrans("bhatch01","level08","DescBoilerHatch");
+	SetGameEntityDescriptionOnceTrans("descvalve1","level08","DescSteamValve01");
+	SetGameEntityDescriptionOnceTrans("descvalve2","level08","DescSteamValve03");
+	SetGameEntityDescriptionOnceTrans("descvalve3","level08","DescSteamValve02");
+	SetGameEntityDescriptionOnceTrans("steamsign1","level08","DescSteamSign01");
+	SetGameEntityDescriptionOnceTrans("steamsign2","level08","DescSteamSign02");
+	SetGameEntityDescriptionOnceTrans("steamsign3","level08","DescSteamSign03");
+	SetGameEntityDescriptionOnceTrans("steamsign4","level08","DescSteamSign04");
+	SetGameEntityDescriptionOnceTrans("storage01","level08","DescAcidLocker");
+	SetGameEntityDescriptionOnceTrans("storage02","level08","DescAcidLocker");
+	SetGameEntityDescriptionOnceTrans("chempot01","level08","DescAcidBoilers");
+	SetGameEntityDescriptionOnceTrans("chempot02","level08","DescAcidBoilers");
+	for(int i=1; i<=4; ++i)
+		SetGameEntityDescriptionOnceTrans("bbox0"+i,"level08","DescWoodenBox");
+	for(int i=1; i<=5; ++i)
+		SetGameEntityDescriptionOnceTrans("fbutton0"+i,"level08","DescFloorButton");
+	for(int i=1; i<=3; ++i)
+		SetGameEntityDescriptionOnceTrans("platform"+i,"level08","DescPlatform");
+	
+	
+	
+	// ---- VARIABLES ---- //
+	CreateLocalVar("WoodInBoiler", 0);
+	CreateLocalVar("FireInBoiler", 0);
+	CreateLocalVar("ChemPotCount", 0);
+	CreateLocalVar("GUIButton", 0);
+	CreateLocalVar("GUICodeCorrect", 0);
+	CreateLocalVar("DoneSave1", 0);
+	CreateLocalVar("DoneSave2", 0);
+	CreateLocalVar("DoneSave3", 0);
+	CreateLocalVar("DoneSave4", 0);
+	CreateLocalVar("DoneSave5", 0);
+	CreateLocalVar("ButtonDown", 0);
+	CreateLocalVar("woodpiece01", 0);
+	CreateLocalVar("woodpiece02", 0);
+	CreateLocalVar("woodpiece03", 0);
+	
+	CreateLocalVar("Platform1Active", 0);
+	CreateLocalVar("Platform2Active", 0);
+	CreateLocalVar("Platform3Active", 0);
+	CreateLocalVar("Platform4Active", 0);
+	
+	SetGlobalVar("KeyOne", 7);
+	SetGlobalVar("KeyTwo", 7);
+	SetGlobalVar("KeyThree", 7);
+	
+	PreloadSound("exp08_malfunc_steam"); 
+	PreloadSound("exp08_malfunc_metal"); 
+	PreloadSound("exp08_steam_explosion"); 
+	PreloadSound("exp08_explosion"); 
+	PreloadSound("exp08_fire_burning"); 
+	PreloadSound("exp08_water_boil"); 
+	PreloadSound("exp08_chemical_react"); 
+	PreloadSound("12_open_door"); 
+	PreloadSound("12_turn_valve"); 
+	PreloadSound("level06_acid"); 
+	PreloadSound("horror_2_whisper_sewer"); 
+	PreloadSound("horror_3_22"); 
+	PreloadSound("horror_4_22"); 
+	PreloadSound("horror_whisper_messhall"); 
+	PreloadSound("horror_whisper_vent"); 
+	PreloadSound("horror_1_whisper_infirmary"); 
+	PreloadSound("horror_rock_worm_far"); 
+	PreloadSound("horror_growl"); 
+	PreloadSound("02_vent_amb"); 
+	PreloadSound("16_black_scare"); 
+	PreloadSound("16_plastic_scare"); 
+	PreloadSound("rock_step_high"); 
+	PreloadSound("rock_step_med"); 
+	PreloadSound("rock_step_low"); 
+	PreloadSound("rock_step_lower"); 
+	PreloadSound("metal_step_high"); 
+	PreloadSound("metal_step_med"); 
+	PreloadSound("metal_step_low"); 
+	PreloadSound("metal_step_lower"); 
+	
+	
+	//DEBUG:
+	//SetPlatformsActive(1, true);
+	//SetPlatformsActive(2, true);
+	//SetPlatformsActive(3, true);
+	//SetPlatformsActive(4, false);
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	ClearSavedMaps();
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+}
+
+
+
+

@@ -1,0 +1,500 @@
+
+///////////////////////////////////
+// START BRICK IN WALL
+
+void EnterBrickInHole(string asParent, string asChild)
+{
+	SetLocalVar("brickinwall",1);
+	
+	AddUseCallback("ironbar01", "looserock01", "UseBarOnBrick");
+	
+	RemoveUseCallback("UseBarOnWall");
+}
+
+//------------------------------------------------
+
+void LeaveBrickInHole(string asParent, string asChild)
+{
+	SetLocalVar("brickinwall",0);
+	
+	AddUseCallback("ironbar01", "wall", "UseBarOnWall");
+	
+	RemoveUseCallback("UseBarOnBrick");
+	
+	if(GetLocalVar("firsttalk")==0)
+	{
+		SetLocalVar("firsttalk",1);
+		CreateTimer("firsttalk", 3, "StartPrisonerFirstTalk",false);		
+	}
+}
+
+//------------------------------------------------
+
+void StartPrisonerFirstTalk(string asTimer)
+{
+	SetPlayerActive(false);	
+	SetWideScreenActive(true);
+	StartPlayerLookAt("hole",1, 5);
+	
+	StopSoundEntity("prisonersounds",false);
+	
+	//AddRadioMessage("voice_prisoner", "21_01_1","voice_prisoner_21_01_1.ogg");
+	AddRadioMessageAtPos("voice_prisoner", "21_01_1","voice_prisoner_21_01_1.ogg", "prisonerfoot1",2, 12);
+	
+	SetRadioOnEndCallback("Talk01Done");
+	
+	//CreateTimer("talk", 2, "StopPrisonerFirstTalk",false);	
+}
+
+void Talk01Done()
+{
+	SetPlayerActive(true);
+	SetWideScreenActive(false);
+	StopPlayerLookAt();
+}
+
+/*void StopPrisonerFirstTalk(string asTimer)
+{
+	SetPlayerActive(true);
+	SetWideScreenActive(false);
+	StopPlayerLookAt();
+}*/
+
+
+//------------------------------------------------
+
+// STOP BRICK IN WALL
+///////////////////////////////////
+
+
+///////////////////////////////////
+// START OPEN HATCH
+
+void UseBarOnHatch(string asItem, string asEntity)
+{
+	if(GetJointProperty("hatch01_joint1","Angle") < -10)
+	{
+		AddSubTitleTrans("21_hivemind","EventHatchIsOpen",2);	
+		return;
+	}
+	
+	CreateSoundEntity("breakopen", "break_impact_wood","dust01");
+	
+	for(int i=1;i<=3; ++i)
+		CreateParticleSystem("dust","particle_break_fence_door","dust0"+i,1,1,1);
+	
+	SetDoorLocked("hatch01", false);
+	
+	AddBodyImpulse("hatch01_hatchShape","World",0,180,0);
+	
+	CreateTimer("nextforce",0.2,"NextHatchForce",false);
+}
+
+
+void NextHatchForce(string asTimer)
+{
+	AddBodyImpulse("hatch01_hatchShape","World",-180,40,0);
+	CreateTimer("nextforce",0.1,"NextHatchForce2",false);
+}
+
+void NextHatchForce2(string asTimer)
+{
+	AddBodyImpulse("hatch01_hatchShape","World",-180,40,0);
+}
+
+
+// STOP OPEN HATCH
+///////////////////////////////////
+
+
+///////////////////////////////////
+// START TUNNEL COLLAPSE
+
+void EnterCollapse(string asParent, string asChild)
+{
+	RemoveEntityCollideCallback("Enter",asParent,asChild);
+	
+	StartScreenShake(0.01,2,0.2,0.2);
+	
+	CreateTimer("collapse",2,"TunnelCollapse",false);
+	
+	FadeInSoundEntity("rumble",1.5);
+}
+
+void TunnelCollapse(string asTimer)
+{
+	StartScreenShake(0.03,2,0.2,0.2);
+	
+	CreateParticleSystem("dust","particle_expl_cavein","collapse",1,1,1);
+	CreateParticleSystem("dust","particle_expl_cavein","expldust01",1,1,1);
+	CreateParticleSystem("dust","particle_expl_cavein","expldust02",1,1,1);
+	
+	StopAllRadioMessages(1);
+	
+	FailTask();
+	
+	FadeOutSoundEntity("rumble",2);
+	PlayGuiSound("",1);
+	
+	CreateSoundEntity("cavein1","break_large_rock", "collapse");
+}
+
+
+
+
+//----------------------------------------------
+
+// STOP TUNNEL COLLAPSE
+///////////////////////////////////
+
+
+///////////////////////////////////
+// START GIVE BAR
+
+void UseBarOnBrick(string asItem, string asEntity)
+{
+	if(GetLocalVar("firsttalk")==0)
+	{
+		AddSubTitleTrans("21_hivemind", "EventGiveRodAndNoTalk",3.5);
+		return;
+	}
+	
+	AddSubTitleTrans("21_hivemind", "EventBarOnBrick", 3.5);
+}
+
+void UseBarOnHole(string asItem, string asEntity)
+{
+	if(GetLocalVar("firsttalk")==0)
+	{
+		AddSubTitleTrans("21_hivemind", "EventGiveRodAndNoTalk",3.5);
+		return;
+	}
+	
+	StopSoundEntity("prisonersounds",false);
+	
+	//AddSubTitleTrans("21_hivemind", "EventBarOnHole", 3.5);, no text needed right?
+	PlayGameMusic("Penumbra_BP_PS13", 0.8f,0.4f,false, 10);
+	
+	RemoveItem(asItem);
+	
+	CreateSoundEntity("chole","pick_metal_tool", "hole");
+	
+	CreateTimer("talk", 2, "StartPrisonerGivenBarTalk",false);
+	
+	DestroyTimer("firsttalk");	
+}
+
+void UseBarOnWall(string asItem, string asEntity)
+{
+	if(GetLocalVar("firsttalk")==0)
+	{
+		AddSubTitleTrans("21_hivemind", "EventGiveRodAndNoTalk",3.5);
+		return;
+	}
+	
+	StopSoundEntity("prisonersounds",false);
+	
+	//AddSubTitleTrans("21_hivemind", "EventBarOnHole", 3.5);, no text needed right?
+	PlayGameMusic("Penumbra_BP_PS13", 0.8f,0.4f,false, 10);
+	
+	RemoveItem(asItem);
+	
+	CreateSoundEntity("chole","pick_metal_tool", "hole");
+	
+	CreateTimer("talk", 2, "StartPrisonerGivenBarTalk",false);
+	
+	DestroyTimer("firsttalk");	
+}
+//----------------------------------------------
+
+void StartPrisonerGivenBarTalk(string asTimer)
+{
+	//SetPlayerActive(false);	
+	//SetWideScreenActive(true);
+	//StartPlayerLookAt("hole",1, 5);
+	
+	//AddRadioMessage("voice_prisoner", "21_02_1","voice_prisoner_21_02_1.ogg");
+	AddRadioMessageAtPos("voice_prisoner", "21_02_1","voice_prisoner_21_02_1.ogg", "prisonerfoot1",2, 12);
+	
+	SetRadioOnEndCallback("Talk02Done");
+	
+	//CreateTimer("talk", 3, "StopPrisonerGivenBarTalk",false);	
+}
+
+void Talk02Done()
+{
+	CreateTimer("foot1", 0.4f, "PrisonerOpensOwnDoor1",false);
+	CreateTimer("foot2", 1.2f, "PrisonerOpensOwnDoor1",false);
+	CreateTimer("event1", 1.5f, "PrisonerOpensOwnDoor1",false);
+	CreateTimer("event2", 2.5f, "PrisonerOpensOwnDoor1",false);
+	CreateTimer("event3", 3, "PrisonerOpensOwnDoor1",false);
+}
+
+/*void StopPrisonerGivenBarTalk(string asTimer)
+{
+	//SetPlayerActive(true);
+	//SetWideScreenActive(false);
+	//StopPlayerLookAt();
+	
+	CreateTimer("event", 3, "PrisonerOpensOwnDoor1",false);
+}*/
+
+//----------------------------------------------
+
+void PrisonerOpensOwnDoor1(string asTimer)
+{
+	if(asTimer == "foot1")
+		CreateSoundEntity("prisonerfoot1","21_2_walk_rock", "prisonerfoot1");
+	if(asTimer == "foot2")
+		CreateSoundEntity("prisonerfoot2","21_2_walk_rock", "prisonerfoot2");
+		
+	if(asTimer == "event1")
+		CreateSoundEntity("breakdoor","21_2_metal_creak", "prisonerdoor");
+	if(asTimer == "event2")
+		FadeOutSoundEntity("breakdoor", 1);
+	
+	if(asTimer == "event3")
+	{
+		CreateSoundEntity("breakdoor","unbreak_impact_wood_low", "prisonerdoor");
+		CreateTimer("event", 0.5, "PrisonerOpensOwnDoor2",false);
+	}		
+}
+
+void PrisonerOpensOwnDoor2(string asTimer)
+{
+	CreateSoundEntity("breakdoor","unbreak_impact_wood_low", "prisonerdoor");	
+	CreateTimer("event", 0.6, "PrisonerOpensOwnDoor3",false);	
+}
+
+void PrisonerOpensOwnDoor3(string asTimer)
+{
+	CreateSoundEntity("breakdoor","break_wooden_door", "prisonerdoor");	
+	CreateTimer("event", 2, "StartPrisonerOpenDoorTalk",false);	
+}
+
+//----------------------------------------------
+
+void StartPrisonerOpenDoorTalk(string asTimer)
+{
+	//AddRadioMessage("voice_prisoner", "21_03_1","voice_prisoner_21_03_1.ogg");
+	AddRadioMessageAtPos("voice_prisoner", "21_03_1","voice_prisoner_21_03_1.ogg", "prisonerdoor",2, 12);
+	
+	SetRadioOnEndCallback("Talk03Done");
+	
+	//CreateTimer("talk", 3, "StopPrisonerOpenDoorTalk",false);	
+	
+	CreateTimer("foot1", 0.5f, "PrisonerOpensPlayerDoor1",false);
+	CreateTimer("foot2", 1.2f, "PrisonerOpensPlayerDoor1",false);
+	CreateTimer("foot3", 1.7f, "PrisonerOpensPlayerDoor1",false);
+	CreateTimer("foot4", 2.2f, "PrisonerOpensPlayerDoor1",false);
+	//CreateTimer("foot5", 2.9f, "PrisonerOpensPlayerDoor1",false);
+}
+
+void Talk03Done()
+{
+	CreateTimer("event1", 0.01f, "PrisonerOpensPlayerDoor1",false);
+	CreateTimer("event2", 0.8f, "PrisonerOpensPlayerDoor1",false);
+	CreateTimer("event3", 1.3f, "PrisonerOpensPlayerDoor1",false);
+}
+
+/*void StopPrisonerOpenDoorTalk(string asTimer)
+{
+	CreateTimer("event", 3, "PrisonerOpensPlayerDoor1",false);
+}*/
+
+//----------------------------------------------
+
+void PrisonerOpensPlayerDoor1(string asTimer)
+{
+	if(asTimer == "foot1")
+		CreateSoundEntity("prisonerfoot3","21_2_walk_rock", "prisonerfoot3");
+	if(asTimer == "foot2")
+		CreateSoundEntity("prisonerfoot4","21_2_walk_rock", "prisonerfoot4");
+	if(asTimer == "foot3")
+		CreateSoundEntity("prisonerfoot5","21_2_walk_rock", "prisonerfoot5");
+	if(asTimer == "foot4")
+		CreateSoundEntity("prisonerfoot6","21_2_walk_rock", "prisonerfoot6");
+	//if(asTimer == "foot5")
+		//CreateSoundEntity("prisonerfoot7","21_2_walk_rock", "prisonerfoot7");
+		
+	if(asTimer == "event1")
+		CreateSoundEntity("playerdoor","21_2_metal_creak", "playerdoor");
+	if(asTimer == "event2")
+		FadeOutSoundEntity("playerdoor", 1);
+		
+	if(asTimer == "event3")
+	{
+		CreateSoundEntity("breakdoor","unbreak_impact_wood_low", "playerdoor");
+		CreateTimer("event", 0.6, "PrisonerOpensPlayerDoor2",false);
+	
+		AddBodyImpulse("door01_doorShape", "World",-0.6,0,0);	
+	}
+}
+
+void PrisonerOpensPlayerDoor2(string asTimer)
+{
+	CreateSoundEntity("breakdoor","break_wooden_door", "playerdoor");
+	
+	SetDoorLocked("door01", false);	
+	
+	AddBodyImpulse("door01_doorShape", "World",-2,0,0);
+	
+	CreateTimer("event", 0.7, "PrisonerOpensPlayerDoor3",false);
+}
+
+void PrisonerOpensPlayerDoor3(string asTimer)
+{
+	AddBodyImpulse("door01_doorShape", "World",1,0,0);
+	
+	CreateTimer("event", 0.3, "PrisonerOpensPlayerDoor4",false);
+}
+
+void PrisonerOpensPlayerDoor4(string asTimer)
+{
+	AddBodyImpulse("door01_doorShape", "World",0.6,0,0);
+}
+
+//----------------------------------------------
+
+
+// STOP GIVE BAR
+///////////////////////////////////
+
+
+
+///////////////////////////////////
+// START EXIT MAP
+
+void EnterExit(string asParent, string asChild)
+{
+	SetGlobalVar("21_CurrentTask",11);
+	SetPlayerActive(false);
+	CreateTimer("exit",1.2,"GoToTowerChangeEvent",false);			
+	
+	StartFlash(1.2,4,6);
+}
+
+void FailTask()
+{
+	RemoveItem("ironbar01");
+	SetGlobalVar("21_CurrentTask",10);
+	SetPlayerActive(false);
+	CreateTimer("exit",1.2,"GoToTowerChangeEvent",false);			
+	
+	StartFlash(1.2,4,6);
+}
+
+
+void GoToTowerChangeEvent(string asMap)
+{
+	SetPlayerActive(true);
+	ChangeMap("level21_tower_1.dae","link01",
+			"","", 
+			2,2,"","",
+			"loadscreen_tower.jpg");
+}
+
+// STOP EXIT MAP
+///////////////////////////////////
+
+
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{	
+	/////////////////////////////////
+	//SECTOR INIT
+	SetSectorProperties("Top",1,1,1);
+	SetSectorProperties("Tunnel",0.4,0.4,0.4);
+	
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset025_Psychotic.snv", 0.01f);
+	
+	/////////////////////////////////
+	//DREAM INIT
+	StartDreamFilter(0.67f, 0);
+		
+	/////////////////////////////////
+	//LIGHT INIT
+	SetLight3DOnlyAffectInSector("pointLight1",false);
+		
+	/////////////////////////////////
+	//MAP INIT
+	SetSkyboxActive(true);
+	SetSkybox("aliencube");
+	SetSkyboxColor(0.8,0.8,0.8,1);
+	SetAmbientColor(0.4,0.4,0.4);
+
+	SetSkyboxActive(true);
+	
+	SetMapGameNameTrans("SaveNames", "level21_hivemind_02");
+	
+	
+	/////////////////////////////////
+	//CALLBACK INIT
+	AddEntityCollideCallback("Enter","looserock01","hole","EnterBrickInHole");
+	AddEntityCollideCallback("Leave","looserock01","hole","LeaveBrickInHole");
+	
+	AddEntityCollideCallback("Enter","Player","collapse","EnterCollapse");
+	
+	AddEntityCollideCallback("Enter","Player","exit","EnterExit");
+				
+	AddUseCallback("ironbar01", "hatch01", "UseBarOnHatch");
+	
+	AddUseCallback("ironbar01", "hole", "UseBarOnHole");
+	AddUseCallback("ironbar01", "looserock01", "UseBarOnBrick");
+	
+	/////////////////////////////////
+	//ENTITY INIT
+	SetDoorLocked("door01", true);
+	SetDoorLockedProperties("door01","21_hivemind","EventDoorLocked",
+				"interact_closed_door",true);
+				
+	SetDoorLocked("hatch01", true);
+	SetDoorLockedProperties("hatch01","21_hivemind","EventHatchedLocked",
+				"interact_closed_door_old",true);
+				
+	StopSoundEntity("rumble",false);
+	
+	CreateSoundEntity("prisonersounds", "voice_prisoner_21_cough","prisonersounds");
+	
+	
+	/////////////////////////////////
+	//VAR INIT
+	CreateLocalVar("brickinwall",1); //If the brick is at it's place in the wall.
+	CreateLocalVar("firsttalk",0); //If prisoner has introduced himself.
+	
+	
+	/////////////////////////////////
+	//AREA INIT
+	SetGameEntityDescriptionOnceTrans("hatch01","21_hivemind","DescHatch");
+	SetGameEntityDescriptionOnceTrans("tunnel","21_hivemind","DescTunnel");
+	SetGameEntityDescriptionOnceTrans("hole","21_hivemind","DescHole");
+	SetGameEntityDescriptionOnceTrans("wall","21_hivemind","DescWall");
+	SetGameEntityDescriptionOnceTrans("looserock01","21_hivemind","DescLooseBrick");
+	
+	
+	/////////////////////////////////
+	//Player Thoughts
+	if(GetGlobalVar("21_CurrentTask") == 10)
+	{
+		AddSubTitleTrans("21_hivemind", "PlayerDeathComment01_01", 8);
+	}
+}	
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	PlayGameMusic("Penumbra_BP_A16", 0.9f,0.3f,true, 0);
+	
+	AutoSave();
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+
+}

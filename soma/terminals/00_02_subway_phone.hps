@@ -1,0 +1,243 @@
+#include "terminals/phone_base.hps"
+#include "helpers/helper_props.hps"
+#include "helpers/helper_audio.hps"
+#include "helper_map.hps"
+
+
+//------------------------------------------------------------
+
+class cScrEntitySubwayPhone: cScrEntityBasePhone
+{
+	///////////////////////////////////////
+	/*This function is run once, when gui is loaded*/
+	/* (This means all callbacks etc should be done here)*/
+	void OnLoad()
+	{
+		cScrEntityBasePhone::OnLoad();
+		
+		
+		if(cLux_ScriptDebugOn())
+		{
+			cScript_SetGlobalVarBool("AnsweredPhone", false);
+			cScript_SetGlobalVarBool("LateFromApt", false);
+		}
+		SetupCaller();
+	}
+	
+	
+	///////////////////////////////////////
+	/*This function is run 60 times a sec*/
+	void OnUpdate(float afTimeStep)
+	{
+		cScrEntityBasePhone::OnUpdate(afTimeStep);
+	}
+
+	//-------------------------------------------------------
+	
+	/////////////////////////////////////////
+	// INIT CALLER AND VOICE DEPENDING ON GLOBAL VARS
+	/////////////////////////////////////////
+	
+	//-------------------------------------------------------
+	
+	void SetupCaller()
+	{
+		//Player have phone but did not answer in time in 00_01, do David call version 02.
+		if(!cScript_GetGlobalVarBool("AnsweredPhone") && !cScript_GetGlobalVarBool("LateFromApt"))
+		{
+			msCallerID = "David";	
+		}
+			
+		//Player have phone but did not answer in time in 00_01, is also late, do David call version 03?
+		else if(!cScript_GetGlobalVarBool("AnsweredPhone") && cScript_GetGlobalVarBool("LateFromApt"))
+		{
+			msCallerID = "David";	
+		}
+		
+		//Player have phone and answered in 00_01, do ashley call.
+		else if(cScript_GetGlobalVarBool("AnsweredPhone") && !cScript_GetGlobalVarBool("LateFromApt"))
+		{
+			msCallerID = "Ashley";	
+			cWidgetImage@ pCallerImage = cast<cWidgetImage>(mpGUI.GetWidgetFromName("Caller"));
+			pCallerImage.SetImage(mBaseObj.GetImage("AshleyImage"));
+		}
+			
+		//Player have phone and answered in 00_01, but is late, do erin call.	
+		else if(cScript_GetGlobalVarBool("AnsweredPhone") && cScript_GetGlobalVarBool("LateFromApt"))
+		{
+			msCallerID = "Erin";
+		}
+
+		tWString sWCallerID = cResources_Translate("00_02_subway", "GUILabelCallerID"+msCallerID);
+		cWidgetLabel@ pCallerID = cast<cWidgetLabel>(mpGUI.GetWidgetFromName("LabelCallerID"));
+		
+		pCallerID.SetText(sWCallerID);
+		pCallerID.SetTextAlign(eFontAlign_Center);
+		
+		
+	}
+	
+	//-------------------------------------------------------
+	
+	/////////////////////////////////////////
+	// ANSWER OR HANGUP
+	/////////////////////////////////////////
+	
+	//-------------------------------------------------------
+	
+	void Answer(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		cScript_SetGlobalVarInt("00_02_PlayerAnsweredPhone", 1);
+		
+		Sound_Stop("phone_ring", 0);
+		cScript_SetGlobalVarBool("PlayerOnPhone", true);
+		Dialog_Begin();
+			Dialog_AddBranch("PhoneCall"+msCallerID);
+			Dialog_AddSubject("PhoneCall"+msCallerID, "PhoneCallOver");
+		Dialog_End();
+		
+		DropFocus();
+	}
+	
+	//-------------------------------------------------------
+	
+	void Hangup(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		Map_AddTimer("phone_cancled", 0.2f, "TimerPhoneCanceled");
+		
+		DropFocus();
+	}
+	
+	//-------------------------------------------------------
+	
+	/////////////////////////////////////////
+	// READ SMS OR CLOSE PHONE
+	/////////////////////////////////////////
+	
+	//-------------------------------------------------------
+	
+	void Yes(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		cScript_SetGlobalVarInt("00_02_PlayerAnsweredPhone", 1);	//No more phone stuff regardless if reading SMS or not.
+		
+		//Remove labels
+		mpGUI.GetWidgetFromName("LabelCallIncoming").SetVisible(false);
+		mpGUI.GetWidgetFromName("LabelCallerID").SetVisible(false);
+		mpGUI.GetWidgetFromName("LabelReadNow").SetVisible(false);
+
+		//Remove button
+		mpGUI.GetWidgetFromName("AnswerButton").SetVisible(false);
+		mpGUI.GetWidgetFromName("LabelYes").SetVisible(false);
+		
+		//Change hangup/no button to close button
+		mpGUI.GetWidgetFromName("LabelNo").SetText( cResources_Translate("00_02_subway", "GUIButtonClose") );
+
+		//Show SMS
+		cWidgetLabel@ pSMS = cast<cWidgetLabel>(mpGUI.GetWidgetFromName("LabelSMS"));
+		
+		pSMS.SetText( cResources_Translate("00_02_subway", "GUILabelSMS"+msCallerIDSMS) );
+		pSMS.SetWordWrap(true);
+		
+		AddCallback("HangupButton", eGuiMessage_ButtonPressed, "Close");
+		AddCallback("HangupButton", eGuiMessage_MouseDown, "Close");
+	}
+	
+	//-------------------------------------------------------
+	
+	void No(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		cScript_SetGlobalVarInt("00_02_PlayerAnsweredPhone", 1);	//No more phone stuff regardless if reading SMS or not.
+		
+		cScrEntityBasePhone::No(apWidget, apData);
+	}
+	
+	
+	//-------------------------------------------------------
+	
+	/////////////////////////////////////////
+	// START AND EXIT THE TERMINAL
+	/////////////////////////////////////////
+	
+	//-------------------------------------------------------
+	
+	void OnPlayerEnter()
+	{
+		///////////////////////////////////////////
+		//IF msCallerIDSMS is set then this is a second phone use, ie a SMS has arrived.
+		//Update texts and graphics to make phone in SMS state.
+		if(msCallerIDSMS != "")
+		{
+			//Set SMS incoming message
+			tWString sWIncomingSMS = cResources_Translate("00_02_subway", "GUILabelIncomingSMS");
+			
+			cWidgetLabel@ pIncomingSMS = cast<cWidgetLabel>(mpGUI.GetWidgetFromName("LabelCallIncoming"));
+			pIncomingSMS.SetText(sWIncomingSMS);
+			pIncomingSMS.SetTextAlign(eFontAlign_Center);
+			
+			//Set name of SMS sender
+			tWString sWCallerID = cResources_Translate("00_02_subway", "GUILabelCallerID"+msCallerIDSMS);
+		
+			cWidgetLabel@ pCallerID = cast<cWidgetLabel>(mpGUI.GetWidgetFromName("LabelCallerID"));
+		
+			pCallerID.SetText(sWCallerID);
+			pCallerID.SetTextAlign(eFontAlign_Center);
+			
+			//Set read now label
+			tWString sWReadNow = cResources_Translate("00_02_subway", "GUILabelReadNow");
+		
+			cWidgetLabel@ pReadNow = cast<cWidgetLabel>(mpGUI.GetWidgetFromName("LabelReadNow"));
+		
+			pReadNow.SetText(sWReadNow);
+			pReadNow.SetTextAlign(eFontAlign_Center);
+			
+			//Change buttons to yes/no and change callbacks
+			mpGUI.GetWidgetFromName("LabelYes").SetText(cResources_Translate("00_02_subway", "GUIButtonYes"));
+			mpGUI.GetWidgetFromName("LabelNo").SetText(cResources_Translate("00_02_subway", "GUIButtonNo"));
+			
+			cWidgetImage@ pAnswerImage = cast<cWidgetImage>(mpGUI.GetWidgetFromName("AnswerButton"));
+			pAnswerImage.SetImage(mBaseObj.GetImage("ReadImage"));
+			cWidgetImage@ pHangupImage = cast<cWidgetImage>(mpGUI.GetWidgetFromName("HangupButton"));
+			pHangupImage.SetImage(mBaseObj.GetImage("SkipImage"));
+			
+			mpGUI.GetWidgetFromName("Caller").SetVisible(false);
+			
+			AddCallback("AnswerButton", eGuiMessage_ButtonPressed, "Yes");
+			AddCallback("AnswerButton", eGuiMessage_MouseDown, "Yes");
+			AddCallback("HangupButton", eGuiMessage_ButtonPressed, "No");
+			AddCallback("HangupButton", eGuiMessage_MouseDown, "No");
+			
+			mpGUI.GetWidgetFromName("BackgroundScreen").SetVisible(true);
+		}
+		//////////////////////////////
+		// Normal telephone
+		else
+		{
+			mpGUI.GetWidgetFromName("LabelYes").SetText(cResources_Translate("00_02_subway", "GUIButtonAnswer"));
+		
+			mpGUI.GetWidgetFromName("LabelNo").SetText(cResources_Translate("00_02_subway", "GUIButtonHangup"));
+			mpGUI.GetWidgetFromName("LabelNo").SetVisible(true);
+		
+			if(msCallerID == "Erin") mpGUI.GetWidgetFromName("Caller").SetVisible(false);
+		
+			mpGUI.GetWidgetFromName("BackgroundScreen").SetVisible(true);
+		}
+	}
+	
+	void OnPlayerExit()
+	{
+		cScrEntityBasePhone::OnPlayerExit();
+		
+		Sound_Stop("phone_ring", 0);
+		Prop_SetActiveAndFade("cellphone_terminal", false, 0);
+		
+		//Player gets a SMS couple of seconds later if he never talked to anyone on the phone..
+		if(cScript_GetGlobalVarInt("00_02_PlayerAnsweredPhone") != 1)
+		{
+			cLux_AddDebugMessage("SMS set");
+			
+			msCallerIDSMS = msCallerID;
+			
+			Map_AddTimer("phone_sms", 10, "TimerPhoneSMS"); //Method in level .hps file.
+		}
+	}
+}

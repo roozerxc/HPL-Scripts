@@ -1,0 +1,590 @@
+//////////////////////
+/*CALLBACK FUNCTIONS*/
+
+//////////////////////////
+//START TRAVEL TO LEVEL 02
+void EnterLevel02(string asParent, string asChild)
+{
+	ChangeMap(	"level02_vents.dae", //New map
+			"link02", //Positon on new map
+			"player_exit_vent","", //Stop and end sound.
+			0.5f , 0.5f,//Fade out and in time (seconds).
+			"","",//Load text (cat and entry)
+			"loadscreen_vents.jpg"); 
+}
+/*void PlayerInteractLevel02(string asEntity)
+{
+	ChangeMap(	"level02_vents.dae", //New map
+			"link02", //Positon on new map
+			"player_exit_vent","", //Stop and end sound.
+			0.5f , 0.5f,//Fade out and in time (seconds).
+			"",""); //Load text (cat and entry)
+}*/
+//STOP TRAVEL TO LEVEL 02
+/////////////////////////
+
+
+///////////////////
+//START LASER BEAMS
+/*Triggers the bomb and death of player as he trips the lasers.
+ */
+void EnterLaserBeams01(string asParent, string asChild)
+{
+	CreateTimer("startdeath", 0.24f, "StartDeath01",false);
+	CreateTimer("startdeathsound", 0.12f, "StartDeath01sound",false);
+	
+	FadeLight3D("pointLight5",0,0,0,0,3.5,1);
+	FadeOutSoundEntity("lasers1", 2);
+	FadeOutSoundEntity("lasers2", 2);
+
+	DestroyBeam("beam01");
+	DestroyBeam("beam02");
+		
+	PlayGuiSound("03_laser_trip", 1);
+	
+	RemoveEntityCollideCallback("Enter","Player","laserbeams");
+}
+void StartDeath01sound(string asTimer)
+{
+	PlayGuiSound("03_explosion", 1);
+	
+	CreateParticleSystem("descbomb1", "particle_explosion_bomb.ps", "descbomb1",1,1,1);
+	CreateParticleSystem("descbomb2", "particle_explosion_bomb.ps", "descbomb2",1,1,1);
+	
+	StartScreenShake(0.5f, 0,4,3);
+}
+void StartDeath01(string asTimer)
+{
+	GivePlayerDamage(200,"BloodSplash");
+}
+
+void PlayerInteractBombTrigger(string asEntity)
+{
+	OpenScreenGui("03_bomb_hack_gui.gui");
+}
+
+//STOP LASET BEAMS
+//////////////////
+
+
+/////////////////
+//START BLOD LOCK
+/*Hint message if interacting with hand, chanegs message for body to hint
+ */
+void PlayerInteractBloodLock01(string asEntity)
+{
+	if(GetLocalVar("knowblood") == 0)
+		SetLocalVar("knowblood", 1);
+	
+	AddSubTitleTrans("03_messhall_entrance", "EventInteractWithHandOnBloodLock", 3.5f);	
+	
+	PlayGuiSound("03_interact_blood_lock", 0.7f);
+	
+	if(GetLocalVar("Has04Task") == 0)
+	{
+		AddNotebookTask("03_lockedlevel04","PersonalNotes", "03LockedLevel04");
+
+		SetLocalVar("Has04Task", 1);	
+	}
+}
+/*Examine message, also changes message for body to hint
+ */
+void PlayerExamineBloodLock01(string asEntity)
+{
+	if(GetLocalVar("knowblood") == 0)
+		SetLocalVar("knowblood", 1);
+	
+	if(GetLocalVar("Has04Task") == 0)
+	{
+		AddNotebookTask("03_lockedlevel04","PersonalNotes", "03LockedLevel04");
+		
+		SetLocalVar("Has04Task", 1);	
+	}
+}
+/*Using the syringe on blood lock, fail if empty, success if clean and with blood
+ */
+void UseSyringeOnBloodLock(string asItem, string asEntity)
+{
+	if(asItem == "syringe01" || asItem == "syringe01clean" || asItem == "syringe01playerblood")
+	{
+		/*Fails as syringe is either dirty or clean but empty
+		 */
+		if(asItem == "syringe01" || asItem == "syringe01clean")
+		{
+			AddSubTitleTrans("03_messhall_entrance", "EventUseSyringeOnBoodLock", 3.5f);
+			
+			PlayGuiSound("03_insert_blood_fail", 0.6f);
+			
+			CreateTimer("lockdelayfail", 0.4f, "LockDelayFail",false);
+		}
+		
+		/*Fails as player blood is no good to use
+		 */
+		if(asItem == "syringe01playerblood")
+		{
+			RemoveItem("syringe01playerblood");
+		
+			GiveItem("syringe01clean","item_syringe_clean.ent", -1);
+			
+			PlayGuiSound("03_insert_blood", 0.6f);
+			
+			AddSubTitleTrans("03_messhall_entrance", "EventUseSyringePlayerBloodOnBoodLock", 3.5f);
+			
+			CreateTimer("lockdelayfail", 1, "LockDelayFail",false);
+		}
+		
+		FadeLight3D("bloodlock01_pointLight1", 0.2f,0.1f,0.1f,0, 3,0.8f);
+	}
+	if(asItem == "syringe01blood")
+	{
+		PlayGuiSound("03_insert_blood", 0.8f);
+		
+		RemoveItem("syringe01blood");
+		
+		RemoveUseCallback("UseSyringeOnBloodLock");
+		RemoveUseCallback("@UseSyringeOnSelf");	//No more using the syring on self.
+		
+		GiveItem("syringe01clean","item_syringe_clean.ent", -1);
+		
+		AddUseCallback("syringe01clean", "Player", "@UseSyringeOnSelfAfterBloodLock");
+		
+		RemoveNotebookTask("03_lockedlevel04");
+		
+		SetLocalVar("Has04Task", 1);
+		
+		SetGameEntityDescriptionOnceTrans("bloodlock01","","");
+		
+		SetGlobalVar("03_can_fill_syringe_with_own_blood",0);
+		
+		CreateTimer("lockdelay", 1, "LockDelay",false);
+	}
+}
+void LockDelayFail(string asTimer)
+{
+	FadeLight3D("bloodlock01_pointLight1", 1,0.258f,0.252f,1, 3.5,0.3);
+	
+	PlayGuiSound("door_code_incorrect", 0.5f);
+	
+	DestroyTimer("lockdelayfail");	
+}
+void LockDelay(string asTimer)
+{
+	PlayGameMusic("Penumbra_BP_PS11.ogg", 1,1,false, 10);
+	
+	FadeLight3D("bloodlock01_pointLight1", 0.442f,1,0.489f,0, 3,0.3);
+	
+	PlayGuiSound("door_code_correct", 0.4f);
+	
+	CreateSoundEntity("impact1","03_unlock_door", "bangarea");
+	
+	SetLinkLocked("doorlevel04", false);
+	
+	DestroyTimer("lockdelay");	
+}
+//STOP BLOD LOCK
+////////////////
+
+
+////////////////////////////////
+//START GET BLOOD FROM DEAD BODY
+/*Message only and fail sound if syringe unclean, extracts blood if clean.
+ */
+void UseSyringeOnLaserBeams(string asItem, string asEntity)
+{
+	AddSubTitleTrans("03_messhall_entrance", "EventSyringeOnBeams",3.5);	
+}
+
+void UseSyringeBloodOnDeadBody(string asItem, string asEntity)
+{
+	AddSubTitleTrans("03_messhall_entrance", "EventSyringeBloodOnBody",3.5);		
+}
+ 
+void UseSyringeOnDeadBody(string asItem, string asEntity)
+{
+	if(asItem == "syringe01")
+	{
+		if(GetLocalVar("knowblood") == 0)
+			AddSubTitleTrans("03_messhall_entrance", "EventUseSyringOnBody01", 3.5f);
+		if(GetLocalVar("knowblood") == 1)
+			AddSubTitleTrans("03_messhall_entrance", "EventUseSyringOnBody02", 3.5f);
+			
+		PlayGuiSound("03_get_blood_fail", 0.6f);	
+		
+		SetPlayerActive(false);
+		
+		StartPlayerLookAt("getbloodarea", 0.4f, 0.4f);
+		
+		CreateTimer("blooddelay1", 0.8f, "BloodDelay01",false);
+	}
+	
+	if(asItem == "syringe01clean")
+	{	
+		PlayGuiSound("03_get_blood", 0.8f);
+
+		RemoveUseCallback("UseSyringeOnDeadBody");
+		
+		RemoveItem("syringe01clean");
+	
+		GiveItem("syringe01blood","item_syringe_blood.ent", -1);
+	
+		if(GetLocalVar("knowblood") == 0)
+			AddSubTitleTrans("03_messhall_entrance", "EventUseCleanSyringOnBody01", 3.5f);
+		if(GetLocalVar("knowblood") == 1)
+			AddSubTitleTrans("03_messhall_entrance", "EventUseCleanSyringOnBody02", 3.5f);
+		
+		SetPlayerActive(false);
+		
+		StartPlayerLookAt("getbloodarea", 0.4f, 0.4f);
+						
+		CreateTimer("blooddelay1", 1, "BloodDelay01",false);
+	}	
+}
+void BloodDelay01(string asTimer)
+{
+	SetPlayerActive(true);
+		
+	StopPlayerLookAt();
+	
+	DestroyTimer("blooddelay1");
+}
+//STOP GET BLOOD FROM DEAD BODY
+///////////////////////////////
+
+
+//////////////////////////
+//START LEVEL 01 BARRICADE
+/*Enable link to level 01 if barricade removed
+ */
+void LeaveBarricadeArea(string asParent, string asChild)
+{
+	SetLinkLocked("doorlevel01", false);
+	
+	SetGlobalVar("Level01Music", 1);
+}
+void EnterBarricadeArea(string asParent, string asChild)
+{
+	SetLinkLocked("doorlevel01", true);
+}
+//STOP LEVEL 01 BARRICADE
+/////////////////////////
+
+
+////////////////////////////
+//START MINI SCARE FROM DOOR
+/*A scare effect when player close to blod lock
+ */
+void StartMiniScare(string asParent, string asChild)
+{
+	CreateSoundEntity("impact1","03_metal_impact", "bangarea");
+	
+	CreateParticleSystem("dust1", "particle_dust_lid_remove", "bangarea",1,1,1);
+	
+	StartScreenShake(0.01f, 0,0.4,0.1);
+	
+	CreateTimer("scaredelay1", 0.3f, "ScareDelay01",false);
+	
+	RemoveEntityCollideCallback("Enter","Player","triggerbang");
+}
+void ScareDelay01(string asTimer)
+{
+	//SetPlayerActive(false);
+		
+	StartPlayerLookAt("bangarea", 20, 20);
+	
+	PlayGuiSound("player_scare_high", 0.7f);
+	
+	CreateTimer("scaredelay2", 0.3f, "ScareDelay02",false);
+}
+void ScareDelay02(string asTimer)
+{
+	CreateSoundEntity("impact2","03_metal_impact", "bangarea");
+	
+	CreateParticleSystem("dust2", "particle_dust_lid_remove", "bangarea",1,1,1);
+	
+	StartScreenShake(0.015f, 0,0.4,0.1);
+	
+	CreateTimer("scaredelay3", 0.3f, "ScareDelay03",false);
+}
+void ScareDelay03(string asTimer)
+{
+	//SetPlayerActive(true);
+	
+	StopPlayerLookAt();
+	
+	PlayGuiSound("player_scare_high", 0.5f);
+	
+	FadeInSoundEntity("ring1", 0.2f);
+	
+	SetDepthOfFieldActive(true,1);
+	SetupDepthOfField(0,0.1,0.2);
+	
+	CreateTimer("scaredelay4", 2, "ScareDelay04",false);
+}
+void ScareDelay04(string asTimer)
+{
+	SetDepthOfFieldActive(false,4);
+	FadeOutSoundEntity("ring1", 0.3f);
+	
+	CreateTimer("scaredelay5", 2, "ScareDelay05",false);
+}
+void ScareDelay05(string asTimer)
+{
+	PlayGuiSound("09_pitch", 0.4f);
+	
+	StartScreenShake(0.005f, 0,0.2,0.05);
+}
+//STOP MINI SCARE FROM DOOR
+///////////////////////////
+
+
+///////////////////////////////////
+//START INFECTED BANGING ON DOOR 01
+void InfectedBangingOnDoor(string asTimer)
+{
+	if(asTimer == "infectedbang1")
+	{
+		SetLocalVar("RandomInfectedBangEffect1", RandInt(1, 3));	
+		
+		CreateSoundEntity("impact1","03_infected_hit_door", "infarea"+GetLocalVar("RandomInfectedBangEffect1"));
+	
+		CreateParticleSystem("dust1", "particle_dust_lid_remove", "infarea"+GetLocalVar("RandomInfectedBangEffect1"),1,1,1);
+	
+		StartScreenShake(0.005f, 0.2,0.2,0.4);
+		
+		CreateTimer("infectedbang2", 0.5f, "InfectedBangingOnDoor",false);
+		
+		PlayGuiSound("player_scare_high", 0.7f);
+		SetDepthOfFieldActive(true,1.5f);
+		SetupDepthOfField(0,0.1,0.2);
+		FadeInSoundEntity("ring1", 0.5f);
+	}
+	if(asTimer == "infectedbang2")
+	{
+		SetLocalVar("RandomInfectedBangEffect2", RandInt(1, 3));	
+		
+		CreateParticleSystem("dust2", "particle_dust_lid_remove", "infarea"+GetLocalVar("RandomInfectedBangEffect2"),1,1,1);
+		
+		StartScreenShake(0.005f, 0.1,0.2,0.3);
+		
+		CreateTimer("infectedbang3", 0.7f, "InfectedBangingOnDoor",false);
+	}
+	if(asTimer == "infectedbang3")
+	{
+		SetDepthOfFieldActive(false,2);
+		
+		SetLocalVar("RandomInfectedBangEffect3", RandInt(1, 3));	
+	
+		CreateParticleSystem("dust3", "particle_dust_lid_remove", "infarea"+GetLocalVar("RandomInfectedBangEffect3"),1,1,1);
+		
+		StartScreenShake(0.005f, 0,0.2,0.2);
+		
+		FadeOutSoundEntity("ring1", 0.2f);
+		//SetLocalVar("RandomInfectedBand", RandInt(5, 15));	
+	
+		//CreateTimer("infectedbang1", GetLocalVar("RandomInfectedBand"), "InfectedBangingOnDoor",false);
+	}
+}
+//STOP INFECTED BANGING ON DOOR 01
+//////////////////////////////////
+
+
+//////////////////
+//START MINI SCARE
+/*A scare effect when player close to blod lock
+ */
+void StartHelpMe(string asParent, string asChild)
+{
+	CreateSoundEntity("helpmesound","03_help_me", "getbloodarea");
+	
+	RemoveEntityCollideCallback("Enter","Player","triggerhelp");
+}
+//STOP MINI SCARE
+/////////////////
+
+
+///////////////////////////////
+//START ADD TASK ABOUT LEVEL 04
+void PlayerTaskLevel04(string asEntity)
+{
+	if(GetLocalVar("Has04Task") == 0)
+	{
+		AddNotebookTask("03_lockedlevel04","PersonalNotes", "03LockedLevel04");
+	
+		RemoveEntityCallback("PlayerInteract","doorlevel04");
+		
+		SetLocalVar("Has04Task", 1);	
+	}
+}
+//STOP ADD TASK ABOUT LEVEL 04
+//////////////////////////////
+
+
+////////////////
+//START NARRATOR
+void Narrator(string asTimer)
+{
+	PlayGuiSound("general_speaker_noise", 1);
+	
+	CreateTimer("narrator1",1.2f,"Narrator02",false);	
+}
+void Narrator02(string asTimer)
+{
+	PlayGuiSound("voice_narrator_03_01_1", 1);
+}
+//STOP NARRATOR
+///////////////
+
+
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	//---- MAP INIT ------------
+	SetMapGameNameTrans("SaveNames", "level03_messhall_entrance");
+	
+	SetSectorProperties("Vent",0.25,0.25,0.25);
+	
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset012_Hallway.snv", 0.01f);
+	LinkSoundEnvToSector("Vent", "soundenvs/EnvPreset001j_Vent.snv", 0.01f,8);
+	
+	
+	// AREA INIT 
+	SetAreaCustomIcon("doorlevel01", "DoorLink");
+	//SetAreaCustomIcon("doorlevel02", "DoorLink");
+	
+	SetupLinkLockedProp("doorlevel01","interact_locked_metal_door","03_messhall_entrance","DescDoor01Locked");
+		SetLinkLocked("doorlevel01", true);
+	
+	SetupLinkLockedProp("doorlevel04","interact_locked_metal_door","03_messhall_entrance","DescDoor04Locked");
+		SetLinkLocked("doorlevel04", true);
+		
+	
+	//---- AUDIO INIT --------------------------------
+	StopSoundEntity("ring1", false);
+	
+	//---- LIGHT INIT --------------------------------
+	for(int i=1; i<=4; ++i)
+		AttachBillboardToLight3D("halo0"+i,"pointLight5", true);
+	
+	
+	// INTERACT INIT
+	AddEntityCollideCallback("Enter","Player","doorlevel02","EnterLevel02");
+	AddEntityCollideCallback("Enter","Player","laserbeams","EnterLaserBeams01");
+	AddEntityCollideCallback("Leave","metalshelf1","level01barricade","LeaveBarricadeArea");
+	AddEntityCollideCallback("Enter","metalshelf1","level01barricade","EnterBarricadeArea");
+	AddEntityCollideCallback("Enter","Player","triggerbang","StartMiniScare");
+	AddEntityCollideCallback("Enter","Player","triggerhelp","StartHelpMe");
+	
+	
+	//AddEntityCallback("PlayerInteract","doorlevel02","PlayerInteractLevel02");
+		//SetGameEntityMaxInteractDist("doorlevel02",1.6f);
+	AddEntityCallback("PlayerInteract","bloodlock01","PlayerInteractBloodLock01");
+	AddEntityCallback("PlayerExamine","bloodlock01","PlayerExamineBloodLock01");
+	AddEntityCallback("PlayerInteract","doorlevel04","PlayerTaskLevel04");
+	
+	AddEntityCallback("PlayerInteract","descbomb2","PlayerInteractBombTrigger");
+	AddEntityCallback("PlayerInteract","descbomb1","PlayerInteractBombTrigger");
+	
+	AddUseCallback("syringe01", "deadbody", "UseSyringeOnDeadBody");
+	AddUseCallback("syringe01clean", "deadbody", "UseSyringeOnDeadBody");
+	AddUseCallback("syringe01blood", "deadbody", 	"UseSyringeBloodOnDeadBody");
+	AddUseCallback("syringe01", "bloodlock01", "UseSyringeOnBloodLock");
+	AddUseCallback("syringe01clean", "bloodlock01", "UseSyringeOnBloodLock");
+	AddUseCallback("syringe01blood", "bloodlock01", "UseSyringeOnBloodLock");
+	AddUseCallback("syringe01playerblood", "bloodlock01", "UseSyringeOnBloodLock");
+	
+	AddUseCallback("syringe01", "laserbeams", "UseSyringeOnLaserBeams");
+	AddUseCallback("syringe01clean", "laserbeams", "UseSyringeOnLaserBeams");
+	
+	
+	// LEVEL INIT
+	SetAmbientColor(0.3,0.27,0.26);
+	SetSkyboxActive(false);
+	
+	
+	//---- LINK INIT ------------
+	SetupLink(	"doorlevel01", //Link name
+			"level01_cells.dae", //New map
+			"link02", //Positon on new map
+			"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+			0.5f , 0.5f,//Fade out and in time (seconds).
+			"loadscreen_corridor.jpg");
+	
+	SetupLinkLoadText("doorlevel04", //Link name
+			"level04_messhall.dae", //New map
+			"link01", //Positon on new map
+			"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+			0.5f , 0.5f,//Fade out and in time (seconds).
+			"LoadTexts", "03_to_04",
+			"loadscreen_corridor.jpg");
+			
+					
+	// TEXT INIT
+	SetGameEntityDescriptionOnceTrans("doorlevel02","03_messhall_entrance","DescDoorLevel02");
+	SetGameEntityDescriptionOnceTrans("laserbeams","03_messhall_entrance","DescLaserBeams");
+	SetGameEntityDescriptionOnceTrans("descbomb1","03_messhall_entrance","DescBombs");
+	SetGameEntityDescriptionOnceTrans("descbomb2","03_messhall_entrance","DescBombs");
+	SetGameEntityDescriptionOnceTrans("descboard","03_messhall_entrance","DescBoard");
+	SetGameEntityDescriptionOnceTrans("descsmallboard","03_messhall_entrance","DescSmallBoard");
+	SetGameEntityDescriptionOnceTrans("deadbody","03_messhall_entrance","DescDeadBody");
+	SetGameEntityDescriptionOnceTrans("bloodlock01","03_messhall_entrance","DescBloodLock");
+	
+	CreateTimer("narrator1", 8, "Narrator",false);
+	
+	
+	// VARIABLE INIT
+	CreateLocalVar("Has04Task", 0);			//only add 04 task one time.
+	CreateLocalVar("knowblood", 0);				//Check if player has examined/interacted blood lock.
+	CreateLocalVar("RandomInfectedBand", 0);	//Random intervals for infected banging on the door
+	CreateLocalVar("InfectedBang", 0);		//Infected has banged on door.
+	for(int i=1;i<=3;i++)
+		CreateLocalVar("RandomInfectedBangEffect"+i, 0);	//Random particles for infected bang
+		
+	SetGlobalVar("03_can_fill_syringe_with_own_blood",1); //Now player can fill syringe with his own blood...
+
+	AutoSave();
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	if( HasItem("alkohol01") == true && 
+	    (HasItem("syringe01") == true || HasItem("syringe01clean") == true || HasItem("syringe01playerblood") == true) &&
+	    GetLocalVar("InfectedBang")==0
+	    )
+	{
+		SetLocalVar("InfectedBang", 1);
+		
+		SetGameEntityActive("triggerbang", false);	//No banging on door from messhall.
+		
+		//SetupLinkLockedProp("doorlevel01","interact_locked_metal_door","03_messhall_entrance","DescDoor01Locked02");
+			//SetLinkLocked("doorlevel01", true);	//No going back to Level 01 as infected is banging on door.
+		
+		AutoSave();
+		
+		if(GetGlobalVar("03_infected_left")==0)
+		{
+			CreateTimer("infectedbang1", 2, "InfectedBangingOnDoor",false);
+		}
+	}
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+}
+
+
+
+

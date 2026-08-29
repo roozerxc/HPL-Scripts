@@ -1,0 +1,281 @@
+//---------------------------------------------
+
+void ButtonPressOn(string asName, string asMessage, int alVal)
+{
+	PlayGuiSound("gui_button_on",0.8f);
+	
+	if(StringContains(asName, "1"))
+	{
+		if(GetLocalVar("gui_laser1_on")==1) return;
+	
+		
+		SetWidgetString("ButtonOff1", "Font","Normal");
+		SetWidgetString("ButtonOn1", "Font","NormalGreen");
+		
+		ChangeLaserOn("laser1");
+	}
+	else if(StringContains(asName, "2"))
+	{
+		if(GetLocalVar("gui_laser2_on")==1) return;
+		
+		SetWidgetString("ButtonOff2", "Font","Normal");
+		SetWidgetString("ButtonOn2", "Font","NormalGreen");
+		
+		ChangeLaserOn("laser2");
+	}
+	else
+	{
+		if(GetLocalVar("gui_laser3_on")==1) return;
+		
+		SetWidgetString("ButtonOff3", "Font","Normal");
+		SetWidgetString("ButtonOn3", "Font","NormalGreen");
+		
+		ChangeLaserOn("laser3");
+	}
+}
+
+void ButtonPressOff(string asName, string asMessage, int alVal)
+{
+	PlayGuiSound("gui_button_off",0.8f);
+	
+	if(StringContains(asName, "1"))
+	{
+		if(GetLocalVar("gui_laser1_on")==0) return;
+		
+		SetWidgetString("ButtonOn1", "Font","Normal");
+		SetWidgetString("ButtonOff1", "Font","NormalRed");
+		
+		ChangeLaserOff("laser1");
+	}
+	else if(StringContains(asName, "2"))
+	{
+		if(GetLocalVar("gui_laser2_on")==0) return;	
+		
+		SetWidgetString("ButtonOn2", "Font","Normal");
+		SetWidgetString("ButtonOff2", "Font","NormalRed");
+		
+		ChangeLaserOff("laser2");
+	}
+	else
+	{
+		if(GetLocalVar("gui_laser3_on")==0) return;	
+		
+		SetWidgetString("ButtonOn3", "Font","Normal");
+		SetWidgetString("ButtonOff3", "Font","NormalRed");
+		
+		ChangeLaserOff("laser3");
+	}
+}
+
+void ChangeLaserOn(string asLaser)
+{
+	SetLocalVar("gui_"+asLaser+"_on",1);
+	
+	DestroyTimer(asLaser);
+	CreateTimer(asLaser, 2.5f,"LaserTimerOn", false);
+}
+
+void ChangeLaserOff(string asLaser)
+{
+	SetLocalVar("gui_"+asLaser+"_on",0);
+	
+	FadeOutSoundEntity(asLaser+"sound", 5);
+	
+	FadeLight3D(asLaser+"light",0,0,0,0,2, 0.1f);
+	
+	for(int i=1;i<=3;i++)
+		DestroyBeam(asLaser+i+"beam");
+		
+	SetGameEntityActive(asLaser+"area", false);
+	
+	DestroyTimer(asLaser);
+}
+
+//---------------------------------------------
+void ClickLaserOpsFile(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("LaserOpsWindow","Visible",true);
+	SetWidgetBool("LaserOpsWindow","Enabled",true);
+	SetAttentionWidget("LaserOpsWindow");
+
+	PlayGuiSound("gui_open_icon", 0.4f);	
+}
+
+void CloseLaserOpsWindow(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("LaserOpsWindow","Visible",false);
+	SetWidgetBool("LaserOpsWindow","Enabled",false);
+	SetAttentionWidget("");	
+		
+	PlayGuiSound("gui_close_icon", 0.4f);
+}
+
+//---------------------------------------------
+
+void PressCloseTerminal(string asName, string asMessage, int alVal)
+{
+	CloseScreenGui();	
+}
+
+//------------------------------------------------------------
+
+void ClickProgramImage(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("PasswordWindow","Visible",true);
+	SetWidgetBool("PasswordWindow","Enabled",true);
+	SetAttentionWidget("PasswordWindow");
+	
+	SetWidgetString("PasswordText","Text","");
+	
+	PlayGuiSound("gui_open_icon", 0.4f);
+}
+
+void PasswordWindowOKPressed(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("PasswordWindow","Visible",false);
+	SetWidgetBool("PasswordWindow","Enabled",false);
+	SetAttentionWidget("");	
+	
+	
+	if(StartRecordDump(GetWidgetString("PasswordText","Text"))==false)
+	{
+		CreateGuiPopUp(	"Error",
+				"Incorrect Password!",
+				"OK",
+				"",
+				"PressOK");
+		
+		PlayGuiSound("gui_button_off", 1);
+	}
+	else
+	{
+		SetLocalVar("dumpstart",1);	
+	}
+}
+
+void PressOK(int xButton)
+{
+	PlayGuiSound("gui_button_ok", 1);
+}
+
+void ClosePasswordWindow(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("PasswordWindow","Visible",false);
+	SetWidgetBool("PasswordWindow","Enabled",false);
+	SetAttentionWidget("");	
+
+	PlayGuiSound("gui_close_icon", 0.4f);	
+}
+
+
+//------------------------------------------------------------
+
+void ClickTODO(string asName, string asMessage, int alVal)
+{
+	CreateGuiTextView(	"GUI_exp", "TODO.txt", 
+				"GUI_exp", "cleandesk","CloseTODOWindow");	
+				
+	PlayGuiSound("gui_open_text", 0.6f);
+}
+
+void CloseTODOWindow()
+{
+	PlayGuiSound("gui_close_text", 0.6f);
+}
+
+//------------------------------------------------------------
+
+
+///////////////////////////////////////
+/*This function is run once, when gui is loaded*/
+/* (This means all callbacks etc should be done here)*/
+void OnLoad()
+{
+	for(int i=1;i<=3;i++)
+		CreateLocalVar("gui_laser"+i+"_on",1);
+	
+	CreateLocalVar("dumpstart",0);
+	
+	for(int i=1;i<=3;i++)
+	{
+		if(GetLocalVar("gui_laser"+i+"_on")==1)
+		{
+			SetWidgetString("ButtonOff"+i, "Font","Normal");
+			SetWidgetString("ButtonOn"+i, "Font","NormalGreen");
+		}
+		else
+		{
+			SetWidgetString("ButtonOff"+i, "Font","NormalRed");
+			SetWidgetString("ButtonOn"+i, "Font","Normal");
+		}
+		
+		SetWidgetBool("ButtonOn"+i,"Enabled",true);
+		SetWidgetBool("ButtonOff"+i,"Enabled",true);
+		SetWidgetCallback("ButtonOn"+i,"ButtonPressed","ButtonPressOn");
+		SetWidgetCallback("ButtonOff"+i,"ButtonPressed","ButtonPressOff");
+	}
+	
+	PlayGuiSound("gui_login", 0.8f);
+	
+	SetWidgetCallback("CloseTerminal","ButtonPressed","PressCloseTerminal");
+	
+	SetWidgetCallback("ProgramImage","MouseDoubleClick","ClickProgramImage");
+	
+	if(GetLocalVar("Safety")!=0)
+	{
+		SetWidgetBool("ProgramImage","Visible", false);
+		SetWidgetBool("ProgramImage","Enabled", false);
+	}
+	else
+	{
+		SetWidgetBool("ToDoImage","Visible", false);
+		SetWidgetBool("ToDoImage","Enabled", false);
+	}
+	
+	///////////////////
+	//Password Window
+	SetWidgetCallback("PasswordWindowOK","ButtonPressed","PasswordWindowOKPressed");
+	SetWidgetCallback("PasswordWindowCancel","ButtonPressed","ClosePasswordWindow");
+		
+	
+	//Files
+	SetWidgetCallback("LaserOperationsFile","MouseDoubleClick","ClickLaserOpsFile");
+	SetWidgetCallback("ToDoImage","MouseDoubleClick","ClickTODO");
+	
+	//Buttons
+	SetWidgetCallback("CloseLaserOpsWindow","ButtonPressed","CloseLaserOpsWindow");
+}
+
+///////////////////////////////////////
+/*This function is run when gui is started*/
+void OnStart()
+{
+	StopGameMusic(1,0);
+	
+	DestroyTimer("rumble");
+}
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+
+}
+
+///////////////////////////////////////
+/*This function is run when gui exits*/
+void OnExit()
+{
+	if(GetLocalVar("dumpstart")==1)
+	{
+		SetLocalVar("dumpstart",0);
+		StopAllRadioMessages(1.0f);	
+	}
+	
+	CreateTimer("rumble", RandInt(20,60),"RumbleEffect", false);
+	
+	PlayGameMusic("Penumbra_BP_A11", 0.8f,0.05f,true, 0);
+	
+	SetLampLit("terminal01", false, true);
+	PlayGuiSound("gui_logout", 0.5f);
+}

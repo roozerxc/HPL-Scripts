@@ -1,0 +1,556 @@
+//////////////////////
+/*CALLBACK FUNCTIONS*/
+
+
+//////////////////////////////
+//START WORM CAVE IN AND NOISE
+void IntroEvent01(string asTimer)
+{
+	if(asTimer == "introevent1")
+	{
+		FadeInSoundEntity("rumble",2.5f);
+	
+		StartScreenShake(0.05f, 0,0.8,0);
+	
+		CreateSoundEntity("cavein2","horror_rock_worm", "cavein2");
+	
+		CreateTimer("introevent2", 0.8, "IntroEvent01",false);
+		CreateTimer("introevent3", 1.8, "IntroEvent01",false);
+		CreateTimer("introevent4", 10, "IntroEvent01",false);
+		CreateTimer("introevent5", 15, "IntroEvent01",false);
+	}
+	
+	if(asTimer == "introevent2")
+	{
+		StartScreenShake(0.5f, 0,1,1);
+	
+		CreateSoundEntity("cavein1","break_large_rock", "cavein1");
+	
+		CreateParticleSystem("cavein1", "particle_expl_cavein", "cavein1",1,1,1);
+		CreateParticleSystem("cavein2", "particle_expl_cavein", "cavein2",1,1,1);
+	
+		SetGameEntityActive("cavein01", true);
+		SetGameEntityActive("cavein02", true); 
+	}
+	
+	if(asTimer == "introevent3")
+		FadeOutSoundEntity("rumble",0.15f);
+	
+	if(asTimer == "introevent4")
+	{
+		StartScreenShake(0.02f, 0.4,0.2,0.6);
+		
+		PlaySoundEntity("worm", false);
+	}
+	
+	if(asTimer == "introevent5")
+	{
+		StartScreenShake(0.01f, 0.4,0.2,0.6);
+		
+		PlaySoundEntity("worm2", false);
+	}
+}
+//STOP WORM CAVE IN AND NOISE
+/////////////////////////////
+
+
+///////////////////////////
+//START VALVE TURNING WATER
+void PlayerTurnValve(string asName, int alType, int alState)
+{
+	switch(alState)
+	{
+	case -1:
+		SetWheelStuck("valve01",-1);
+		
+		CreateTimer("unstuck1", 0.3f, "UnStuckValve",false);
+		
+		if(GetLocalVar("WaterSound") != 1)
+			return;
+			
+		MoveEntityToArea("water1", "waterdown1",1.5,0.4,0.2, "");
+		MoveEntityToArea("water01", "waterdown2",1.5,0.4,0.2, "");
+		
+		CreateParticleSystem("waterflow1", "particle_water_drain", "waterflow11",1,1,1);
+		CreateParticleSystem("waterflow2", "particle_water_drain", "waterflow22",1,1,1);
+		
+		CreateSoundEntity("waterflow1","05_water_drain", "waterflow1");
+		
+		CreateTimer("watertimer1", 2.8f, "WaterFlow",false);
+		
+		/*Only to change volume of water
+		 */
+		SetLocalVar("WaterSound", 0);
+		FadeInSoundEntity("ambwater2", 0.5f);
+		FadeOutSoundEntity("ambwater1", 0.5f);
+		
+		SetLocalVar("Water", 0);
+		break;
+		
+	case 0:
+			//MAYBE DO SOEMTHING HERE:..
+		break;
+		
+	case 1:
+		SetWheelStuck("valve01",1);
+		
+		CreateTimer("unstuck1", 0.3f, "UnStuckValve",false);
+		
+		if(GetLocalVar("WaterSound") != 0)
+			return;
+			
+		MoveEntityToArea("water1", "waterup1",1.4,0.4,0.2, "");
+		MoveEntityToArea("water01", "waterup2",1.4,0.4,0.2, "");
+		
+		CreateParticleSystem("waterflow1", "particle_water_flow", "waterflow1",1,1,1);
+		CreateParticleSystem("waterflow2", "particle_water_flow", "waterflow2",1,1,1);
+		
+		CreateSoundEntity("waterflow1","05_water_flow", "waterflow1");
+		
+		CreateTimer("watertimer1", 2.8f, "WaterFlow",false);
+		
+		/*Only to change volume of water
+		 */
+		SetLocalVar("WaterSound", 1);	
+		FadeInSoundEntity("ambwater1", 0.5f);
+		FadeOutSoundEntity("ambwater2", 0.5f);	
+		
+		SetLocalVar("Water", 1);
+		break;
+	}
+}
+void UnStuckValve(string asTimer)
+{
+	SetWheelStuck("valve01",0);
+}
+void WaterFlow(string asTimer)
+{
+	KillParticleSystem("waterflow1");
+	KillParticleSystem("waterflow2");
+}
+//STOP VALVE TURNING WATER
+//////////////////////////
+
+
+////////////////////
+//START MENTAL REALM
+float fBreath = 0.1f;
+void InsaneEvent01(string asTimer)
+{
+	if(asTimer == "insane1")
+	{
+		PlayGuiSound("horror_2_whisper_sewer1", 0.8f);
+		
+		StartScreenShake(0.004f, 5,3,2);
+		
+		CreateTimer("insane2", 8, "InsaneEvent01",false);
+		
+		CreateTimer("insanebreath", 2, "InsaneEvent01",false);
+	}
+	if(asTimer == "insane2")
+	{
+		PlayGuiSound("09_pitch", 0.5f);
+		
+		StartScreenShake(0.05f, 0,0.1,0.1);
+		
+		StartPlayerFearFilter(0.1f);
+		
+		CreateTimer("insane3", 0.1, "InsaneEvent01",false);
+	}
+	if(asTimer == "insane3")
+	{
+		AddRadioMessage("voice_clarence", "05_01_1","voice_clarence_05_01_1.ogg");
+		
+		FadeInSoundEntity("ring", 0.25f);
+		
+		StopPlayerFearFilter();
+		StartPlayerFearFilter(0.2f);
+		
+		CreateTimer("insane4", 5, "InsaneEvent01",false);
+	}
+	if(asTimer == "insane4")
+	{
+		FadeOutSoundEntity("ring", 0.5f);
+
+		StopPlayerFearFilter();
+		StartPlayerFearFilter(0.4f);
+		
+		CreateTimer("insane5", 1, "InsaneEvent01",false);
+	}
+	if(asTimer == "insane5")
+	{
+		PlayGuiSound("09_pitch", 0.9f);
+		
+		StartScreenShake(0.4f, 0,0.1,0.1);
+		
+		StopPlayerFearFilter();
+		StartPlayerFearFilter(0.5f);
+		
+		FadeOut(1.2);
+		
+		SetPlayerPose("Crouch", false);
+		
+		StartPlayerLookAt("lookup",1.5f, 1.5f);
+
+		CreateTimer("insane6", 0.4f, "InsaneEvent01",false);
+		CreateTimer("insane7", 1.5, "InsaneEvent01",false);
+	}
+	if(asTimer == "insane6")
+		PlayGuiSound("11_body_fall", 1);
+		
+	if(asTimer == "insane7")
+	{
+		StopPlayerFearFilter();
+		
+		ChangeMap(	"level12_mental_realm.dae", //New map
+					"link01", //Positon on new map
+					"","", //Stop and end sound.
+					0.5f , 0.5f,//Fade out and in time (seconds).
+					"","",//Load text (cat and entry)
+					"loadscreen_mental.jpg"); 
+	}
+	if(asTimer == "insanebreath")
+	{
+		PlayGuiSound("player_scare_low", 0.1+fBreath);
+		
+		if(fBreath <= 0.8)
+			CreateTimer("insanebreath", 3-fBreath, "InsaneEvent01",false);
+		
+		fBreath= fBreath+0.2;
+	}
+}
+//STOP MENTAL REALM
+///////////////////
+
+///////////////////////
+//START WATER SOUND
+void EnterWaterArea(string asParent, string asChild)
+{
+	if(GetLocalVar("WaterSound") == 0)
+		FadeInSoundEntity("ambwater2", 0.9f);
+	
+	if(GetLocalVar("WaterSound") == 1)
+		FadeInSoundEntity("ambwater1", 0.7f);
+		
+	SetLocalVar("StartInRoom", 1);
+}
+void LeaveWaterArea(string asParent, string asChild)
+{
+	FadeOutSoundEntity("ambwater2", 0.9f);
+	FadeOutSoundEntity("ambwater1", 0.7f);
+	
+	SetLocalVar("StartInRoom", 0);
+}
+//STOP WATER SOUND
+//////////////////////
+
+
+//////////////////////
+//START SUCCESS MUSIC
+void PlaySuccess(string asParent, string asChild)
+{
+	PlayGameMusic("Penumbra_BP_PS6.ogg", 0.8f,1,false, 0);
+	
+	RemoveEntityCollideCallback("Enter","Player","playsuccess");
+	
+	AutoSave();
+}
+//STOP SUCCESS MUSIC
+////////////////////
+
+
+///////////////////////////////////
+//START CLARENCE AFTER MENTAL REALM
+void Clarence07(string asTimer)
+{
+	if(asTimer == "clarence07")
+	{
+		AddRadioMessage("voice_clarence", "07_01_1","voice_clarence_07_01_1.ogg");
+		AddRadioMessage("voice_clarence", "07_01_2","voice_clarence_07_01_2.ogg");
+		AddRadioMessage("voice_clarence", "07_01_3","voice_clarence_07_01_3.ogg");
+		AddRadioMessage("voice_clarence", "07_01_4","voice_clarence_07_01_4.ogg");
+		AddRadioMessage("voice_clarence", "07_01_5","voice_clarence_07_01_5.ogg");
+		AddRadioMessage("voice_clarence", "07_01_6","voice_clarence_07_01_6.ogg");
+	}
+	if(asTimer == "headeffects1")
+	{
+		StartScreenShake(0.01f, 5,1,1);
+		SetDepthOfFieldActive(true,5);
+		SetupDepthOfField(0,0.1,0.2);
+		StartFlash(4, 0, 4);
+		FadeIn(6);
+	}
+	if(asTimer == "headeffects2")
+	{
+		
+		CreateParticleSystemOnCamera("PlayerSeeRed","particle_see_red");
+		StartPlayerLookAt("lookup",0.3, 0.3);
+		SetDepthOfFieldActive(false,5);
+	}
+	if(asTimer == "headeffects3")
+	{
+		KillParticleSystem("PlayerSeeRed");
+		//SetPlayerPose("Crouch", false);
+		//PlayGuiSound("player_trip", 0.9f);
+		StopPlayerLookAt();
+		FadeInSoundEntity("ring", 0.15f);
+		SetDepthOfFieldActive(true,5);
+	}
+	if(asTimer == "headeffects4")
+	{
+		CreateParticleSystemOnCamera("PlayerSeeRed","particle_see_red");
+		StartPlayerLookAt("lookup",0.2, 0.2);
+		FadeOutSoundEntity("ring", 0.25f);
+		
+		SetDepthOfFieldActive(false,5);
+	}
+	if(asTimer == "headeffects5")
+	{
+		KillParticleSystem("PlayerSeeRed");
+		StopPlayerLookAt();
+		//SetPlayerPose("Crouch", false);
+		//PlayGuiSound("player_trip", 0.9f);
+		StartScreenShake(0.01f, 1,0.2,0.5);
+		SetDepthOfFieldActive(true,10);
+	}
+	if(asTimer == "headeffects6")
+	{
+		StartPlayerLookAt("lookup",0.1, 0.1);
+		CreateParticleSystemOnCamera("PlayerSeeRed","particle_see_red");
+	}
+	if(asTimer == "headeffects7")
+	{
+		StopPlayerLookAt();
+		KillParticleSystem("PlayerSeeRed");
+		StopPlayerFearFilter();
+		SetDepthOfFieldActive(false,10);
+		DestroyTimer("headeffects8");
+	}
+	if(asTimer == "headeffects8")
+	{
+		PlayGuiSound("player_scare_low", 0.7f);
+		
+		CreateTimer("headeffects8", 3, "Clarence07",false);
+	}
+	
+}
+//STOP CLARENCE AFTER MENTAL REALM
+//////////////////////////////////
+
+
+////////////////////
+//START SOME SCARE
+void EnterMonsterScare(string asParent, string asChild)
+{
+	if(GetLocalVar("Water") == 0)
+	{
+		CreateSoundEntity(asChild+"e1","04_holemonster_amb", asChild+"e1");
+	
+		StartScreenShake(0.008f, 1,0.4,0.6);
+	
+		if(asChild == "monsterscare1")
+			CreateTimer("nextsoundv1", 0.75f, "NextSoundScare",false);
+		if(asChild == "monsterscare2")
+			CreateTimer("nextsoundv2", 0.75f, "NextSoundScare",false);
+		CreateTimer("nextsound2", 4.3f, "NextSoundScare",false);
+		CreateTimer("nextsound3", 5.6f, "NextSoundScare",false);
+	
+		RemoveEntityCollideCallback("Enter","Player","monsterscare1");
+		RemoveEntityCollideCallback("Enter","Player","monsterscare2");
+	}
+}
+void NextSoundScare(string asTimer)
+{
+	if(asTimer == "nextsoundv1")
+		CreateSoundEntity("monsterscare1"+"e2","05_monster_run", "monsterscare1"+"e2");
+	if(asTimer == "nextsoundv2")
+		CreateSoundEntity("monsterscare2"+"e2","05_monster_run", "monsterscare2"+"e2");
+	if(asTimer == "nextsound2")
+	{
+		MoveEntityToArea("water1", "waterup1",1.4,0.4,0.2, "");
+		MoveEntityToArea("water01", "waterup2",1.4,0.4,0.2, "");
+	}
+	if(asTimer == "nextsound3")
+	{
+		MoveEntityToArea("water1", "waterdown1",1.5,0.4,0.2, "");
+		MoveEntityToArea("water01", "waterdown2",1.5,0.4,0.2, "");
+	}
+}
+//STOP SOME SCARE
+/////////////////
+
+
+/////////////////////////
+//START PREVIEW SPECIFICS
+void DoPreviewEnd(string asEntity)
+{
+	SetPlayerActive(false);
+	
+	PlayGuiSound("player_exit_sewer", 1);
+	
+	AddSubTitle("End of Penumbra: Black Plague preview version.", 4);
+	
+	CreateTimer("previewtimer1", 4, "PreviewTimer",false);
+	CreateTimer("previewtimer2", 5, "PreviewTimer",false);
+} 
+void PreviewTimer(string asTimer)
+{
+	if(asTimer == "previewtimer1")
+		FadeOut(1);
+		
+	if(asTimer == "previewtimer2")
+		ResetGame();
+}
+//STOP PREVIEW SPECIFICS
+////////////////////////
+
+
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	//---- MAP INIT ------------
+	SetMapGameNameTrans("SaveNames", "level05_sewers");
+	
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset099_City_Subway.snv", 0.01f);
+	LinkSoundEnvToSector("Lake", "soundenvs/EnvPreset018_Quarry.snv", 0.01f,10);
+	
+	
+	// AREA INIT
+	SetupLiquidArea("water01", 
+			9, 1, 1,
+			"NormalWater",
+			0.9,0.8,0.5,
+			true);
+	
+	AddEntityCollideCallback("Enter","Player","monsterscare1","EnterMonsterScare");
+	AddEntityCollideCallback("Enter","Player","monsterscare2","EnterMonsterScare");	
+	
+	/*Colliders to fade in and out water sound
+	 */
+	AddEntityCollideCallback("Enter","Player","playwater","EnterWaterArea");
+	AddEntityCollideCallback("Leave","Player","playwater","LeaveWaterArea");
+	
+	AddEntityCollideCallback("Enter","Player","playsuccess","PlaySuccess");
+	
+	// ENTITY INIT
+	SetGameEntityActive("cavein01", false); 
+	SetGameEntityActive("cavein02", false); 
+	SetGameEntityActive("previewend", false);	//Only for preview
+	
+	RemoveItem("sodacan01");
+	
+	// INTERACT INIT
+	SetWheelCallback("valve01","Enter", "PlayerTurnValve");
+	
+	
+	// LEVEL INIT
+	SetAmbientColor(0.05,0.07,0.06);
+	SetSkyboxActive(false);
+	
+	CreateTimer("introevent1", 0.01f, "IntroEvent01",false);
+	CreateTimer("insane1", 27, "InsaneEvent01",false);
+	
+	//PREVIEW STUFF
+	bool bPreview = false;	//SET THIS TO FALSE WHEN NOT PREVIEW
+	
+	if(bPreview == true)
+	{
+		DestroyTimer("insane1");	//STOP THE LEVEL 12 LOAD
+		
+		SetGameEntityActive("link02", false);	//NO LINK TO LEVEL 6
+		SetGameEntityActive("previewend", true);	//INSTEAD USE THIS AREA
+		
+		SetAreaCustomIcon("previewend", "DoorLink");
+		SetGameEntityMaxInteractDist("previewend",2);
+		AddEntityCallback("PlayerInteract","previewend","DoPreviewEnd");
+	}
+	
+	
+	//---- LINK INIT ------------
+	SetupLink(	"link02", //Link name
+				"level06_dr_swansons_room.dae", //New map
+				"link01", //Positon on new map
+				"player_exit_sewer","", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"loadscreen_corridor.jpg");
+				
+				
+	//SOUND INIT
+	StopSoundEntity("ambwater1", false);
+	StopSoundEntity("rumble", false);
+	StopSoundEntity("worm", false);
+	StopSoundEntity("ring", false);
+	StopSoundEntity("worm2", false);
+	
+	
+	// TEXT INIT
+	SetGameEntityDescriptionOnceTrans("descexit","05_sewers","DescExit");
+	SetGameEntityDescriptionOnceTrans("descwaterin1","05_sewers","DescWaterIn");
+	SetGameEntityDescriptionOnceTrans("descwaterin2","05_sewers","DescWaterIn");
+	SetGameEntityDescriptionOnceTrans("valve01","05_sewers","DescValve01");
+	SetGameEntityDescriptionOnceTrans("cavein01","05_sewers","DescCaveIn");
+	
+	
+	//VAIRABLES
+	CreateLocalVar("WaterSound", 0);
+	CreateLocalVar("StartInRoom", 0); //Where to start when coming back from 12
+	CreateLocalVar("Water", 0); //Only do hole monster scare when water down.
+	ClearSavedMaps();
+	
+	AutoSave();
+	
+	//Debug
+	//DestroyTimer("introevent1");
+	//DestroyTimer("insane1");
+	
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	if(GetGlobalVar("MentalRealm") == 1)
+	{
+		CreateTimer("clarence07", 9, "Clarence07",false);
+		
+		CreateTimer("headeffects1", 2, "Clarence07",false);
+		CreateTimer("headeffects2", 10, "Clarence07",false);
+		CreateTimer("headeffects3", 15, "Clarence07",false);
+		CreateTimer("headeffects4", 20, "Clarence07",false);
+		CreateTimer("headeffects5", 25, "Clarence07",false);
+		CreateTimer("headeffects6", 30, "Clarence07",false);
+		CreateTimer("headeffects7", 35, "Clarence07",false);
+		CreateTimer("headeffects8", 3, "Clarence07",false);
+		
+		FadeOut(0);
+		
+		StartPlayerFearFilter(1);
+		
+		SetGlobalVar("MentalRealm",2);
+		
+		if(GetLocalVar("StartInRoom") == 1);
+			TeleportPlayerToArea("altstart");
+	}
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{
+
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+	FadeOutSoundEntity("ring", 10);
+}
+
+
+
+

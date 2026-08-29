@@ -1,0 +1,1208 @@
+//////////////////////
+/*CALLBACK FUNCTIONS*/
+
+
+//////////////////////////////////////////////
+//START PLAYER ENTERS VOID WHERE HE IS STUCK//
+void EnterVoidOfDeath(string asParent, string asChild)
+{
+	/*Player is in one of the cages and is stuck and dies
+	 */
+	if(asChild == "timedeath")
+	{
+		RemoveEntityCollideCallback("Enter","Player","timedeath");
+		CreateTimer("timepasses1", 5,"TimePasses", false);
+	}
+	/*Player falls to the ground and dies
+	 */
+	if(asChild == "falldeath")
+	{	
+		for(int i=1;i<=5;i++)
+			DestroyTimer("timepasses"+i); 
+			
+		SetPlayerHealth(200);	
+		
+		PlayGuiSound("09_glitch", 1);
+		
+		FadeOut(0.25f);
+		
+		TeleportPlayerToArea("spawnarea");
+		
+		CreateTimer("timepassesPlayer", 0.25f,"TimePasses", false);
+	}
+}
+void TimePasses(string asTimer)
+{
+	if(asTimer == "timepasses1")
+	{	
+		AddSubTitleTrans("level01", "TimeDeath01", 5); 
+		
+		PlayGameMusic("Penumbra_BP_PS12", 1,0.5f,false, 5);
+		
+		CreateTimer("timepasses2", 4,"TimePasses", false);
+	}
+	
+	else if(asTimer == "timepasses2")
+	{	
+		StartFlash(1, 1, 1); 
+		CreateTimer("timepasses3", 3,"TimePasses", false);
+	}
+	
+	else if(asTimer == "timepasses3")
+	{	
+		AddSubTitleTrans("level01", "TimeDeath02", 3); 
+		CreateTimer("timepasses4", 2,"TimePasses", false);
+	}
+	
+	else if(asTimer == "timepasses4")
+	{	
+		StartFlash(1, 2, 1); 
+		CreateTimer("timepasses5", 3,"TimePasses", false);
+	}
+	
+	else if(asTimer == "timepasses5")	
+		SetPlayerHealth(0);
+	
+	if(asTimer == "timepassesPlayer")
+		FadeIn(0.5f);
+}
+//STOP PLAYER ENTERS VOID WHERE HE IS STUCK//
+/////////////////////////////////////////////
+
+////////////////
+//START BRIDGE//
+/*Bridge has moved to starting position and if it tips after this it will lock when level
+ */
+void EnterLockActivate(string asParent, string asChild)
+{
+	SetLocalVar("BridgeLock", 1);
+	
+	SetBodyProperty("seesaw01_weightropeShape","Mass", 500);
+	
+	RemoveEntityCollideCallback("Enter","seesaw01","enablelock");
+}
+/*If large stone in cage
+ */
+void CountStones(string asParent, string asChild)
+{
+	RemoveEntityCollideCallback("Enter",asParent,"countblocks");	
+	
+	for(int i=1;i<=8;i++)
+		if(asParent == "block0"+i)
+			HeavyEnough(4);
+}
+void CountStonesNegative(string asParent, string asChild)
+{
+	for(int i=1;i<=8;i++)
+		if(asParent == "block0"+i)
+			HeavyEnough(-4);
+}
+/*Count the wheight of the large and small stones(found in update()) in cage
+ */
+void HeavyEnough(int asStone)
+{
+	AddLocalVar("StoneCount", asStone);
+
+	if(GetLocalVar("StoneCount") >= 6 && GetLocalVar("StoneCount") < 10)
+	{
+		CreateTimer("DelayS1", 1.5f,"DelayBridgeSound", false);
+				
+		CreateSoundEntity("bsound", "exp01_bridge_strain", "bsound");
+	}
+	else if(GetLocalVar("StoneCount") >= 12)
+	{
+		DestroyTimer("DelayS1");
+		
+		SetGameEntityActive("countblocks",false);
+		SetGameEntityActive("block09", true);
+		
+		StartScreenShake(0.02, 0.5,1,0.5);
+		
+		CreateSoundEntity("bsound", "exp01_bridge_strain", "bsound");
+		CreateSoundEntity("bsoundx", "01_crush", "bsound");
+		
+		CreateTimer("DelayS2", 1.5f,"DelayBridgeSound", false);
+	}
+}
+void DelayBridgeSound(string asTimer)
+{
+	if(asTimer == "DelayS1")
+		AddSubTitleTrans("level01", "EnoughWheight", 6); 
+	else
+		AddSubTitleTrans("level01", "EnoughWheight02", 6); 
+}
+/*Check if button(s) for bridge lock is down
+ */
+void ButtonDown(string asJoint)
+{
+	SetLocalVar(asJoint, 1);
+	
+	CreateTimer("down", 0.8f,"ButtonSoundBackOn", false);
+	
+	if(GetLocalVar("button02_joint1") == 1 && GetLocalVar("button03_joint1") == 1)
+	{
+		if(GetLocalVar("BridgeLock") == 2)
+		{
+			if(GetLocalVar("ButtonDownSound") == 0)
+			{
+				PlayGuiSound("21_4_stone_down", 1);
+		
+				SetLocalVar("ButtonDownSound", 1);
+			}	
+			return;
+		}
+
+		SetBodyProperty("seesaw01_weightropeShape","Mass", 140);
+		
+		if(GetLocalVar("StoneCount") >= 6)
+		{
+			AddSubTitleTrans("level01", "EventStayPut", 4); 
+			AddBodyImpulse("seesaw01_cageropeShape", "World",0, -1.1f, 0);	//To make up for the lack of momentum that would be if unlocked and stone dropped.
+		}
+		
+		SetGameEntityActive("countblocks",false);
+		
+		if(GetLocalVar("ButtonDownSound") == 0)
+		{
+			CreateSoundEntity("bsound", "21_4_unlock_door_long", "bsound");
+			
+			SetLocalVar("ButtonDownSound", 1);
+		}
+	}
+	
+	if(GetLocalVar("ButtonDownSound") == 0)
+	{
+		PlayGuiSound("21_4_stone_down", 1);
+		
+		SetLocalVar("ButtonDownSound", 1);
+	}	
+}
+/*Both buttons are not down so therefor bridge is locked
+ */
+void ButtonUp(string asJoint)
+{
+	SetLocalVar(asJoint, 0);
+	
+	CreateTimer("up", 0.8f,"ButtonSoundBackOn", false);
+	
+	if (GetLocalVar("BridgeLock") == 2)
+	{
+		if(GetLocalVar("ButtonUpSound") == 0)
+			PlayGuiSound("21_4_stone_up", 1);
+		
+		return;
+	}
+	
+	SetBodyProperty("seesaw01_weightropeShape","Mass", 500);
+	
+	SetGameEntityActive("countblocks",true);
+	
+	if((GetLocalVar("button02_joint1") == 0 && GetLocalVar("button03_joint1") == 1) ||
+	   (GetLocalVar("button02_joint1") == 1 && GetLocalVar("button03_joint1") == 0))
+		
+		if(GetLocalVar("ButtonUpSound") == 0)
+		{
+			CreateSoundEntity("bsound", "21_4_lock_door_long", "bsound");
+			
+			SetLocalVar("ButtonUpSound", 1);
+		}	
+}
+/*A small delay to make sure button sounds are not played for small joint movements to max/min
+ */
+void ButtonSoundBackOn(string asTimer)
+{
+	if(asTimer == "down")
+		SetLocalVar("ButtonDownSound", 0);
+	else
+		SetLocalVar("ButtonUpSound", 0);
+}
+/*Pushes a stone down to make it more stable
+ */
+void ButtonDuring(string asParent, string asChild)
+{
+	AddBodyForce(asParent, "World", 0, -50.0f, 0);
+}
+/*Tipping sounds for bridge
+ */
+void TipBridgeSoundOn(string asParent, string asChild)
+{
+	FadeInSoundEntity("bridgetip", 2); 
+	DestroyTimer("DelayS");
+}
+void TipBridgeSoundOff(string asParent, string asChild)
+{
+	FadeOutSoundEntity("bridgetip", 2); 
+}
+//STOP BRIDGE//
+///////////////
+
+
+/////////////////////
+//START THE CRUSHER//
+/*Start debris checking
+ */
+void BreakStone(string asEntity)
+{
+	if(GetLocalVar("StoneCheck") == 1)
+	{
+		SetGameEntityActive("block01", true);
+		SetLocalVar("StoneCheck", 2); 
+	}	
+	if(GetLocalVar("StoneCheck") == 0)
+		SetLocalVar("StoneCheck", 1); 
+}
+/*Crushers button down and hammer will do a slam
+ */
+void DoTheHammer(string asJoint)
+{
+	PlayGuiSound("21_4_stone_down", 1);
+	
+	CreateSoundEntity("crusharea", "12_close_door", "crusharea");
+	CreateSoundEntity("crushs", "01_crush", "crushs");
+	
+	CreateTimer("delaycrush1", 2,"DelayCrush", false);
+	
+	SetJointCallback("button01_joint1", "OnMin","");
+}
+void DelayCrush(string asTimer)
+{
+	if(asTimer == "delaycrush1")
+	{
+		SetJointControllerActive("crusher01_joint01","up", false);
+		SetJointControllerActive("crusher01_joint01","down", true);
+		
+		CreateSoundEntity("crusharea", "12_open_door", "crusharea");
+		
+		CreateTimer("delaycrush2", 0.35f,"DelayCrush", false);
+	}
+	
+	if(asTimer == "delaycrush2")
+	{	
+		if(GetLocalVar("PlayerCrush") == 1)
+			PlayGuiSound("12_implode_player", 1);
+		
+		if(GetLocalVar("StoneCrush") == 1)
+			CreateSoundEntity("crusharea", "14_starock_impact", "crusharea");
+		
+		StartScreenShake(0.03, 0.1,0.2,0.4);
+		
+		CreateSplashDamage("crusharea", 1.5f, 100, 100,1, 5, 1, 10);
+		
+		CreateParticleSystem("crushp1", "particle_worm_dust_falling", "crushp1",1,1,1);
+		CreateParticleSystem("crushp2", "particle_worm_dust_falling", "crushp2",1,1,1);
+		CreateParticleSystem("crushp3", "particle_worm_dust_falling", "crushp3",1,1,1);
+		CreateParticleSystem("crushp4", "particle_worm_dust_falling", "crushp4",1,1,1);
+		
+		SetJointControllerActive("crusher01_joint01","down", false);
+		SetJointControllerActive("crusher01_joint01","up", true);
+
+		CreateTimer("delaycrush3", 0.5f,"DelayCrush", false);
+	}
+	
+	if(asTimer == "delaycrush3")
+		CreateTimer("delaycrush4", 1,"DelayCrush", false);
+
+	if(asTimer == "delaycrush4")
+		SetJointCallback("button01_joint1", "OnMin","DoTheHammer");
+}
+/*To check if player crushed sound should be played
+ */
+void EnterCrush(string asParent, string asChild)
+{
+	if(asParent == "Player")
+		SetLocalVar("PlayerCrush", 1); 
+	else
+		SetLocalVar("StoneCrush", 1); 
+}
+void LeaveCrush(string asParent, string asChild)
+{
+	if(asParent == "Player")
+		SetLocalVar("PlayerCrush", 0);
+	else	
+		SetLocalVar("StoneCrush", 0); 
+}	
+//STOP THE CRUSHER//
+////////////////////
+
+
+////////////////////////////////
+//START THE SPAWNING OF BLOCKS//
+void SpawnBackBlock(string asParent, string asChild)
+{
+	AddEntityCollideCallback("Enter",asParent,"countblocks","CountStones");	
+	
+	for(int i=1;i<=8;i++)
+		if(asParent == "block0"+i)
+			HeavyEnough(-4);
+			
+	TeleportEntityToArea(asParent, "spawnarea", false, false, 0,0,0);
+}
+//STOP THE SPAWNING OF BLOCKS//
+///////////////////////////////
+
+
+/////////////////////////
+//START THE LEVEL INTRO//
+void LevelIntro(string asTimer)
+{
+	if(asTimer == "intro1")
+	{
+		SetWideScreenActive(true);
+		
+		FadeOut(0);
+		SetPlayerActive(false);
+	
+		SetDepthOfFieldActive(true,0);	
+		SetupDepthOfField(0.1, 0.2, 0.3);
+		
+		SetPlayerPose("Crouch", true);	
+		
+		StartPlayerLookAt("lookat",100, 100);
+		
+		FadeInSoundEntity("amb1", 0.1f);
+		FadeInSoundEntity("amb2", 0.1f);
+		FadeInSoundEntity("holeamb", 0.1f);
+		FadeInSoundEntity("ambhollow", 0.1f);
+
+		PlayGuiSound("19_alarm", 0.2f);
+		
+		CreateTimer("intro2", 2,"LevelIntro", false);
+	}
+	else if(asTimer == "intro2")
+	{
+		SetPlayerActive(false);
+		
+		FadeIn(4);
+		
+		PlayGuiSound("19_alarm", 0.4f);
+		
+		CreateTimer("intro3", 2,"LevelIntro", false);
+		
+		StartPlayerLookAt("lookat2",0.1f, 0.1f);
+	}
+	else if(asTimer == "intro3")
+	{
+		FadeOut(2);
+		
+		PlayGuiSound("19_alarm", 0.6f);
+		
+		StartPlayerLookAt("lookat",0.1f, 0.1f);
+		
+		CreateTimer("intro4", 1,"LevelIntro", false);
+		CreateTimer("intro3.x", 0.5f,"LevelIntro", false);
+		CreateTimer("intro3.1", 2,"LevelIntro", false);
+		CreateTimer("intro3.2", 4,"LevelIntro", false);
+		CreateTimer("intro3.3", 6,"LevelIntro", false);
+	}
+	else if(asTimer == "intro3.x")
+		PlayGuiSound("general_speaker_noise", 0.8f);
+	else if(asTimer == "intro3.1")
+		PlayGuiSound("19_alarm", 0.6f);
+	else if(asTimer == "intro3.2")
+		PlayGuiSound("19_alarm", 0.4f);
+	else if(asTimer == "intro3.3")
+		PlayGuiSound("19_alarm", 0.2f);
+		
+	else if(asTimer == "intro4")
+	{
+		FadeIn(5);
+		
+		AddRadioMessage("voice_narrator", "narrator.01.01.01","voice_narrator_01_01_01.ogg");
+		AddRadioMessage("voice_narrator", "narrator.01.01.02","voice_narrator_01_01_02.ogg");
+		
+		PlayGuiSound("player_scare_low", 0.8f);
+		
+		StartPlayerLookAt("lookat2",0.05f, 0.05f);
+		
+		CreateTimer("intro5", 3,"LevelIntro", false);
+	}
+	else if(asTimer == "intro5")
+	{
+		StartPlayerLookAt("lookat3",0.15f, 0.15f);
+		
+		SetDepthOfFieldActive(true,20);	
+		
+		FadeOut(6);
+		
+		CreateTimer("intro6", 4,"LevelIntro", false);
+	}
+	else if(asTimer == "intro6")
+	{
+		FadeIn(6);
+		
+		PlayGuiSound("player_scare_low", 0.6f);
+
+		CreateTimer("intro7", 4,"LevelIntro", false);
+	}
+	else if(asTimer == "intro7")
+	{
+		FadeOut(0.7f);
+		StartPlayerLookAt("lookat4",10, 10);
+		CreateTimer("intro8", 0.2f,"LevelIntro", false);
+	}
+	
+	else if(asTimer == "intro8")
+	{
+		FadeIn(0.5f);
+		StartPlayerLookAt("lookat5",10, 10);
+		CreateTimer("intro9", 0.2f,"LevelIntro", false);
+	}
+	
+	else if(asTimer == "intro9")
+	{
+		FadeOut(0.7f);
+		StartPlayerLookAt("lookat4",10, 10);
+		CreateTimer("intro10", 0.2f,"LevelIntro", false);
+	}
+	else if(asTimer == "intro10")
+	{
+		StartPlayerLookAt("lookat5",10, 10);
+		CreateTimer("intro11", 0.2f,"LevelIntro", false);
+	}
+	else if(asTimer == "intro11")
+	{
+		FadeIn(2);
+		StartPlayerLookAt("lookat3",1, 1);
+		
+		PlayGuiSound("player_scare_low", 0.4f);
+		
+		CreateTimer("intro12", 2,"LevelIntro", false);
+		CreateTimer("intro11.1", 1.3f,"LevelIntro", false);
+		CreateTimer("intro11.2", 1.7f,"LevelIntro", false);
+	}
+	else if(asTimer == "intro11.1")
+		StartPlayerLookAt("lookat",1.5f, 1.5f);
+	else if(asTimer == "intro11.2")
+		StartPlayerLookAt("lookat3",3.2f, 3.2f);
+	else if(asTimer == "intro12")
+	{
+		for(int i=1;i<=7;i++)
+			PlaySoundEntity("drip"+i, false);
+		for(int i=1;i<=3;i++)
+			CreateSoundEntity("spidertoe"+i, "exp01_spiders", "spidertoe"+i);
+	
+		SetPlayerPose("Stand", false);
+
+		SetWideScreenActive(false);
+		SetPlayerActive(true);
+		StopPlayerLookAt();
+		
+		AutoSave();
+	}
+}
+//STOP THE LEVEL INTRO//
+////////////////////////
+
+
+/////////////////////////////
+//START THE MONOLITH & DOOR//
+void DoMonolithEffect(string asPart, int asSide)
+{
+	/*Do effects for each time monotlith part temporary locks
+	 */
+	if(GetLocalVar("stuck_"+asPart) != 0)
+		CreateSoundEntity("beam1", "interact_attach_rock", "beam1");
+	
+	CreateTimer(asPart, 0.5f,"UnLock", false);
+	
+	SetLocalVar("stuck_"+asPart, asSide);
+	
+	
+	/*Check if correct side is positioned
+	 */
+	if(asPart == "top" && asSide == 4) 
+		SetLocalVar("correct_top", 1);
+	else if(asPart == "top" && asSide != 4) 
+		SetLocalVar("correct_top", 0);
+			
+	if(asPart == "middle" && asSide == 1) 
+		SetLocalVar("correct_middle", 1);
+	else if(asPart == "middle" && asSide != 1) 
+		SetLocalVar("correct_middle", 0);
+	
+	if(asPart == "bottom" && asSide == 4) 
+		SetLocalVar("correct_bottom", 1);
+	else if(asPart == "bottom" && asSide != 4) 
+		SetLocalVar("correct_bottom", 0);
+}
+
+/*Unlock monolith parts as long as not all 3 are correct
+ */
+void UnLock(string asTimer)
+{
+	if(asTimer == "bottom")
+	{
+		SetJointProperty("monolith01_joint01", "MinLimit", 0);
+		SetJointProperty("monolith01_joint01", "MaxLimit", 0);
+	}
+	if(asTimer == "middle")
+	{
+		SetJointProperty("monolith01_joint02", "MinLimit", 0);
+		SetJointProperty("monolith01_joint02", "MaxLimit", 0);
+	}
+	if(asTimer == "top")
+	{
+		SetJointProperty("monolith01_joint03", "MinLimit", 0);
+		SetJointProperty("monolith01_joint03", "MaxLimit", 0);
+	}
+}
+
+/*Begin the final effects for the monolith and opening the exit door
+ */
+void DoFinalExit(string asTimer)
+{
+	if(asTimer == "final1")
+	{
+		PlayGameMusic("Penumbra_BP_PS10", 0.5f,0.1f,false, 5);
+		FadeLight3D("blight",0.5f,1.0f,0.0f,1.0f,0.3f, 0.2f);
+		PlayGuiSound("20_mix_ready", 0.6f);
+		CreateTimer("final2", 0.5f,"DoFinalExit", false);
+	}
+	else if(asTimer == "final2")
+	{
+		FadeLight3D("mlight",0.5f,1.0f,0.0f,1.0f,0.3f, 0.2f);
+		PlayGuiSound("20_mix_ready", 0.8f);
+		CreateTimer("final3", 0.5f,"DoFinalExit", false);
+	}
+	else if(asTimer == "final3")
+	{
+		FadeLight3D("tlight",0.5f,1.0f,0.0f,1.0f,0.3f, 0.2f);
+		PlayGuiSound("20_mix_ready", 1);
+		CreateTimer("final4", 0.5f,"DoFinalExit", false);
+	}
+	
+	else if(asTimer == "final4")
+	{
+		FadeLight3D("exitlight",0.5f,1.0f,0.0f,1.0f,2.0f, 1);
+		PlayGuiSound("20_mix_ready", 1);
+		PlayGuiSound("20_mix_success", 0.5f);
+		CreateTimer("final5", 0.5f,"DoFinalExit", false);
+	}
+	
+	else if(asTimer == "final5")
+	{
+		SetGameEntityDescriptionOnceTrans("monolith01","level01","DescMonolith02");
+		CreateBeam("beamp1", "beam_level01", "beam1", "beam2");
+		CreateTimer("final6", 0.2,"DoFinalExit", false);
+	}
+	
+	else if(asTimer == "final6")
+	{
+		CreateBeam("beamp2", "beam2_level01", "beam3", "beam4");
+		FadeLight3D("bouncelight",0,1.0f,1.0f,1.0f,0.75f, 0.5f);
+		CreateTimer("final7", 0.2f,"DoFinalExit", false);
+	}
+	
+	else if(asTimer == "final7")
+	{
+		FadeLight3D("doorlight",0.5f,1.0f,0.0f,1.0f,0.75f, 1);
+		SetGameEntityActive("openjensami", true);
+	}
+	
+	else if(asTimer == "final8")
+	{
+		CreateSoundEntity("doormoving", "exp01_move_door", "beam4");
+		
+		StartScreenShake(0.01f, 0.1f,2,2.3f);
+		
+		SetJointControllerActive("door01_joint01","down", false);
+		SetJointControllerActive("door01_joint01","up", true);
+	
+		PlayGuiSound("20_mix_ready", 0.8f);
+		
+		DestroyBeam("beamp1");
+		DestroyBeam("beamp2");
+		
+		FadeLight3D("doorlight",0,0,0,0,0, 0.25f);
+		FadeLight3D("exitlight",0,0,0,0,0, 0.25f);
+		FadeLight3D("tlight",0,0,0,0,0, 0.25f);
+		FadeLight3D("mlight",0,0,0,0,0, 0.25f);
+		FadeLight3D("blight",0,0,0,0,0, 0.25f);
+		FadeLight3D("bouncelight",0,0,0,0,0, 0.25f);
+		
+		CreateParticleSystem("doorp2", "particle_worm_dust_falling", "doorp2",1,1,1);
+	}
+	
+	else if(asTimer == "final8.1")
+		CreateParticleSystem("doorp4", "particle_worm_dust_falling", "doorp4",1,1,1);
+		
+	else if(asTimer == "final9")
+	{
+		FadeOutSoundEntity("doormoving", 3);
+		FadeOutSoundEntity("doormoving2", 3);
+		
+		CreateSoundEntity("dooropened2", "interact_attach_rock", "beam4");
+		CreateSoundEntity("dooropened", "21_4_stone_up", "beam4");
+		
+		StartScreenShake(0.01f, 0.01f,0.2f,0.4f);
+	}
+}
+
+/*Open exit door when player close
+ */
+void EnterOpenJensami(string asParent, string asChild)
+{
+	if(asChild == "descvoid")
+	{
+		SetGameEntityActive(asChild,false);
+		return;
+	}
+	PlayGameMusic("Penumbra_BP_PS10", 0.5f,0.05f,false, 5);
+	
+	PlayGuiSound("02_vent_amb", 1);
+	
+	StartScreenShake(0.035f, 0.01f,0.4f,0.3f);
+	
+	CreateSoundEntity("doorunlock", "14_starock_fall", "beam4");
+	CreateSoundEntity("doorunlock2", "interact_attach_rock", "beam4");
+	CreateSoundEntity("doorunlock3", "interact_locked_metal_door", "beam4");
+	
+	CreateParticleSystem("doorp1", "particle_worm_dust_falling", "doorp1",1,1,1);
+	CreateParticleSystem("doorp3", "particle_worm_dust_falling", "doorp3",1,1,1);
+	
+	CreateTimer("final8", 0.9f,"DoFinalExit", false);
+	CreateTimer("final8.1", 2.3f,"DoFinalExit", false);
+	CreateTimer("final9", 4.75f,"DoFinalExit", false);
+	
+	SetGameEntityActive("openjensami", false);
+}
+//STOP THE MONOLITH & DOOR//
+////////////////////////////
+
+/////////////////////
+//START THE SPIDERS//
+void DoSpiderEvent(string asParent, string asChild)
+{
+	SetGameEntityActive("spiders", false);
+	
+	CreateSoundEntity("spiders", "exp01_spider_egg_open", "spiders");
+	
+	CreateTimer("heart", 0.5f,"SpiderEvents", false);
+	CreateTimer("egg", 2.5f,"SpiderEvents", false);
+}
+void SpiderEvents(string asTimer)
+{
+	if(asTimer == "heart" && GetLocalVar("egg") <= 6)
+	{
+		PlayGuiSound("player_heartbeat", 0.4f+(GetLocalVar("egg")/10));
+		
+		CreateTimer("heart", 1.0f-(GetLocalVar("egg")/10),"SpiderEvents", false);
+	}
+	else if(asTimer == "egg" && GetLocalVar("egg") <= 6)
+	{
+		CreateTimer("egg", 0.1f,"SpiderEvents", false);
+		
+		SetEntityHealth("egg"+GetLocalVar("egg"), 0);
+		
+		AddLocalVar("egg", 1);
+		
+		if(GetLocalVar("egg") > 6)
+		{
+			CreateTimer("dothethang1", 0.4f,"SpiderEvents", false);
+			CreateTimer("dothethang2", 0.8f,"SpiderEvents", false);
+		}
+	}
+	else if(asTimer == "dothethang1")
+		PlayGuiSound("horror_thump", 1);
+	else if(asTimer == "dothethang2")
+	{
+		CreateParticleSystem("spiders", "spider_death_exp", "spiders", 1,1,1);
+		
+		CreateSoundEntity("spiders", "12_break_void", "spiders");
+		
+		StartScreenShake(0.1f, 0,0.5f,1.5f);
+		
+		FadeLight3D("spiderlight", 1,1,1, 1,4, 1);
+		
+		CreateTimer("dothethang3", 2.1f,"SpiderEvents", false);
+	}
+	else if(asTimer == "dothethang3")
+	{
+		for(int i=1;i<=3;i++)
+			SetMeshActive("web"+i, false);
+		SetMeshActive("noshadow_slime01", false);
+		
+		FadeLight3D("spiderlight", 0,0,0, 0,0, 0.5f);
+					
+		StartScreenShake(0.5, 0.05f,0.1f,0.05f);
+		
+		PlayGuiSound("09_pitch", 0.6f);
+		
+		for(int i=1;i<=3;i++)
+			StopSoundEntity("spidertoe"+i, false);
+	}
+}
+//STOP THE SPIDERS//
+////////////////////
+
+
+void InteractCom(string asEntity)
+{
+	AddSubTitleTrans("level01", "EventComInteract", 5);
+		
+	PlayGuiSound("interact_projector_on", 0.5f);
+}
+
+void EnterAbovePitArea(string asParent, string asChild)
+{
+	SetGameEntityActive(asChild, false);
+	
+	StartScreenShake(0.008, 1,1,2);
+	
+	CreateSoundEntity("pitsound", "exp01_whisper", "pitsound");
+	CreateSoundEntity("pitsound2", "horror_rock_worm_far", "pitsound");
+}
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	// ---- LEVEL INIT ---- //
+	GiveItem("flare01","items_flare.ent", -1);
+	GiveItem("flare01","items_flare.ent", -1);
+
+	SetAmbientColor(0.12,0.1,0.07); // 0.0 till 1.0 R G B
+	SetSkyboxActive(true);
+	SetSkyboxColor(0.12,0.1,0.07,1);
+	
+	SetFogActive(true);
+	SetFogCulling(true);
+	SetFogProperties(10, 	//The distance at which fog start
+			35,  			//The distance at which fog has reach max intensity
+			0.12,0.1,0.07   //Color of fog (r,g,b)
+							//Setting this to color of the skybox
+			);
+
+	SetSectorProperties("BRIDGE",1.0, 1.0, 1.0);
+			
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset018_Quarry.snv", 0.01f);
+	LinkSoundEnvToSector("BRIDGE", "soundenvs/EnvPreset029_Castle_LongPassage.snv", 0.01f,8);
+
+	SetMapGameNameTrans("SaveNames_exp", "level01");
+	
+	PlayGameMusic("Penumbra_BP_A8", 0.8f,0.01f,true, 0);
+	
+	
+	/*Do some effects for the intro
+	 */
+	bool bTemp = true;
+	if(bTemp)
+	{
+		CreateTimer("intro1", 0.001f,"LevelIntro", false);
+		FadeOut(0);
+		SetPlayerActive(false);
+	}
+	
+	
+	// ---- AREAS ----- //
+	AddEntityCollideCallback("Enter","Player","descvoid","EnterOpenJensami");	//Borrowing another callback
+	AddEntityCollideCallback("Enter","Player","openjensami","EnterOpenJensami");
+	
+	AddEntityCollideCallback("Enter","Player","spiders","DoSpiderEvent");
+	
+	AddEntityCollideCallback("Enter","Player","timedeath","EnterVoidOfDeath");
+	AddEntityCollideCallback("Enter","Player","falldeath","EnterVoidOfDeath");
+	AddEntityCollideCallback("Enter","seesaw01","enablelock","EnterLockActivate");
+	AddEntityCollideCallback("Enter","seesaw01","tipsound","TipBridgeSoundOff");
+	AddEntityCollideCallback("Leave","seesaw01","tipsound","TipBridgeSoundOn");
+	
+	AddEntityCollideCallback("Enter","Player","crusharea","EnterCrush");
+	AddEntityCollideCallback("Leave","Player","crusharea","LeaveCrush");
+	
+	AddEntityCollideCallback("Enter","Player","playpit","EnterAbovePitArea");
+	
+	/*Make the large stones temporary "heavier" so that the can push button, but small ones can not
+	 */
+	for(int i=1;i<=9;i++)
+	{		
+		AddEntityCollideCallback("During","block0"+i,"button2","ButtonDuring");
+		AddEntityCollideCallback("During","block0"+i,"button3","ButtonDuring");
+		
+		AddEntityCollideCallback("During","block0"+i,"crusharea","ButtonDuring");
+		AddEntityCollideCallback("Enter","block0"+i,"crusharea","EnterCrush");
+		AddEntityCollideCallback("Leave","block0"+i,"crusharea","LeaveCrush");
+		
+		AddEntityCollideCallback("Enter","block0"+i,"falldeath","SpawnBackBlock");
+		
+		AddEntityCollideCallback("Enter","block0"+i,"countblocks","CountStones");	
+		//AddEntityCollideCallback("Leave","block0"+i,"countblocks","CountStonesNegative");
+	}
+	
+	/*Pushes the stones slightly outwards so that they end up in the cage.
+	 */
+	SetupForceArea("pushstones",
+			5, 5,		//MaxForce, Constant
+			2, 30,		//DestSpeed, MaxMass
+			true, false, 	//MulWithMass, ForceAtPoint (still not stable)
+			true , false); 	//Affect bodies, Affect Characters	
+	
+	
+	// ---- ENTITIES ---- //
+	AddEntityCallback("PlayerInteract", "comscreen", "InteractCom");
+	
+	SetJointCallback("button01_joint1", "OnMin","DoTheHammer");
+	SetJointCallback("button02_joint1", "OnMin","ButtonDown");
+	SetJointCallback("button03_joint1", "OnMin","ButtonDown");
+	SetJointCallback("button02_joint1", "OnMax","ButtonUp");
+	SetJointCallback("button03_joint1", "OnMax","ButtonUp");
+	
+	SetGameEntityActive("openjensami", false);
+	
+	SetGameEntityActive("block01", false);
+	SetGameEntityActive("block02", false);
+	SetGameEntityActive("block09", false);
+	
+	for(int i=1;i<=9;i++)
+		AddEntityCallback("OnBreak","block0"+i,"BreakStone");
+		
+	
+	// ----- LIGHTS ----- //
+	SetLampLit("wlight09", false, false);
+	SetLampLit("wlight010", false, false);
+	SetLampLit("wlight05", false, false);
+	SetLampLit("wlight06", false, false);
+	SetLampLit("wlight03", false, false);
+	SetLampLit("wlight019", false, false);
+	
+	AttachBillboardToLight3D("exitbb","exitlight",true);
+	AttachBillboardToLight3D("doorbb","doorlight",true);
+	AttachBillboardToLight3D("bouncebb","bouncelight",true);
+	
+	// ---- SOUND INIT ---- //
+	StopSoundEntity("amb1", false);
+	StopSoundEntity("amb2", false);
+	StopSoundEntity("holeamb", false);
+	StopSoundEntity("ambhollow", false);
+	StopSoundEntity("bridgetip", false);
+	
+	for(int i=1;i<=7;i++)
+		StopSoundEntity("drip"+i, false);
+	
+	
+	// ---- TEXT INIT ---- //
+	SetGameEntityDescriptionOnceTrans("crusher01","level01","DescCrush");
+	SetGameEntityDescriptionOnceTrans("seesaw01","level01","DescSeesaw");
+	SetGameEntityDescriptionOnceTrans("descboard","level01","DescBoard");
+	SetGameEntityDescriptionOnceTrans("monolith01","level01","DescMonolith");
+	SetGameEntityDescriptionOnceTrans("button01","level01","DescCrushButton");
+	SetGameEntityDescriptionOnceTrans("button02","level01","DescButton1");
+	SetGameEntityDescriptionOnceTrans("button03","level01","DescButton1");
+	SetGameEntityDescriptionOnceTrans("door01","level01","DescDoor");
+	SetGameEntityDescriptionOnceTrans("s01rag","level01","DescCorpse");
+	SetGameEntityDescriptionOnceTrans("exitlevel","level01","DescPortal");
+	
+	for(int i=1;i<=9;i++)
+		SetGameEntityDescriptionOnceTrans("block0"+i,"level01","DescBlock");
+	
+	SetGameEntityDescriptionOnceTrans("descvoid","level01","DescVoid");
+		SetGameEntityMaxExamineDist("descvoid",10);
+	SetGameEntityDescriptionOnceTrans("descworm1","level01","DescWorm");
+	SetGameEntityDescriptionOnceTrans("descworm2","level01","DescWorm");
+	SetGameEntityDescriptionOnceTrans("descspawn","level01","DescSpawn");
+		SetGameEntityMaxExamineDist("descspawn",9);
+	SetGameEntityDescriptionOnceTrans("descladder2","level01","DescLadder");
+	SetGameEntityDescriptionOnceTrans("ladder1","level01","DescLadder");
+	SetGameEntityDescriptionOnceTrans("spiders","level01","DescSpiderEggs");
+	SetGameEntityDescriptionOnceTrans("comscreen","level01","DescComDevice");
+	
+	PreloadSound("exp01_crack.snt");
+	PreloadSound("exp01_bridge_down.snt");
+	PreloadSound("exp01_bridge_strain.snt");
+	PreloadSound("01_crush.snt");
+	PreloadSound("12_close_door.snt");
+	PreloadSound("12_open_door.snt");
+	PreloadSound("exp01_spiders.snt");
+	PreloadSound("12_break_void.snt");
+	PreloadSound("exp01_whisper.snt");
+	PreloadSound("02_vent_amb.snt");
+	PreloadSound("horror_rock_worm_far.snt");
+	PreloadSound("horror_thump.snt");
+	
+	// ---- VARIABLES ----- //
+	CreateLocalVar("BridgeLock", 0);	//The bridge will be able to lock in right position only if this is 1
+	CreateLocalVar("button02_joint1", 0);		//Check if both buttons are down to enable bridge to tip
+	CreateLocalVar("button03_joint1", 0);		//Check if both buttons are down to enable bridge to tip
+	CreateLocalVar("stuck_top", 0);		//Make the monolith parts stick 1 time and then not stick until other side.
+	CreateLocalVar("stuck_middle", 0);	//Make the monolith parts stick 1 time and then not stick until other side.
+	CreateLocalVar("stuck_bottom", 0);	//Make the monolith parts stick 1 time and then not stick until other side.
+	CreateLocalVar("correct_top", 0);	//Correct position on monlith.
+	CreateLocalVar("correct_middle", 1);//Correct position on monlith.
+	CreateLocalVar("correct_bottom", 0);//Correct position on monlith.
+	CreateLocalVar("ButtonDownSound", 0);	//Make sure sound is not pppplayed.
+	CreateLocalVar("ButtonUpSound", 0);		//Make sure sound is not pppplayed.
+	CreateLocalVar("StoneCount", 0);	//Count number of stones in the cage.
+	CreateLocalVar("MonolithActive", 1); 
+	CreateLocalVar("StoneCheck", 0); 
+	CreateLocalVar("PlayerCrush", 0); 
+	CreateLocalVar("StoneCrush", 0); 
+	CreateLocalVar("egg", 1);	//Count what egg to implode
+	
+	for(int i=1;i<=9;i++)
+	{
+		CreateLocalVar("block0"+i+"_broken_polySurfaceShape1", 0);
+		CreateLocalVar("block0"+i+"_broken_polySurfaceShape2", 0);
+		CreateLocalVar("block0"+i+"_broken_polySurfaceShape3", 0);
+	}
+}
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	ClearSavedMaps();
+}
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+
+int glCount;
+
+void OnUpdate()
+{	
+	////////////////////////////////////////////
+	//START CHECKING STONE DEBRIS IN CAGE/VOID//
+	if(GetLocalVar("StoneCheck") >= 1){
+	glCount++;
+	if(glCount % 60 == 0)
+	{
+		for(int i=1;i<=9;i++)
+		{
+			/*Count the wheight in the cage
+			 */
+			if(CheckEntityBodyCollision("countblocks", "block0"+i+"_broken_polySurfaceShape1") == true &&
+			   GetLocalVar("block0"+i+"_broken_polySurfaceShape1")== 0)
+			{
+				SetLocalVar("block0"+i+"_broken_polySurfaceShape1", 1);
+				HeavyEnough(2);
+			}
+			else if(CheckEntityBodyCollision("countblocks", "block0"+i+"_broken_polySurfaceShape2") == true &&
+				    GetLocalVar("block0"+i+"_broken_polySurfaceShape2")== 0)
+			{
+				SetLocalVar("block0"+i+"_broken_polySurfaceShape2", 1);
+				HeavyEnough(1);
+			}
+			else if(CheckEntityBodyCollision("countblocks", "block0"+i+"_broken_polySurfaceShape3") == true &&
+				    GetLocalVar("block0"+i+"_broken_polySurfaceShape3")== 0)
+			{
+				SetLocalVar("block0"+i+"_broken_polySurfaceShape3", 1);
+				HeavyEnough(1);
+			}
+			
+			/*Teleport stone piece back
+			 */
+			if(CheckEntityBodyCollision("falldeath", "block0"+i+"_broken_polySurfaceShape1") == true)
+			{
+				TeleportBodyToArea("block0"+i+"_broken_polySurfaceShape1", "spawnarea", false, false, 0,0,0);
+				SetLocalVar("block0"+i+"_broken_polySurfaceShape1", 0);
+			}			
+			else if(CheckEntityBodyCollision("falldeath", "block0"+i+"_broken_polySurfaceShape2") == true)
+			{
+				TeleportBodyToArea("block0"+i+"_broken_polySurfaceShape2", "spawnarea", false, false, 0,0,0);
+				SetLocalVar("block0"+i+"_broken_polySurfaceShape2", 0);
+			}
+			else if(CheckEntityBodyCollision("falldeath", "block0"+i+"_broken_polySurfaceShape3") == true)
+			{
+				TeleportBodyToArea("block0"+i+"_broken_polySurfaceShape3", "spawnarea", false, false, 0,0,0);
+				SetLocalVar("block0"+i+"_broken_polySurfaceShape3", 0);
+			}
+		}
+	}}
+	//STOP CHECKING STONE DEBRIS IN CAGE/VOID//
+	///////////////////////////////////////////
+	
+	
+	//////////////////////
+	//START THE MONOLITH//
+	/*Check position of bottom part
+	 */
+	if(GetLocalVar("MonolithActive") == 1)
+	{
+	if(GetJointProperty("monolith01_joint01", "Angle") < 5 && 
+		GetJointProperty("monolith01_joint01", "Angle") > -5 && GetLocalVar("stuck_bottom") != 1)
+	{
+		SetJointProperty("monolith01_joint01", "MinLimit", -1);
+		SetJointProperty("monolith01_joint01", "MaxLimit", -1);
+		
+		DoMonolithEffect("bottom", 1);
+	}
+	else if(GetJointProperty("monolith01_joint01", "Angle") < -85 && 
+			GetJointProperty("monolith01_joint01", "Angle") > -95 && GetLocalVar("stuck_bottom") != 2)
+	{
+		SetJointProperty("monolith01_joint01", "MinLimit", -90);
+		SetJointProperty("monolith01_joint01", "MaxLimit", -90);
+		
+		DoMonolithEffect("bottom", 2);
+	}
+	else if(GetJointProperty("monolith01_joint01", "Angle") > 174 && 
+			GetJointProperty("monolith01_joint01", "Angle") > -174 && GetLocalVar("stuck_bottom") != 3)
+	{
+		SetJointProperty("monolith01_joint01", "MinLimit", 176);
+		SetJointProperty("monolith01_joint01", "MaxLimit", 176);
+		
+		DoMonolithEffect("bottom", 3);
+	}
+	else if(GetJointProperty("monolith01_joint01", "Angle") > 85 && 
+			GetJointProperty("monolith01_joint01", "Angle") < 95 && GetLocalVar("stuck_bottom") != 4)
+	{
+		SetJointProperty("monolith01_joint01", "MinLimit", 90);
+		SetJointProperty("monolith01_joint01", "MaxLimit", 90);
+		
+		DoMonolithEffect("bottom", 4);
+	}
+	
+	/*Check position of middle part
+	 */
+	if(GetJointProperty("monolith01_joint02", "Angle") < 5 && 
+		GetJointProperty("monolith01_joint02", "Angle") > -5 && GetLocalVar("stuck_middle") != 1)
+	{
+		SetJointProperty("monolith01_joint02", "MinLimit", -1);
+		SetJointProperty("monolith01_joint02", "MaxLimit", -1);
+		
+		DoMonolithEffect("middle", 1);
+	}
+	else if(GetJointProperty("monolith01_joint02", "Angle") < -75 && 
+			GetJointProperty("monolith01_joint02", "Angle") > -105 && GetLocalVar("stuck_middle") != 2)
+	{
+		SetJointProperty("monolith01_joint02", "MinLimit", -85);
+		SetJointProperty("monolith01_joint02", "MaxLimit", -95);
+		
+		DoMonolithEffect("middle", 2);
+	}
+	else if(GetJointProperty("monolith01_joint02", "Angle") > 174 && 
+			GetJointProperty("monolith01_joint02", "Angle") > -174 && GetLocalVar("stuck_middle") != 3)
+	{
+		SetJointProperty("monolith01_joint02", "MinLimit", 176);
+		SetJointProperty("monolith01_joint02", "MaxLimit", 176);
+		
+		DoMonolithEffect("middle", 3);
+	}
+	else if(GetJointProperty("monolith01_joint02", "Angle") > 85 && 
+			GetJointProperty("monolith01_joint02", "Angle") < 95 && GetLocalVar("stuck_middle") != 4)
+	{
+		SetJointProperty("monolith01_joint02", "MinLimit", 90);
+		SetJointProperty("monolith01_joint02", "MaxLimit", 90);
+		
+		DoMonolithEffect("middle", 4);
+	}
+	
+	/*Check position of top part
+	 */
+	if(GetJointProperty("monolith01_joint03", "Angle") < 5 && 
+		GetJointProperty("monolith01_joint03", "Angle") > -5 && GetLocalVar("stuck_top") != 1)
+	{
+		SetJointProperty("monolith01_joint03", "MinLimit", -1);
+		SetJointProperty("monolith01_joint03", "MaxLimit", -1);
+		
+		DoMonolithEffect("top", 1);
+	}
+	else if(GetJointProperty("monolith01_joint03", "Angle") < -85 && 
+			GetJointProperty("monolith01_joint03", "Angle") > -95 && GetLocalVar("stuck_top") != 2)
+	{
+		SetJointProperty("monolith01_joint03", "MinLimit", -90);
+		SetJointProperty("monolith01_joint03", "MaxLimit", -90);
+		
+		DoMonolithEffect("top", 2);
+	}
+	else if(GetJointProperty("monolith01_joint03", "Angle") > 174 && 
+			GetJointProperty("monolith01_joint03", "Angle") > -174 && GetLocalVar("stuck_top") != 3)
+	{
+		SetJointProperty("monolith01_joint03", "MinLimit", 176);
+		SetJointProperty("monolith01_joint03", "MaxLimit", 176);
+		
+		DoMonolithEffect("top", 3);
+	}
+	else if(GetJointProperty("monolith01_joint03", "Angle") > 85 && 
+			GetJointProperty("monolith01_joint03", "Angle") < 95 && GetLocalVar("stuck_top") != 4)
+	{
+		SetJointProperty("monolith01_joint03", "MinLimit", 90);
+		SetJointProperty("monolith01_joint03", "MaxLimit", 90);
+		
+		DoMonolithEffect("top", 4);
+	}	
+	
+	/*If all sides are correct, then check so that they are all within the correct angles & lock it all up.
+	 */
+	if(GetLocalVar("correct_top") == 1 && GetLocalVar("correct_middle") == 1 && GetLocalVar("correct_bottom") == 1)
+	{
+		if(GetJointProperty("monolith01_joint03", "Angle") > 85 && GetJointProperty("monolith01_joint03", "Angle") < 95 
+		&& GetJointProperty("monolith01_joint02", "Angle") < 5 && GetJointProperty("monolith01_joint02", "Angle") > -5 
+		&& GetJointProperty("monolith01_joint01", "Angle") > 85 && GetJointProperty("monolith01_joint01", "Angle") < 95)
+		{
+			/*Begin the door opening event
+			 */
+			CreateTimer("final1", 1.5f,"DoFinalExit", false);
+			SetLocalVar("MonolithActive", 0);
+			
+			SetJointProperty("monolith01_joint03", "MinLimit", 90);
+			SetJointProperty("monolith01_joint03", "MaxLimit", 90);
+			SetJointProperty("monolith01_joint02", "MinLimit", -1);
+			SetJointProperty("monolith01_joint02", "MaxLimit", -1);
+			SetJointProperty("monolith01_joint01", "MinLimit", 90);
+			SetJointProperty("monolith01_joint01", "MaxLimit", 90);
+			
+			DestroyTimer("bottom");
+			DestroyTimer("middle");
+			DestroyTimer("top");
+			
+			SetGameEntityActive("block02", true);
+			
+			SetObjectInteractMode("monolith01","Static");
+			
+			AutoSave();
+		}
+	}	
+	}
+	//STOP THE MONOLITH//
+	/////////////////////
+	
+	
+	/////////////////////////
+	//START THE BRIDGE LOCK//
+	if(GetLocalVar("BridgeLock") == 1)
+	
+		if(GetJointProperty("seesaw01_joint03", "Angle") > 1)
+		{
+			CreateParticleSystem("seesawp1", "particle_worm_dust_falling", "seesawp1",1,1,1);
+			CreateParticleSystem("seesawp2", "particle_worm_dust_falling", "seesawp2",1,1,1);
+			CreateParticleSystem("seesawp3", "particle_worm_dust_falling", "seesawp3",1,1,1);
+			CreateParticleSystem("seesawp4", "particle_worm_dust_falling", "seesawp4",1,1,1);
+			
+			StartScreenShake(0.05, 0.1,0.3,0.5);
+
+			PlayGameMusic("Penumbra_BP_PS6", 0.5f,0.5f,false, 5);
+			
+			for(int i=1;i<=3;i++)
+				StopSoundEntity("spidertoe"+i, false);
+			
+			for(int i=1;i<=4;i++)
+				CreateSoundEntity("crack"+i, "exp01_crack", "crack"+i);
+			
+			CreateSoundEntity("bsound", "exp01_bridge_down", "bsound");
+			
+			FadeOutSoundEntity("bridgetip", 2); 
+			
+			SetJointProperty("seesaw01_joint03", "MinLimit", -0.1f);
+			SetJointProperty("seesaw01_joint03", "MaxLimit", 0.1f);
+			
+			SetJointCallback("button02_joint1", "OnMin"," ");
+			SetJointCallback("button03_joint1", "OnMin"," ");
+			SetJointCallback("button02_joint1", "OnMax"," ");
+			SetJointCallback("button03_joint1", "OnMax"," ");
+	
+			SetLocalVar("BridgeLock", 2);
+			
+			AutoSave();
+		}
+	//STOP THE BRIDGE LOCK//
+	////////////////////////
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+}
+
+
+
+

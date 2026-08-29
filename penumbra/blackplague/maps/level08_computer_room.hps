@@ -1,0 +1,1198 @@
+//////////////////////
+/*CALLBACK FUNCTIONS*/
+
+////////////////////////////////////////////////////////
+//START INTERACT WITH COMPUTER TERMINAL IN INFECTED ROOM
+void InteractTerminal(bool abActive)
+{
+	if(abActive)
+	{
+		if(GetLocalVar("CardsReplaced") == 1)
+		{
+			OpenScreenGui("08_terminal_gui.gui");
+			
+			CreateLocalVar("computernotworktodoremove",0);
+			if(GetLocalVar("computernotworktodoremove")==0)
+			{
+				SetLocalVar("computernotworktodoremove",1);
+				RemoveNotebookTask("08ComputerNotWorking");
+			}
+		}
+		else
+		{
+			AddSubTitleTrans("08_computer_room","EventInteractTerminal",6);
+			
+			SetLampLit("terminal01", false, false);
+			
+			CreateLocalVar("computernotworktodo",0);
+			if(GetLocalVar("computernotworktodo")==0)
+			{
+				SetLocalVar("computernotworktodo",1);
+				AddNotebookTask("08ComputerNotWorking", "PersonalNotes", "08ComputerNotWorking");
+			}
+		}
+		
+	}
+}
+//STOP INTERACT WITH COMPUTER TERMINAL IN INFECTED ROOM
+//////////////////////////////////////////////////////////
+
+
+//////////////////////////
+//START THE FORMATING UNIT
+//REMEMBER, WHEN CARD INSERTED TO FORMAT IT WILL CHANGE FROM ITEM TO OBJECT
+//AND NEW OBJECT IS NAMED CARD11, CARD22, CARD33 INSTEAD OF 1,2,3.
+
+/*
+ Pick the new blank cards
+ */
+void PickCard(string asEntity)
+{
+	if(GetLocalVar("PickedFirstCard")==0)
+	{
+		SetLocalVar("PickedFirstCard",1);
+		AddSubTitleTrans("08_computer_room", "EventPickFirstCircuitCard",3.5f);
+	}
+	
+	if(GetLocalVar("FristBrokenRemove") == 0)
+		SetLocalVar("FristBrokenRemove", 1);	//Player knows about the computer cards.
+		
+	SetGameEntityDescriptionOnceTrans("cardformat01","08_computer_room","DescCardFormat");	//Better desc player knows
+	SetGameEntityDescriptionOnceTrans("terminal02","08_computer_room","DescTerminal02");	//Better desc as player knows
+}
+
+
+/*
+ Try to put unformated cards in card rack
+ */
+void UseCardOnCardRack(string asItem, string asEntity)
+{
+	AddSubTitleTrans("08_computer_room","EventEmptyCardInCardRack",3);
+}
+
+
+/*
+ Place new cards in format rack
+ */
+void UseCardOnFormatRack(string asItem, string asEntity)
+{
+	if(GetLocalVar("WhatCardInFormat") > 0)
+	{
+		AddSubTitleTrans("08_computer_room","EventCardInAlready",3);
+		return;
+	}
+	
+	if(asItem == "card1")
+	{
+		SetGameEntityActive("card11", true);
+		
+		SetLocalVar("WhatCardInFormat", 1);
+		
+		AddLocalVar("FirstTimerCard", 1); //Clarence complains after two cards
+		
+		StickCard();
+			
+		RemoveItem("card1");
+	}
+	
+	if(asItem == "card2")
+	{
+		SetGameEntityActive("card22", true);
+		
+		SetLocalVar("WhatCardInFormat", 2);
+		
+		AddLocalVar("FirstTimerCard", 1); //Clarence complains after two cards
+		
+		StickCard();
+						
+		RemoveItem("card2");
+	}
+	
+	if(asItem == "card3")
+	{
+		SetGameEntityActive("card33", true);
+		
+		SetLocalVar("WhatCardInFormat", 3);
+		
+		AddLocalVar("FirstTimerCard", 1); //Clarence complains after two cards
+		
+		StickCard();
+		
+		RemoveItem("card3");
+	}
+	
+	if(GetLocalVar("FirstTimerCard") == 2)
+	{
+		CreateTimer("cE4", 1.5, "ClarenceComplain", false);
+		
+		SetLocalVar("FirstTimerCard", 3);
+	}
+}
+void StickCard()
+{
+	/*Can not remove card until formated
+	 */
+	SetupStickArea( "formatstick", false,
+		true, true,
+		false, 0.3f,
+		"08_card_in", "08_card_out",
+		"ps a", "ps d",
+		"AttachCardToFormat", "RemoveCardFromFormat");
+}
+
+
+void EnterFormatStickArea(string asParent, string asChild)
+{
+	AddLocalVar("CardInFormaterCount", 1);
+}
+
+void LeaveFormatStickArea(string asParent, string asChild)
+{
+	AddLocalVar("CardInFormaterCount", -1);
+}
+
+/*
+ Attach formated cards to unit, does nothing beyond allowing
+ */
+void AttachCardToFormat(string asArea, string asBody)
+{
+	if(GetLocalVar("CardInFormaterCount") >1) return;
+	
+	if(asBody == "card11")
+	{
+		SetLocalVar("WhatCardInFormat", 1);
+		AllowAttachment();
+	}
+	else if(asBody == "card22")
+	{
+		SetLocalVar("WhatCardInFormat", 2);
+		AllowAttachment();
+	}
+	else if(asBody == "card33")
+	{
+		SetLocalVar("WhatCardInFormat", 3);
+		AllowAttachment();
+	}
+	else if(StringContains(asBody,"card"))
+	{
+		//Perhaps not needed?
+		AddSubTitleTrans("08_computer_room","EventCardNoFit",3);
+	}
+
+}
+/*Put message back to STANDBY from DONE
+ */
+void RemoveCardFromFormat(string asArea, string asBody)
+{
+	SetLocalVar("WhatCardInFormat", 0);
+	
+	SetLampLit("cardformat01", true, false);
+}
+
+void ClarenceComplain(string asTimer)
+{
+	AddRadioMessage("voice_clarence", "08_05_1","voice_clarence_08_05_1.ogg");
+	AddRadioMessage("voice_clarence", "08_05_2","voice_clarence_08_05_2.ogg");
+}
+//STOP THE FORMATING UNIT
+/////////////////////////
+
+
+/////////////////////////////////////////////////////
+//START INTERACT WITH COMPUTER TERMINAL FOR FORMATING
+void InteractFormatComputer(bool abActive)
+{
+	if(abActive)
+	{
+		if(GetLocalVar("InfectedLoose")==1)
+		{
+			AddSubTitleTrans("08_computer_room", "EventInteractComputerEmnisOut01",3);	
+			
+			SetLampLit("terminal02",false,false);
+			return;	
+		}
+		
+		OpenScreenGui("08_format_station_gui.gui");
+		
+		if(GetLocalVar("FristBrokenRemove") < 3)
+			SetLocalVar("FristBrokenRemove", 2);	//Player knows about the formating machine.
+		/*
+		switch(GetLocalVar("WhatCardInFormat"))
+		{
+		case 0:
+			AddSubTitle("Starts Computer, shows empty format program etc", 3);
+			break;
+			
+		case 1:
+			AddSubTitle("Boots the computer, shows card in slot will format it to Green/Interface. CARD FORMATED TEMP", 4);
+			
+			AllowCardRemoveAndReset();
+					
+			break;
+			
+		case 2:
+			AddSubTitle("Boots the computer, shows card in slot will format it to Red/Boot. CARD FORMATED TEMP", 4);
+			
+			AllowCardRemoveAndReset();
+			
+			break;
+			
+		case 3:
+		
+			AddSubTitle("Boots the computer, shows card in slot will format it to Blue/Network. CARD FORMATED TEMP", 4);
+			
+			AllowCardRemoveAndReset();
+
+			break;
+		}*/
+	}
+	else
+	{
+		CreateLocalVar("GotManual", 1);			//Check if player has computer manual
+		
+		if(GetLocalVar("GotManual") == 0)
+		{
+			AddSubTitleTrans("08_computer_room","EventNeedManual",5);
+			//SetLocalVar("GotManual", 2); 
+		}
+		if(GetLocalVar("GotManual") == 1)
+			SetLocalVar("GotManual", 0); 
+	}
+}
+
+void AllowCardRemoveAndReset()
+{
+	SetLampLit("cardformat01", false, false);
+	
+	CreateSoundEntityAt("Entity","cardformat01", "cardformated","08_card_formated");
+	
+	/*Allow removing the card
+	 */
+	SetupStickArea( "formatstick", true,
+		true, true,
+		false, 0.3f,
+		"08_card_in", "08_card_out",
+		"ps a", "ps d",
+		"AttachCardToFormat", "RemoveCardFromFormat");
+}
+
+//STOP INTERACT WITH COMPUTER TERMINAL FOR FORMATING
+////////////////////////////////////////////////////
+
+
+////////////////////
+//START REPLACE UNIT
+
+//Checks to make sure there is no attachment if there are two cards in the same slot.
+void EnterCardStickArea(string asParent, string asChild)
+{
+	AddGameEntityVar(asParent,"count",1);
+}
+void LeaveCardStickArea(string asParent, string asChild)
+{
+	AddGameEntityVar(asParent,"count",-1);
+}
+
+void AttachCardToReplaceUnit(string asArea, string asBody)
+{
+	if(GetGameEntityVar(asArea,"count") > 1) return; //Check so there is only one card.
+	
+	/*Correct cards in correct place
+	 */
+	if(StringContains(asBody, "card"))
+	{
+		AllowAttachment();
+	
+		if(asArea == "replacestick1" && StringContains(asBody, "card11"))
+		{	
+			SetLocalVar("card1", 1);
+			
+			CheckIfCardsCorrect();
+		}
+		if(asArea == "replacestick2" && StringContains(asBody, "card22"))
+		{	
+			SetLocalVar("card2", 1);
+			
+			CheckIfCardsCorrect();
+		}
+		if(asArea == "replacestick3" && StringContains(asBody, "card33"))
+		{	
+			SetLocalVar("card3", 1);
+			
+			CheckIfCardsCorrect();
+		}
+	}
+}
+void CheckIfCardsCorrect()
+{
+	if(GetLocalVar("card1") == 1 && GetLocalVar("card2") == 1 && GetLocalVar("card3") == 1)
+	{
+		SetLocalVar("CardsReplaced", 1);
+		
+		SetGameEntityDescriptionOnceTrans("cardrack01","08_computer_room","DescCardRack02");
+		
+		CreateTimer("sounddelay", 1, "SoundDelay", false);
+		
+		for(int i=1;i<=3;i++)
+			SetupStickArea( "replacestick"+i, false,
+						true, true,
+						false, 0.3f,
+						"08_card_in", "08_card_out",
+						"ps a", "ps d",
+						"AttachCardToReplaceUnit", "RemoveCardFromReplaceUnit");
+	}
+}
+void SoundDelay(string asTimer)
+{
+	PlayGameMusic("Penumbra_BP_PS7.ogg", 0.8f,0.4f,false, 10);
+	
+	CreateSoundEntityAt("Entity","cardrack01", "allOK","08_done_beep");
+	
+	SetLinkLocked("link01", false);
+	SetLight3DOnlyAffectInSector("florescent012_pointLight1",true);
+	
+	SetAmbientColor(0.15,0.15,0.1);
+	
+	SetLampsLit(true,true);
+			
+}
+void RemoveCardFromReplaceUnit(string asArea, string asBody)
+{
+	if(asArea == "replacestick1" && StringContains(asBody, "card11"))
+	{
+			SetLocalVar("card1", 0);
+	}
+	if(asArea == "replacestick2" && StringContains(asBody, "card22"))
+	{
+			SetLocalVar("card2", 0);
+	}
+	if(asArea == "replacestick3" && StringContains(asBody, "card33"))
+	{
+			SetLocalVar("card3", 0);
+	}
+	
+	if(StringContains(asBody, "brokencard") && GetLocalVar("FristBrokenRemove") == 0)
+	{
+		SetLocalVar("FristBrokenRemove",3);
+		
+		AddSubTitleTrans("08_computer_room","EventRemoveBrokenCard",4);
+	}
+	
+	if(StringContains(asBody, "brokencard") && GetLocalVar("FristBrokenRemove") == 1)
+	{
+		SetLocalVar("FristBrokenRemove",3);
+		
+		AddSubTitleTrans("08_computer_room","EventRemoveBrokenCard02",4);
+	}
+
+	if(StringContains(asBody, "brokencard") && GetLocalVar("FristBrokenRemove") == 2)
+	{
+		SetLocalVar("FristBrokenRemove",3);
+		
+		AddSubTitleTrans("08_computer_room","EventRemoveBrokenCard03",4);
+	}
+	
+	if(StringContains(asBody, "brokencard"))
+	{
+		SetGameEntityDescriptionOnceTrans("cardformat01","08_computer_room","DescCardFormat");
+		SetGameEntityDescriptionOnceTrans("terminal02","08_computer_room","DescTerminal02");
+	}
+}
+//STOP REPLACE UNIT
+///////////////////
+
+
+/////////////////////
+//START FREEZER ROOM
+
+
+
+void EnterInfectedSlideDoor(string asParent, string asChild)
+{
+	SetLocalVar("InfectedBlocksDoor", 1);
+}
+
+void LeaveInfectedSlideDoor(string asParent, string asChild)
+{
+	SetLocalVar("InfectedBlocksDoor", 0);
+}
+
+
+void SlideDoor(bool abActive)
+{
+	if(abActive)
+	{
+		if(GetLocalVar("infectedtrapped") != 2)
+		{
+			SetJointControllerActive("slidingdoor01_joint1","closed", false);
+	
+			SetJointControllerActive("slidingdoor01_joint1","opened", true);
+		
+			SetGameEntityActive("stupidplayer", false);
+		
+			SetLocalVar("DeathCheck", 0);
+		}
+		else
+		{
+			AddSubTitleTrans("08_computer_room","EventInfectedTrapped", 3);
+		}
+	}
+	else
+	{
+		if(GetLocalVar("InfectedBlocksDoor")==1)
+		{
+			SetLampLit("doorpanel01",true,false);
+		}
+		else
+		{
+			SetJointControllerActive("slidingdoor01_joint1","opened", false);
+			
+			SetJointControllerActive("slidingdoor01_joint1","closed", true);
+			
+			CreateTimer("aslightdelay", 5, "ASlightDelay", false);
+			
+			SetLocalVar("DeathCheck", 1);
+			
+			if(GetLocalVar("infectedtrapped") == 1)
+			{
+				SetLocalVar("InfectedLoose",0);
+				
+				CreateTimer("delayarea", 2, "ASlightDelay", false);
+				CreateTimer("delayarea2", 40, "ASlightDelay", false);
+				
+				CreateTimer("cE3", 4, "ClarenceReleaseEminiss", false);
+				
+				SetLocalVar("infectedtrapped", 2);  //Uses infected trapped variable, sets the control panel for door to inactive and displays message.
+			}
+		}
+	}
+}
+void ASlightDelay(string asTimer)
+{
+	if(asTimer == "aslightdelay" && GetLocalVar("DeathCheck") == 1)
+	{
+		SetGameEntityActive("stupidplayer", true);
+	}
+	
+	if(asTimer == "delayarea")
+	{
+		SetGameEntityActive("infected01", false);
+		
+		CreateSoundEntity("bangevent","08_infected_hit_door", "bangevent");
+	
+		CreateSoundEntity("bangevent2","08_infected_eminiss", "bangevent2");
+	
+		CreateParticleSystem("bangevent", "particle_expl_dust_small", "bangevent",1,1,1);
+	
+		StartScreenShake(0.01f, 0.05,0.4,0.05);
+		
+		PlaySoundEntity("infangry", false);
+	}
+	if(asTimer == "delayarea2")
+		SetGameEntityActive("eventinfected", true);	//Now player can activate infect banging on door event.
+}
+void InfectedInRoom(string asParent, string asChild)
+{
+	SetLocalVar("infectedtrapped", 1);
+}
+void InfectedOutsideRoom(string asParent, string asChild)
+{
+	SetLocalVar("infectedtrapped", 0);
+}
+
+void InfectedOpenDoor(string asParent, string asChild)
+{
+	//AddSubTitle("In correct func", 1);
+	if(GetLocalVar("infectedtrapped") == 1) return;
+	
+	SetLampLit("doorpanel01", true, true); //Simulate opening door.
+	//AddSubTitle("Open Door!!", 2);
+}
+
+void ClarenceReleaseEminiss(string asTimer)
+{
+	AddRadioMessage("voice_clarence", "08_03_1","voice_clarence_08_03_1.ogg");
+}
+//STOP FREEZER ROOM
+////////////////////
+
+
+//////////////////////
+//START INFECTED ROOM
+void PlayerInteractSlot(string asEntity)
+{
+	if(GetLocalVar("first_interact") == 0)
+	{
+		SetLocalVar("first_interact", 1);
+		
+		CreateTimer("part1", 1, "EminissEvent", false);
+	}
+}
+void PlayerInteractComputerRoom(string asEntity)
+{
+	if(GetLocalVar("first_interact") == 0)
+	{
+		SetLocalVar("first_interact", 1);
+		
+		CreateTimer("part1", 1, "EminissEvent", false);
+		CreateTimer("partx", 0.4f, "EminissEvent", false);
+		CreateTimer("partxx", 0.8f, "EminissEvent", false);
+	}
+}
+void EminissEvent(string asTimer)
+{
+	if(asTimer == "partx")
+		PlayGuiSound("imp_plastic_heavy_high", 0.9f);
+	if(asTimer == "partxx")
+		PlayGuiSound("imp_plastic_heavy_low", 0.8f);
+	if(asTimer == "part1")
+	{
+		/*AddRadioMessage("voice_eminiss", "08_01_1","voice_eminiss_08_01_1.ogg");
+		AddRadioMessage("voice_eminiss", "08_01_2","voice_eminiss_08_01_2.ogg");
+		AddRadioMessage("voice_eminiss", "08_01_3","voice_eminiss_08_01_3.ogg");
+		AddRadioMessage("voice_eminiss", "08_01_4","voice_eminiss_08_01_4.ogg");
+		AddRadioMessage("voice_eminiss", "08_01_5","voice_eminiss_08_01_5.ogg");
+		AddRadioMessage("voice_eminiss", "08_01_6","voice_eminiss_08_01_6.ogg");
+		AddRadioMessage("voice_eminiss", "08_01_7","voice_eminiss_08_01_7.ogg");
+		AddRadioMessage("voice_eminiss", "08_01_8","voice_eminiss_08_01_8.ogg");*/
+		
+		AddRadioMessageAtPos("voice_eminiss", "08_01_1","voice_eminiss_08_01_1.ogg","infnoise",2,13);
+		AddRadioMessageAtPos("voice_eminiss", "08_01_2","voice_eminiss_08_01_2.ogg","infnoise",2,13);
+		AddRadioMessageAtPos("voice_eminiss", "08_01_3","voice_eminiss_08_01_3.ogg","infnoise",2,13);
+		AddRadioMessageAtPos("voice_eminiss", "08_01_4","voice_eminiss_08_01_4.ogg","infnoise",2,13);
+		AddRadioMessageAtPos("voice_eminiss", "08_01_5","voice_eminiss_08_01_5.ogg","infnoise",2,13);
+		AddRadioMessageAtPos("voice_eminiss", "08_01_6","voice_eminiss_08_01_6.ogg","infnoise",2,13);
+		AddRadioMessageAtPos("voice_eminiss", "08_01_7","voice_eminiss_08_01_7.ogg","infnoise",2,13);
+		AddRadioMessageAtPos("voice_eminiss", "08_01_8","voice_eminiss_08_01_8.ogg","infnoise",2,13);
+		
+		SetLocalVar("EmnisTalking", 1);
+			
+		SetRadioOnEndCallback("TalkDone");
+		
+		CreateTimer("part2", 0.5f, "EminissEvent", false);
+	}
+	if(asTimer == "part2")
+	{
+		SetObjectInteractMode("slot01","Static");
+
+		SetJointControllerActive("slot01_joint1","move1", false);
+		SetJointControllerActive("slot01_joint1","move2", true);
+		
+		//SetPlayerActive(false);
+		
+		StartPlayerLookAt("infrumble",4, 4);
+		
+		//SetWideScreenActive(true);
+		
+		CreateTimer("part3", 1, "EminissEvent", false);
+	}
+	if(asTimer == "part3")
+	{
+		//SetPlayerActive(true);
+		//SetWideScreenActive(false);
+		StopPlayerLookAt();
+		
+		//StartPlayerLookAt("infpart",0.05, 0.05);
+
+		CreateTimer("part4", 35, "EminissEvent", false);
+	}
+	if(asTimer == "part4")
+	{
+		//StartPlayerLookAt("infrumble",0.05, 0.05);
+		
+		CreateTimer("part5", 20, "EminissEvent", false);
+	}
+	if(asTimer == "part5")
+	{
+		//StartPlayerLookAt("activateslot",0.5, 0.5);
+		
+		SetJointControllerActive("slot01_joint1","move1", true);
+		SetJointControllerActive("slot01_joint1","move2", false);
+		
+		CreateTimer("part6", 5, "EminissEvent", false);
+	}
+	if(asTimer == "part6")
+	{
+		//StartPlayerLookAt("infrumble",0.1, 0.1);
+	}
+}
+
+void TalkDone()
+{
+	SetLocalVar("EmnisTalking", 2);
+	
+	SetObjectInteractMode("slot01","Move");
+	
+	SetJointControllerActive("slot01_joint1","move1", false);
+	SetJointControllerActive("slot01_joint1","move2", false);
+	
+	/*SetWideScreenActive(false);
+	SetPlayerActive(true);
+	StopPlayerLookAt();*/
+	
+	RemoveNotebookTask("06FindSurvivor");
+	AddNotebookTask("08NeedSaw", "PersonalNotes", "08NeedSaw");
+		
+	SetDoorLockedProperties("cdoor01", 
+			"08_computer_room","LockedComputerRoom02",
+			"interact_closed_door_old",
+			true);
+	
+	CreateTimer("cE1", 2.5f, "ClarenceReflectEminiss", false);
+}
+void ClarenceReflectEminiss(string asTimer)
+{
+	AddRadioMessage("voice_clarence", "08_01_1","voice_clarence_08_01_1.ogg");
+}
+/*PLACING THE SAW
+ */
+void ChangeSlotEnter(string asParent, string asChild)
+{
+	SetLocalVar("SawFit", 1);
+}
+void ChangeSlotLeave(string asParent, string asChild)
+{
+	SetLocalVar("SawFit", 0);
+}
+void PlaceSawInSlot(string asItem, string asEntity)
+{
+	if(GetLocalVar("SawPlaced")==1) return;
+	
+	if(GetLocalVar("SawFit") == 1)
+	{
+		SetLocalVar("SawPlaced", 1);
+		
+		if(GetLocalVar("EmnisTalking")==1)
+		{
+			for(int i=1; i<=6; ++i) DestroyTimer("part"+i);
+			
+			SetLocalVar("EmnisTalking", 2);
+	
+			RemoveNotebookTask("06FindSurvivor");
+			SetDoorLockedProperties("cdoor01", 
+					"08_computer_room","LockedComputerRoom02",
+					"interact_closed_door_old",
+					true);
+		}
+		
+		StopAllRadioMessages(2);
+		SetRadioOnEndCallback("");
+		
+		RemoveItem("saw01");
+		
+		RemoveNotebookTask("08NeedSaw");
+		RemoveNotebookTask("06FindSurvivor");
+		
+		SetLocalVar("first_interact", 1); //TO NOT PLAY EVENT IF PLAYER DONE EVERYTHING IN ANOTHER ORDER
+		
+		SetJointControllerActive("slot01_joint1","move1", true);
+	
+		CreateTimer("addsaw", 0.5f, "LockedInfected", false);
+	}
+	else
+	{
+		AddSubTitleTrans("08_computer_room", "EventSawWontFit",3);
+	}
+}
+
+//------------------------------------------------------
+
+void SetLampsLit(bool abFade, bool abLit)
+{
+	SetLampLit("wallflour11", abLit,abFade);
+	SetLampLit("wallflour12", abLit,abFade);
+	SetLampLit("wallflour06", abLit,abFade);
+	SetLampLit("wallflour010", abLit,abFade);
+	SetLampLit("wallflour08", abLit,abFade);
+	SetLampLit("wallflour07", abLit,abFade);
+	SetLampLit("wallflour01", abLit,abFade);
+	SetLampLit("wallflour04", abLit,abFade);
+	SetLampLit("wallflour05", abLit,abFade);
+	SetLampLit("wallflour02", abLit,abFade);
+}
+
+//------------------------------------------------------
+void LightsOut(string asTimer)
+{
+	int lNum = GetLocalVar("LightOutCount");
+	
+	float fWait = 1;
+	
+	switch(lNum)
+	{
+		case 0:	SetAmbientColor(0.05,0.05,0.05);
+			SetLampsLit(false,false);
+			fWait = 1.2;
+			
+			SetLocalVar("InfectedLoose", 1);
+			SetLinkLocked("link01", true);
+			SetLight3DOnlyAffectInSector("florescent012_pointLight1",false);
+
+			PlayGuiSound("08_power_out", 0.8f);
+			break;	
+		case 1:	SetAmbientColor(0.15,0.15,0.1);
+			SetLampsLit(false,true);
+			fWait = 1.55;
+			PlayGuiSound("08_flick", 0.6f);
+			PlayGuiSound("light_flicker", 0.8f);
+			break;	
+		case 2:	SetAmbientColor(0.07,0.07,0.1);
+			SetLampsLit(false,false);
+			fWait = 0.75;
+			PlayGuiSound("08_power_out", 0.7f);
+			break;	
+		case 3:	SetAmbientColor(0.15,0.15,0.1);
+			SetLampsLit(false,true);
+			fWait = 0.55;
+			PlayGuiSound("08_flick", 0.6f);
+			PlayGuiSound("light_flicker", 0.8f);
+			break;	
+		case 4:	SetAmbientColor(0.07,0.07,0.1);
+			SetLampsLit(false,false);
+			PlayGuiSound("08_power_out", 0.6f);
+			break;	
+		case 5:	SetAmbientColor(0.15,0.15,0.1);
+			SetLampsLit(false,true);
+			fWait = 0.35;
+			PlayGuiSound("08_flick", 0.6f);
+			PlayGuiSound("light_flicker", 0.8f);
+			break;	
+		case 6:	SetAmbientColor(0.08,0.08,0.1);
+			SetLampsLit(false,false);
+			PlayGuiSound("08_power_out", 0.5f);
+			//SetLight3DOnlyAffectInSector("florescent012_pointLight1",false);	
+
+			
+			break;	
+		
+		
+	}
+	
+	
+	AddLocalVar("LightOutCount", 1);
+	CreateTimer("lightsout", fWait, "LightsOut", false);		
+}
+
+//------------------------------------------------------
+void LockedInfected(string asTimer)
+{
+	if(asTimer == "addsaw")
+	{
+		//PlayGameMusic(""
+		
+		SetGameEntityActive("saw02", true);
+			AddBodyImpulse("saw02", "world", 0.1f, 0, 0);
+			
+		CreateTimer("pullback", 0.7f, "LockedInfected", false);
+	}
+	if(asTimer == "pullback")	
+	{
+		AddRadioMessageAtPos("voice_eminiss", "08_02_1","voice_eminiss_08_02_1.ogg","infnoise",2,13);
+		//AddRadioMessage("voice_eminiss", "08_02_1","voice_eminiss_08_02_1.ogg");
+		
+		SetJointControllerActive("slot01_joint1","move1", false);
+		SetJointControllerActive("slot01_joint1","move2", true);
+		
+		SetObjectInteractMode("slot01","Static");
+		
+		CreateTimer("startnoise", 1, "LockedInfected", false);
+	}
+	if(asTimer == "startnoise")	
+	{
+		SetGameEntityActive("saw02", false);
+		
+		CreateTimer("littlerumble", 8, "LockedInfected", false);
+		
+		CreateTimer("throwmeat", 14, "LockedInfected", false);
+	}
+	if(asTimer == "littlerumble")	
+	{
+		CreateSoundEntity("infcut","voice_effect_eminiss_08_03_1.snt", "infcut");
+		CreateSoundEntity("infcut","voice_eminiss_08_03_1.snt", "infcut");
+		
+		//CreateSoundEntity("infrumble","08_infected_rumble", "infrumble");
+		
+		CreateTimer("lightsout", 0.6f, "LightsOut", false);
+	}
+	if(asTimer == "throwmeat")	
+	{
+		CreateParticleSystem("infsplat", "particle_blood_fly.ps", "infsplat",1,1,1);
+		
+		CreateSoundEntity("infnoise","08_infected_explode.snt", "infnoise");
+		
+		SetGameEntityActive("saw01", true);
+		
+		CreateTimer("delaybreak", 0.3f, "LockedInfected", false);
+		CreateTimer("startrumble", 0.7f, "LockedInfected", false);
+	}
+	if(asTimer == "delaybreak")	
+	{
+		SetGameEntityActive("window01", false);
+		
+		DamageEntity("sectglass01", 30, 10);
+		DamageEntity("sectglass02", 30, 10);
+		
+		CreateTimer("delaymeatout", 0.1f, "LockedInfected", false);
+	}
+	if(asTimer == "delaymeatout")
+	{
+		SetGameEntityActive("organ01", true);
+		AddBodyImpulse("organ01_joint1","World",8,0,0);
+	}
+	if(asTimer == "startrumble")	
+	{
+		//CreateSoundEntity("infrumble","08_infected_rumble", "infrumble"); Later anggry infected noises
+		
+		SetGameEntityActive("infected01", true);
+		
+		CreateTimer("startrumble2", 0.1f, "LockedInfected", false);
+		CreateTimer("burstout", 3, "LockedInfected", false);
+	}
+	if(asTimer == "startrumble2")	
+		ShowEnemyPlayer("infected01");
+	if(asTimer == "burstout")	
+	{
+		SetDoorLocked("cdoor01", false);
+		AddBodyImpulse("cdoor01_doorShape", "world", 500, 0, 0);
+		
+		CreateSoundEntity("infnoise","08_infected_break_door.snt", "infnoise");
+		CreateParticleSystem("infpart", "particle_expl_dust", "infpart",1,1,1);
+		
+		SetJointControllerActive("slot01_joint1","move2", false);
+		
+		SetObjectInteractMode("slot01","Move");
+		
+		CreateTimer("cE2", 2, "ClarenceHorrayEminiss", false);
+	}
+}
+void ClarenceHorrayEminiss(string asTimer)
+{
+	AddRadioMessage("voice_clarence", "08_02_1","voice_clarence_08_02_1.ogg");
+}
+//STOP INFECTED ROOM
+/////////////////////
+
+
+//////////////////////////////
+//START INFECTED SCARES PLAYER
+void InfectedBangsOnDoor(string asParent, string asChild)
+{
+	CreateSoundEntity("bangevent","08_infected_hit_door", "bangevent");
+	
+	CreateSoundEntity("bangevent2","08_infected_eminiss", "bangevent2");
+	
+	CreateParticleSystem("bangevent", "particle_expl_dust_small", "bangevent",1,1,1);
+	
+	StartScreenShake(0.01f, 0.05,0.4,0.05);
+	
+	RemoveEntityCollideCallback("Enter","Player","eventinfected");
+	
+	CreateTimer("setbackevent", 30, "SetBackEvent", false);
+	
+	if(GetLocalVar("FirstBang") == 0)
+	{
+		AddRadioMessage("voice_clarence", "08_04_1","voice_clarence_08_04_1.ogg");
+		
+		SetLocalVar("FirstBang", 1);
+	}
+}
+void SetBackEvent(string asTimer)
+{
+	AddEntityCollideCallback("Enter","Player","eventinfected","InfectedBangsOnDoor");
+}
+//STOP INFECTED SCARES PLAYER
+/////////////////////////////
+
+
+////////////////////
+//START COMPUTER AMB
+void StartComputerAmb(string asParent, string asChild)
+{
+	FadeInSoundEntity("amb2",1);
+	/*
+		if spelare är i rummet och låser in sig detta ska ske.
+			FadeOutSoundEntity("amb2",1);
+			FadeInSoundEntity("amb3",1);
+	*/
+}
+void EndComputerAmb(string asParent, string asChild)
+{
+	FadeOutSoundEntity("amb2",0.7f);
+}
+//STOP COMPUTER AMB
+///////////////////
+
+
+/////////////////////////
+//START PICING THE MANUAL
+void PickManual(string asEntity)
+{
+	SetLocalVar("GotManual", 2);	
+}
+//STOP PICKING THE MANUAL
+/////////////////////////
+
+
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	//DEBUG TEMP
+	//GiveItem("saw01","item_saw.ent",-1);
+	/*GiveItem("card1","item_circuit_card_green.ent",-1);
+	GiveItem("card2","item_circuit_card_red.ent",-1);
+	GiveItem("card3","item_circuit_card_blue.ent",-1);*/
+	
+	
+	// ---- LEVEL INIT
+	SetMapGameNameTrans("SaveNames", "level08_computer_room");
+	
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset001_PaddedCell.snv", 0.01f);
+	LinkSoundEnvToSector("C", "soundenvs/EnvPreset002_Room.snv", 0.01f,10);
+	LinkSoundEnvToSector("F", "soundenvs/EnvPreset002_Room.snv", 0.01f,10);
+	LinkSoundEnvToSector("G", "soundenvs/EnvPreset024_Dizzy.snv", 0.01f,10);
+	
+	SetAmbientColor(0.15,0.15,0.1);
+
+	SetSkyboxActive(true);
+	SetSkyboxColor(	0.12, 	//Red 
+			0.12, 	//Green
+			0.07, 	//Blue
+			1); 	//Alpha, always set this to 1.
+			
+	SetFogActive(true);
+	SetFogCulling(true);
+	SetFogProperties(16, 		//The distance at which fog start
+			19,  		//The distance at which fog has reach max intensity
+			0.12,0.12,0.07   	//Color of fog (r,g,b)
+					//Setting this to color of the skybox
+			);
+	
+	//---- AREA INIT -----
+	AddEntityCollideCallback("Enter","slot01","activateslot","ChangeSlotEnter");
+	AddEntityCollideCallback("Leave","slot01","activateslot","ChangeSlotLeave");
+	
+	AddEntityCollideCallback("Enter","infected01","checkinfected","InfectedInRoom");
+	AddEntityCollideCallback("Leave","infected01","checkinfected","InfectedOutsideRoom");
+	AddEntityCollideCallback("Enter","infected01","infopendoor","InfectedOpenDoor");
+	
+	AddEntityCollideCallback("Enter","Player","eventinfected","InfectedBangsOnDoor");
+	AddEntityCollideCallback("Enter","Player","checkinfected","StartComputerAmb");
+	AddEntityCollideCallback("Leave","Player","checkinfected","EndComputerAmb");
+	
+	AddEntityCollideCallback("Enter","infected01","slidedoorarea","EnterInfectedSlideDoor");
+	AddEntityCollideCallback("Leave","infected01","slidedoorarea","LeaveInfectedSlideDoor");
+	
+	SetupDamageArea("stupidplayer", 5, 1, 10, false, false,"poison","");	//Only for players that lock themselves into bad places...
+	
+	///////////////////////////
+	//Set up formater slot
+	SetupStickArea( "formatstick", false,
+					true, true,
+					false, 0.3f,
+					"08_card_in", "08_card_out",
+					"ps a", "ps d",
+					"AttachCardToFormat", "RemoveCardFromFormat");
+					
+	AddEntityCollideCallback("Enter","formatstick","card11","EnterFormatStickArea");
+	AddEntityCollideCallback("Enter","formatstick","card22","EnterFormatStickArea");
+	AddEntityCollideCallback("Enter","formatstick","card33","EnterFormatStickArea");
+		
+	AddEntityCollideCallback("Leave","formatstick","card11","LeaveFormatStickArea");
+	AddEntityCollideCallback("Leave","formatstick","card22","LeaveFormatStickArea");
+	AddEntityCollideCallback("Leave","formatstick","card33","LeaveFormatStickArea");
+	
+	for(int j=1; j<=3; ++j)
+	{
+		AddEntityCollideCallback("Enter","formatstick", "brokencard0"+j, "EnterFormatStickArea");
+		AddEntityCollideCallback("Leave","formatstick", "brokencard0"+j, "LeaveFormatStickArea");
+	}
+	
+	
+	
+	///////////////////////////
+	//Set up server slots
+	for(int i=1;i<=3;i++)
+	{
+		SetupStickArea( "replacestick"+i, true,
+						true, true,
+						false, 0.3f,
+						"08_card_in", "08_card_out",
+						"ps a", "ps d",
+						"AttachCardToReplaceUnit", "RemoveCardFromReplaceUnit");
+		
+		AddEntityCollideCallback("Enter","replacestick"+i,"card11","EnterCardStickArea");
+		AddEntityCollideCallback("Enter","replacestick"+i,"card22","EnterCardStickArea");
+		AddEntityCollideCallback("Enter","replacestick"+i,"card33","EnterCardStickArea");
+		
+		AddEntityCollideCallback("Leave","replacestick"+i,"card11","LeaveCardStickArea");
+		AddEntityCollideCallback("Leave","replacestick"+i,"card22","LeaveCardStickArea");
+		AddEntityCollideCallback("Leave","replacestick"+i,"card33","LeaveCardStickArea");
+		
+		for(int j=1; j<=3; ++j)
+		{
+			AddEntityCollideCallback("Enter","replacestick"+i, "brokencard0"+j, "EnterCardStickArea");
+			AddEntityCollideCallback("Leave","replacestick"+i, "brokencard0"+j, "LeaveCardStickArea");
+		}
+		
+		CreateGameEntityVar("replacestick"+i,"count",0);
+	}
+	
+	
+	//---- ENTITY INIT ---------------
+	SetLampLitChangeCallback("terminal01","InteractTerminal");
+	SetLampLitChangeCallback("terminal02","InteractFormatComputer");
+	SetLampLitChangeCallback("doorpanel01","SlideDoor");
+
+	SetLampLit("terminal01", false, false);
+	SetLampLit("terminal02", false, false);
+	SetLampLit("doorpanel01", false, false);
+	SetLampLit("wallflour03", false, false);
+	SetLampLit("wallflour09", false, false);
+	
+	SetDoorLocked("cdoor01", true);
+	SetDoorLockedProperties("cdoor01", 
+				"08_computer_room","LockedComputerRoom01",
+				"interact_closed_door_old",
+				true);
+	
+	AddEntityCallback("PlayerInteract","cdoor01","PlayerInteractComputerRoom");
+	AddEntityCallback("PlayerInteract","slot01","PlayerInteractSlot");
+	
+	AddUseCallback("saw01", "slot01", "PlaceSawInSlot");
+	
+	AddPickupCallback("computermanual", "PickManual"); 
+	
+	SetGameEntityActive("saw02", false);
+	SetGameEntityActive("saw01", false);
+	SetGameEntityActive("eventinfected", false);
+	SetGameEntityActive("organ01", false);
+	
+	
+	SetGameEntityActive("infected01", false);
+	AddEnemyPatrolNode("infected01","g42",3,"");
+	AddEnemyPatrolNode("infected01","g29",3,"");
+	AddEnemyPatrolNode("infected01","g11",2,"");
+	AddEnemyPatrolNode("infected01","g14",2,"");
+	
+	/*The 3 computer cards
+	 */
+	for(int i=1;i<=3;i++)
+	{
+		AddUseCallback("card"+i, "cardformat01", "UseCardOnFormatRack");  //Places empty cards in format machine
+		
+		AddUseCallback("card"+i, "cardrack01", "UseCardOnCardRack");  //Places empty cards in card rack
+		
+		AddPickupCallback("card"+i, "PickCard");  //Maybe to use for some textual hint when picking empty cards
+		
+		SetGameEntityActive("card"+i+i, false);	//Hides cards that will be shown as empty cards in format machine
+	}
+	
+	
+	//---- LINK INIT ------------
+	SetupLink(	"link01", //Link name
+				"level07_residental_corridors.dae", //New map
+				"link02", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f, //Fade out and in time (seconds).
+				"loadscreen_corridor.jpg");
+				
+	SetupLinkLockedProp("link01","interact_locked_metal_door","08_computer_room", "EvenDoorTo07Locked");
+	
+				
+	
+	//---- SOUND INIT ---------------
+	StopSoundEntity("amb2", false);
+	StopSoundEntity("infangry", false);
+	
+		
+	//---- TEXT INIT ----------------
+	SetGameEntityDescriptionOnceTrans("terminal01","08_computer_room","DescTerminal01");
+	SetGameEntityDescriptionOnceTrans("terminal02","08_computer_room","DescTerminal02_1");
+	SetGameEntityDescriptionOnceTrans("cardformat01","08_computer_room","DescCardFormatNotFoundCard");
+	SetGameEntityDescriptionOnceTrans("cardrack01","08_computer_room","DescCardRack");
+	SetGameEntityDescriptionOnceTrans("descbrokenracks","08_computer_room","DescBrokenRack");
+	SetGameEntityDescriptionOnceTrans("descbrokenterminal","08_computer_room","DescBrokenTerminal");
+	
+	SetGameEntityDescriptionOnceTrans("wallwires","08_computer_room","DescWallWires");
+	SetGameEntityDescriptionOnceTrans("longshelves","08_computer_room","DescLongShelves");
+	SetGameEntityDescriptionOnceTrans("wallwires2","08_computer_room","DescWallWires2");
+	SetGameEntityDescriptionOnceTrans("metallockers","08_computer_room","DescMetalLockers");
+	SetGameEntityDescriptionOnceTrans("brokenmonitor","08_computer_room","DescBrokenMonitor");
+	SetGameEntityDescriptionOnceTrans("slot01","08_computer_room","DescSlot");
+	for(int i=1;i<=3;i++)
+		SetGameEntityDescriptionOnceTrans("elcabinet0"+i,"08_computer_room","DescElCabinet");
+	
+	//---- VARIABLES ----------------
+	CreateLocalVar("first_interact", 0);	//DISPLAY MESSAGE EVENT WITH INFECTED ON FIRST INTERACT ONLY
+	CreateLocalVar("SawFit", 0);			//CHECK IT SAW CAN FIT IN DRAWER
+	CreateLocalVar("WhatCardInFormat", 0);	//CHECK WHAT CARD IN FORMAT TO CONTROL COMPUTER ETC
+	CreateLocalVar("CardsReplaced", 0);		//Check if all cards are replaced correctly
+	for(int i=1;i<=3;i++)
+	{
+		CreateLocalVar("card"+i, 0);		//Check if each card is correctly inserted
+		CreateLocalVar("card_formatted"+i, 0);		//Check if each card is formatted correctly
+	}
+		
+	CreateLocalVar("FristBrokenRemove",0);	//Display message when removing first broken card. 
+	CreateLocalVar("DeathCheck", 1);		//Only to assue player will die and start over.
+	CreateLocalVar("infectedtrapped", 0);	//Check if infected is in correct area to be trapped.
+	CreateLocalVar("FirstBang", 0);			//Play clarence on first bang.
+	CreateLocalVar("FirstTimerCard", 0);	//play a mesage from clarence when inserting first card
+	CreateLocalVar("LightOutCount", 0);	//For the lights out event
+	CreateLocalVar("InfectedLoose", 0);	//If the lights has gone out.
+	CreateLocalVar("InfectedBlocksDoor", 0);	//If the infected is blockeing the slide door
+	CreateLocalVar("PickedFirstCard", 0);	//If the first blank card has been picked.
+	CreateLocalVar("EmnisTalking", 0);	//Value to see emnis if emnis is talking: 0=not started, 1=talking 2= done talking
+	CreateLocalVar("CardInFormaterCount", 0);	//If there is any card in the formatting machine.
+	CreateLocalVar("SawPlaced", 0);		//IF the saw has been placed in the slot
+	
+	
+	AutoSave();
+	
+	///////
+	//DEBUG
+	//SetDoorLocked("cdoor01", false);
+	//SetLocalVar("CardsReplaced", 1);
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	StopSoundEntity("amb3", false);
+	
+	PlayGameMusic("Penumbra_BP_A6", 0.9f,0.3f,true, 0);
+	
+	CreateLocalVar("enterwithsawsave",0);
+	if( HasItem("saw01")==true && GetLocalVar("enterwithsawsave")==0)
+	{
+		SetLocalVar("enterwithsawsave",1);
+		AutoSave();
+	}
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+	if(GetLocalVar("EmnisTalking")== 1)
+	{
+		SetRadioOnEndCallback("");
+		TalkDone();	
+		DestroyTimer("cE1");
+		ClarenceReflectEminiss("");
+	}
+}
+
+
+
+

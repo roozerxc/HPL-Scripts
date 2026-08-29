@@ -1,0 +1,788 @@
+//////////////////////
+/*CALLBACK FUNCTIONS*/
+
+
+///////////////////
+//START LASER BEAMS
+/*Triggers the bomb and death of player as he trips the lasers.
+ */
+void EnterLaserBeams01(string asParent, string asChild)
+{
+	CreateTimer("startdeath", 0.24f, "StartDeath01",false);
+	
+	if(asChild == "laserbeams")
+	{
+		CreateTimer("startdeathsound", 0.12f, "StartDeath01sound",false);
+		
+		DestroyBeam("beam01");
+		DestroyBeam("beam02");
+		
+		FadeOutSoundEntity("lasers1", 1);
+		FadeOutSoundEntity("lasers2", 1);
+		
+		for(int i=1;i<=4;i++)
+		{
+			AttachBillboardToLight3D("halo0"+i, "pointLight1",true);
+			AttachBillboardToLight3D("haloz0"+i, "pointLight1",true);
+		}
+		
+		for(int i=1;i<=4;i++) DestroyBeam("beam0"+i);
+		
+		FadeLight3D("pointLight1",0,0,0,0,1.5,1);
+		FadeLight3D("pointLight2",0,0,0,0,1.5,1);
+		
+	}
+	
+	if(asChild == "laserbeams02")
+	{
+		CreateTimer("startdeathsound2", 0.12f, "StartDeath02sound",false);
+		
+		DestroyBeam("beam03");
+		DestroyBeam("beam04");
+		
+		FadeOutSoundEntity("lasers3", 1);
+		FadeOutSoundEntity("lasers4", 1);
+		
+		for(int i=1;i<=4;i++)
+		{
+			AttachBillboardToLight3D("halox0"+i, "pointLight3",true);
+			AttachBillboardToLight3D("haloxx0"+i, "pointLight3",true);
+		}
+		
+		for(int i=1;i<=4;i++) DestroyBeam("beamx0"+i);
+		
+		FadeLight3D("pointLight4",0,0,0,0,1.5,1);
+		FadeLight3D("pointLight3",0,0,0,0,1.5,1);
+	}
+	
+	PlayGuiSound("03_laser_trip", 1);
+
+	RemoveEntityCollideCallback("Enter","Player","laserbeams");
+}
+void StartDeath01sound(string asTimer)
+{
+	PlayGuiSound("03_explosion", 1);
+	
+	CreateParticleSystem("descbomb1", "particle_explosion_bomb.ps", "descbomb1",1,1,1);
+	CreateParticleSystem("descbomb2", "particle_explosion_bomb.ps", "descbomb2",1,1,1);
+	
+	StartScreenShake(0.7f, 0,4,1);
+}
+void StartDeath02sound(string asTimer)
+{
+	PlayGuiSound("03_explosion", 1);
+	
+	CreateParticleSystem("descbombx1", "particle_explosion_bomb.ps", "descbombx1",1,1,1);
+	CreateParticleSystem("descbombx2", "particle_explosion_bomb.ps", "descbombx2",1,1,1);
+	
+	StartScreenShake(0.7f, 0,4,1);
+}
+void StartDeath01(string asTimer)
+{
+	GivePlayerDamage(200,"BloodSplash");
+}
+//STOP LASET BEAMS
+//////////////////
+
+
+//////////////////////////////////////
+//START CONTAINER AND PREASSURE BUTTON
+/*The preassure button is pressed and container droped
+ */
+void EnterDropContainer(string asParent, string asChild)
+{
+	CreateTimer("dropcont",0.3f,"DropContainerTimeOut",false);
+}
+
+void LeaveDropContainer(string asParent, string asChild)
+{
+	DestroyTimer("dropcont");	
+}
+
+
+void DropContainerTimeOut(string asTimer)
+{
+	if(GetLocalVar("dropped")==1) return;
+	
+	RemoveEntityCollideCallback("Enter","killerplate01","dropcontainer");
+	RemoveEntityCollideCallback("Leave","killerplate01","dropcontainer");
+	
+	AddBodyImpulse("hangingcontainer01_chainShape","World",1,0,-1);
+	
+	BreakJoint("hangingcontainer01_joint2");
+	
+	CreateTimer("sounddelay", 0.05f, "SoundDelay01",false);
+	CreateTimer("sounddelay2", 0.25f, "SoundDelay01",false);
+	CreateTimer("sounddelay3", 0.3f, "SoundDelay01",false);
+	
+	CreateTimer("stopdeath", 0.4f, "SoundDelay01",false);
+	
+	SetLocalVar("dropped",1);
+}
+
+/*Various sounds and particle effects as container hits the ground
+ */
+void SoundDelay01(string asTimer)
+{
+	if(asTimer == "sounddelay")
+	{
+		CreateSoundEntityAt("Entity","hangingcontainer01", "crack1","09_break_chain");
+	}
+	
+	if(asTimer == "sounddelay2")
+	{
+		if(GetLocalVar("killplayer") == 0)
+			CreateSoundEntityAt("Entity","killerplate01", "hitsound1","01_lid_impact_high");
+			
+		CreateParticleSystem("impact1", "particle_dust_container_impact", "impact1",1,1,1);
+		
+		if(GetLocalVar("killplayer") == 1)
+			PlayGuiSound("09_crush", 1);
+		
+		SetGameEntityActive("crushplayer", true);
+	}
+	
+	if(asTimer == "sounddelay3")
+	{
+		if(GetLocalVar("killplayer") == 0)
+			CreateSoundEntityAt("Entity","hangingcontainer01", "hitsound2","break_metal_door");
+			
+		CreateParticleSystem("impact2", "particle_dust_container_impact", "impact2",1,1,1);
+	}
+	
+	if(asTimer == "stopdeath")
+	{
+		SetGameEntityActive("crushplayer", false);
+		
+		RemoveEntityCollideCallback("Enter","Player","stopdamage");
+		RemoveEntityCollideCallback("Leave","Player","stopdamage");
+	}
+}
+/*Turn of the area that kills the player if player was not in it
+ */
+void StopDamage01Enter(string asParent, string asChild)
+{
+	SetLocalVar("killplayer", 1);
+}
+void StopDamage01Leave(string asParent, string asChild)
+{	
+	SetLocalVar("killplayer", 0);
+}
+//STOP CONTAINER AND PREASSURE BUTTON
+/////////////////////////////////////
+
+
+///////////////////////////////////
+//START LAST LEVER WITH LASER BEAMS
+/*Pulling the lever on the wall will turn of all laser beams, sounds and related areas
+ */
+void LeverLaserOff(string asName, int alType, int alState)
+{
+	if(alState == 1 && GetLocalVar("BeamsOn") == 0)
+	{
+		SetLampLit("elight1", true, true);
+		SetGameEntityActive("laserbeams", false);
+		SetGameEntityActive("laserbeams02", false);
+		for(int i=1;i<=4;i++)
+		{
+			AttachBillboardToLight3D("halo0"+i, "pointLight1",true);
+			AttachBillboardToLight3D("haloz0"+i, "pointLight1",true);
+			AttachBillboardToLight3D("halox0"+i, "pointLight1",true);
+			AttachBillboardToLight3D("haloxx0"+i, "pointLight1",true);
+		}
+		
+		for(int i=1;i<=4;i++)
+		{
+			DestroyBeam("beamx0"+i);
+			DestroyBeam("beam0"+i);
+			
+			FadeLight3D("pointLight"+i,0,0,0,0,0, 0.5f);
+			FadeOutSoundEntity("lasers"+i, 1);
+		}
+		
+		RemoveEntityCallback("PlayerInteract","descbomb1");
+		RemoveEntityCallback("PlayerInteract","descbomb2");
+		RemoveEntityCallback("PlayerInteract","descbomb3");
+		RemoveEntityCallback("PlayerInteract","descbomb4");
+		
+		SetLocalVar("BeamsOn", 1);
+	}
+}
+//STOP LAST LEVER WITH LASER BEAMS
+//////////////////////////////////
+
+
+////////////////////
+//START THE GAS ROOM
+/*Gives damage from the gas, blurs vision and starts times to clear gas, stop damage and restore vision
+ */
+void EnterGasRoom(string asParent, string asChild)
+{
+	CreateTimer("stopdamage", 23, "StopGas",false);
+	
+	CreateTimer("stopgas", 20, "StopGas",false);
+	
+	SetDepthOfFieldActive(true,4);
+	SetupDepthOfField(0,0.1,1);
+	CreateTimer("vision", 6, "StopGas",false);
+	
+	PlayGameMusic("Penumbra_BP_PS7.ogg", 0.9f,0.4f,false, 10);
+	
+	//AddRadioMessage("voice_clarence", "09_03_1","voice_clarence_09_03_1.ogg");
+	//AddRadioMessage("voice_clarence", "09_03_2","voice_clarence_09_03_2.ogg");
+	
+	RemoveEntityCollideCallback("Enter","Player","gasroom");
+}
+void StopGas(string asTimer)
+{
+	if(asTimer == "vision")
+		SetDepthOfFieldActive(false,4);
+		
+	if(asTimer == "stopgas")
+	{
+		for(int i=1;i<=3;i++)
+			KillParticleSystem("gasleak"+i);
+	
+		KillParticleSystem("brokengascont01_gasleak1");
+	
+		FadeOutSoundEntity("brokengascont01_gasleaksound1", 1);
+	}
+	
+	if(asTimer == "stopdamage")
+	{
+		SetGameEntityActive("gas", false);
+		SetLocalVar("playeringas",0);
+	}
+}
+/*Player picks up the gas mask and the last clarence mind trick is activated
+ */
+void PickGasMask(string asEntity)
+{
+	SetGameEntityActive("specialbox01", false);
+	
+	SetGameEntityActive("egg01", true);
+	
+	for(int i=1;i<=2;i++)
+		FadeInSoundEntity("spiders"+i, 0.1f);
+	
+	//SetGameEntityDescriptionOnceTrans("descwindow","","");
+	SetGameEntityActive("descwindow",false);
+	
+	AddEntityCollideCallback("Enter","Player","trickevent","EnterTrickEventOnBack");
+	
+	PlayGameMusic("Penumbra_BP_D2.ogg", 0.7f,0.2f,true, 0);
+	
+	SetGlobalVar("07_KnowAboutGas", 2);  //Prevent change of window desc as player has gas mask now.
+	
+	RemoveNotebookTask("09GasMask");
+	
+	AutoSave();
+}
+
+//STOP THE GAS FILLED ROOM
+//////////////////////////
+
+
+////////////////////////
+//START ENTER TRICK AREA
+/*Clarence is playing tricks with the player, switching out a box to different colors and such scary things
+ */
+void EnterTrickEvent(string asParent, string asChild)
+{
+	AddRadioMessage("voice_clarence", "09_01_1","voice_clarence_09_01_1.ogg");
+	AddRadioMessage("voice_clarence", "09_01_2","voice_clarence_09_01_2.ogg");
+	
+	SetRadioOnEndCallback("TrickDone");
+	
+	CreateTimer("move1", 0.1f, "MoveHead",false);
+	
+	StartPlayerFearFilter(0.5f);
+	
+	RemoveEntityCollideCallback("Enter","Player","trickevent");
+}
+void MoveHead(string asTimer)
+{
+	if(asTimer == "move1")
+	{
+		SetPlayerActive(false);
+	
+		StartPlayerLookAt("look1",0.6, 0.6);
+	
+		CreateTimer("move2", 10, "MoveHead",false);
+	}
+	if(asTimer == "move2")
+	{
+		AddEntityCallback("PlayerLook", "specialbox01", "ChangeBoxToRed");
+		
+		StartPlayerLookAt("look1",2, 2);
+	}
+}
+void ChangeBoxToRed(string asEntity)
+{
+	CreateTimer("switchbox", 0.5f, "SwitchBox",false);
+	
+	StartFlash(0.4f, 0.15f, 1);
+	
+	//FadeInSoundEntity("scare1", 0.01f);
+	
+	RemoveEntityCallback("PlayerLook", "specialbox01");
+}
+void TrickDone()
+{
+	StartScreenShake(0.5, 0,0.15,0.05);
+		
+	PlayGuiSound("09_pitch", 1);
+	
+	StopPlayerFearFilter();
+	
+	AddEntityCallback("PlayerLook", "hangingcontainer01", "LookAway");
+	AddEntityCallback("PlayerLook", "killerplate01", "LookAway");
+	
+	for(int i=1;i<=13;i++)
+		AddEntityCallback("PlayerLook", "junk"+i, "LookAway");
+			
+	CreateTimer("boxback", 0.15, "SwitchBox",false);
+	
+	CreateTimer("LookAwayTimer",2.5f, "LookAwayTimer", false);
+}
+
+void LookAwayTimer(string asTimer)
+{
+	LookAway("");
+}
+
+void LookAway(string asEntity)
+{
+	DestroyTimer("LookAwayTimer");
+	
+	AddRadioMessage("voice_clarence", "09_01_3","voice_clarence_09_01_3.ogg");
+	
+	RemoveEntityCallback("PlayerLook", "hangingcontainer01");
+	RemoveEntityCallback("PlayerLook", "killerplate01");
+	for(int i=1;i<=13;i++)
+		RemoveEntityCallback("PlayerLook", "junk"+i);
+	
+	AutoSave();
+}
+
+void SwitchBox(string asTimer)
+{
+	if(asTimer == "switchbox")
+	{
+		SetGameEntityActive("specialbox01", false);
+		SetGameEntityActive("specialbox02", true);
+	}
+	
+	if(asTimer == "boxback")
+	{
+		SetGameEntityActive("specialbox02", false);
+		SetGameEntityActive("specialbox01", true);
+		
+		CreateTimer("stopring", 1, "SwitchBox",false);
+		
+		FadeOutSoundEntity("scare1", 10);
+		FadeInSoundEntity("scare2", 0.8f);
+	}
+	
+	if(asTimer == "stopring")
+	{
+		FadeOutSoundEntity("scare2", 0.4f);
+		
+		SetPlayerActive(true);
+		StopPlayerLookAt();
+	}
+}
+/*Next scare moment as player is on his way back
+ */
+void EnterTrickEventOnBack(string asParent, string asChild)
+{
+	PlayGameMusic("Penumbra_BP_F4.ogg", 1,0.5f,true, 0);
+	
+	PlayGuiSound("player_heartbeat", 0.9);
+	
+	StartPlayerFearFilter(0.5f);
+	
+	CreateTimer("breakegg", 1, "BreakEggTimer",false);
+	
+	for(int i=2;i<=11;i++)
+		DestroyTimer("DelayClarence"+i);
+	
+	StopPlayerLookAt();
+	StopPlayerFearFilter();
+	SetPlayerActive(true);
+		
+	StopAllRadioMessages(1);
+	
+	RemoveEntityCollideCallback("Enter","Player","trickevent");
+}
+void BreakEggTimer(string asTimer)
+{
+	SetEntityHealth("egg01", 0);
+	CreateLightFlashAtArea("look1",2,0,1,0,1,0,1);
+	
+	//CreateSoundEntity("look1","break_impact_organic", "look1");
+	
+	CreateParticleSystem("look1", "particle_spider_egg_splat02", "look1",1,1,1);
+	CreateParticleSystem("look1", "particle_spider_disappear", "look1",1,1,1);
+	
+	StartPlayerLookAt("look1",8, 8);
+	
+	CreateTimer("spidersetup",0.05f,"SpiderSetup", false);
+	
+	CreateTimer("lookoff", 0.5f, "LookOff",false);
+}
+void SpiderSetup(string asTimer)
+{
+	SetEnemyAttackCallback("egg01_broken_spider01","SpiderAttack01");
+	
+	ShowEnemyPlayer("egg01_broken_spider01");
+}
+void LookOff(string asTimer)
+{
+	StopPlayerLookAt();
+}
+void SpiderAttack01(string asEntity)
+{
+	CreateTimer("spiderdeath", 0.7f, "SpiderDisapear",false);
+	CreateTimer("spiderdeath1", 0.8f, "SpiderDisapear",false);
+	
+	CreateTimer("spiderdeath2", 2, "SpiderDisapear",false);
+	CreateTimer("spiderdeath3", 5, "SpiderDisapear",false);
+}
+void SpiderDisapear(string asTimer)
+{
+	if(asTimer == "spiderdeath")
+	{
+		CreateParticleSystemOnCamera("WormDeath","worm_death_12");
+	
+		PlayGuiSound("12_break_void", 0.8f);
+	}
+	if(asTimer == "spiderdeath1")
+	{
+		PlayGameMusic("Penumbra_BP_D2.ogg", 0.7f,0.3f,true, 0);
+		SetGameEntityActive("egg01_broken_spider01", false);
+	}
+	if(asTimer == "spiderdeath2")
+	{
+		AddRadioMessage("voice_clarence", "09_04_1","voice_clarence_09_04_1.ogg");
+		
+		SetDepthOfFieldActive(true,1);
+		SetupDepthOfField(0,0.1,0.2);
+		PlayGuiSound("player_scare_low", 0.6f);
+	}
+	
+	if(asTimer == "spiderdeath3")
+	{
+		SetDepthOfFieldActive(false,4);
+		
+		PlayGuiSound("player_scare_low", 0.6f);
+	}
+	
+	if(asTimer == "stutterfix")
+	{
+		SetGameEntityActive("egg02_broken_spider01", false);
+		SetGameEntityActive("egg01_broken", false);
+	}
+}
+//STOP ENTER TRICK AREA
+///////////////////////'
+
+
+////////////////////////
+//START DISARM BOMBS
+
+void PlayerInteractBombTrigger01(string asEntity)
+{
+	OpenScreenGui("09_bomb_hack01_gui.gui");
+}
+
+void PlayerInteractBombTrigger02(string asEntity)
+{
+	OpenScreenGui("09_bomb_hack02_gui.gui");
+}
+
+//STOP DISARM BOMBS
+////////////////////////
+
+////////////////////////
+//START MISC INTERACTION
+
+void UseSawOnCorpse(string asItem, string asEntity)
+{
+	AddSubTitleTrans("09_storage_room", "EventSawOnCorpse", 3.5f);
+}
+
+
+void PlayerExamineWindow(string asEntity)
+{
+	if(GetGlobalVar("07_KnowAboutGas") == 1)
+	{
+		RemoveEntityCallback("PlayerExamine","descwindow");
+		AddNotebookTask("09GasMask", "PersonalNotes", "09GasMask");
+	}
+}
+
+void PickVirusNote(string asEntity)
+{
+	SetNotebookCloseCallback("CloseNoteClarence");
+}
+void CloseNoteClarence()
+{
+	AddRadioMessage("voice_clarence", "09_02_1","voice_clarence_09_02_1.ogg");
+	AddRadioMessage("voice_clarence", "09_02_2","voice_clarence_09_02_2.ogg");
+	AddRadioMessage("voice_clarence", "09_02_3","voice_clarence_09_02_3.ogg");
+	
+	CreateTimer("DelayClarence2", 11, "DelayClarence",false);
+}
+void DelayClarence(string asTimer)
+{
+	if(asTimer == "DelayClarence2")
+	{
+		StartPlayerFearFilter(0.5f);
+		StartPlayerLookAt("shake1",2, 2);
+		SetPlayerActive(false);
+		CreateTimer("DelayClarence3", 1.5, "DelayClarence",false);
+	}
+	if(asTimer == "DelayClarence3")
+	{
+		StartPlayerLookAt("shake2",4, 4);
+		CreateTimer("DelayClarence4", 1.2, "DelayClarence",false);
+	}
+	if(asTimer == "DelayClarence4")
+	{
+		StartPlayerLookAt("shake1",5, 5);
+		CreateTimer("DelayClarence5", 1, "DelayClarence",false);
+	}
+	if(asTimer == "DelayClarence5")
+	{
+		StartPlayerLookAt("shake2",6, 6);
+		CreateTimer("DelayClarence6", 1, "DelayClarence",false);
+	}
+	if(asTimer == "DelayClarence6")
+	{
+		StartPlayerLookAt("shake1",6, 6);
+		CreateTimer("DelayClarence7", 0.7, "DelayClarence",false);
+	}
+	if(asTimer == "DelayClarence7")
+	{
+		StartPlayerLookAt("shake2",8, 8);
+		CreateTimer("DelayClarence8", 0.5, "DelayClarence",false);
+	}
+	if(asTimer == "DelayClarence8")
+	{
+		StartPlayerLookAt("shake1",7, 7);
+		CreateTimer("DelayClarence9", 0.6, "DelayClarence",false);
+	}
+	if(asTimer == "DelayClarence9")
+	{
+		StartPlayerLookAt("shake2",2.4, 2.4);
+		CreateTimer("DelayClarence10", 2, "DelayClarence",false);
+	}
+	if(asTimer == "DelayClarence10")
+	{
+		StartPlayerLookAt("shake1",1.2, 1.2);
+		CreateTimer("DelayClarence11", 2.5f, "DelayClarence",false);
+	}
+	if(asTimer == "DelayClarence11")
+	{
+		StopPlayerLookAt();
+		StopPlayerFearFilter();
+		SetPlayerActive(true);
+	}
+}
+//STOP MISC INTERACTION
+////////////////////////
+
+////////////////////////
+//START GAS
+
+void EnterGas(string asParent, string asChild)
+{
+	SetLocalVar("playeringas",1);
+}
+
+void LeaveGas(string asParent, string asChild)
+{
+	SetLocalVar("playeringas",0);
+}
+
+void GasUpdate(string asTimer)
+{
+	CreateTimer("gasdamage", 3.2f,"GasUpdate",false);	
+	
+	if(GetLocalVar("playeringas") ==0) return;
+	if(GetPlayerHasGasMask()==true) return;
+	
+	 GivePlayerDamage(5, "Poison");
+	 PlayGuiSound("player_cough",1);
+}
+
+
+//STOP GAS
+////////////////////////
+
+
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	//LEVEL INIT
+	SetMapGameNameTrans("SaveNames", "level09_storage_room");
+	SetSectorProperties("B",0.45,0.5,0.45);
+	
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset039_Factory_LargeRoom.snv", 0.01f);
+	LinkSoundEnvToSector("B", "soundenvs/EnvPreset037_Factory_MediumRoom.snv", 0.01f,10);
+	LinkSoundEnvToSector("M", "soundenvs/EnvPreset036_Factory_ShortPassage.snv", 0.01f,10);
+	LinkSoundEnvToSector("C", "soundenvs/EnvPreset002_Room.snv", 0.01f,10);
+	
+	//AREA INIT
+	AddEntityCollideCallback("Enter","Player","laserbeams","EnterLaserBeams01");
+	AddEntityCollideCallback("Enter","Player","laserbeams02","EnterLaserBeams01");
+	
+	AddEntityCollideCallback("Enter","Player","gasroom","EnterGasRoom");
+	AddEntityCollideCallback("Enter","Player","trickevent","EnterTrickEvent");
+	
+	AddEntityCollideCallback("Enter","killerplate01","dropcontainer","EnterDropContainer");
+	AddEntityCollideCallback("Leave","killerplate01","dropcontainer","LeaveDropContainer");
+	
+	AddEntityCollideCallback("Enter","Player","stopdamage","StopDamage01Enter");
+	AddEntityCollideCallback("Leave","Player","stopdamage","StopDamage01Leave");
+	
+	AddEntityCollideCallback("Enter","Player","gas","EnterGas");
+	AddEntityCollideCallback("Leave","Player","gas","LeaveGas");
+	
+	SetupDamageArea("crushplayer", 200,5, 100, 
+					false, false,
+					"BloodSplash", "Crush_Sound"); //TODO ADD SOUND
+	
+	SetupLink(	"link01", //Link name
+				"level07_residental_corridors.dae", //New map
+				"link03", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"loadscreen_corridor.jpg");
+				
+				
+	
+	//AUDIO INIT
+	for(int i=1;i<=2;i++)
+		StopSoundEntity("spiders"+i, false);
+		
+	StopSoundEntity("scare1", false);
+	StopSoundEntity("scare2", false);	
+		
+		
+	//ENTITY INIT	 
+	SetGameEntityActive("crushplayer", false);
+	SetGameEntityActive("specialbox02", false);
+	SetGameEntityActive("egg01", false);
+	
+	SetLampLit("lamp02", false, false);
+	SetLampLit("elight1", false, false);
+	
+	SetLight3DOnlyAffectInSector("florescent01_pointLight1", false);
+	
+	SetLeverCallback("eleclever02","Enter", "LeverLaserOff");
+		SetGameEntityMaxInteractDist("eleclever02", 1.4f);
+	SetLeverCallback("eleclever01","Enter", "LeverLaserOff");
+	
+	AddPickupCallback("gasmask", "PickGasMask");
+	AddPickupCallback("virus03", "PickVirusNote");
+	
+	AddUseCallback("saw01", "corpse", "UseSawOnCorpse");
+	
+	//CALLBACK INIT
+	AddEntityCallback("PlayerInteract","descbomb2","PlayerInteractBombTrigger01");
+	AddEntityCallback("PlayerInteract","descbomb1","PlayerInteractBombTrigger01");
+	
+	AddEntityCallback("PlayerInteract","descbomb3","PlayerInteractBombTrigger02");
+	AddEntityCallback("PlayerInteract","descbomb4","PlayerInteractBombTrigger02");
+	
+	AddEntityCallback("PlayerExamine","descwindow","PlayerExamineWindow");
+	
+	
+	//TEXT INIT
+	SetGameEntityDescriptionOnceTrans("laserbeams","09_storage_room","DescLaserBeams");
+	SetGameEntityDescriptionOnceTrans("laserbeams02","09_storage_room","DescLaserBeams");
+	for(int i=4;i<=4;i++)
+		SetGameEntityDescriptionOnceTrans("descbomb"+i,"09_storage_room","DescBombs");
+	SetGameEntityDescriptionOnceTrans("hangingcontainer01","09_storage_room","DescContainer");	
+	SetGameEntityDescriptionOnceTrans("killerplate01","09_storage_room","DescPlate");	
+	SetGameEntityDescriptionOnceTrans("brokengascont01","09_storage_room","DescBrokenGas");	
+	SetGameEntityDescriptionOnceTrans("eleclever01","09_storage_room","DescLever");	
+	SetGameEntityDescriptionOnceTrans("eleclever02","09_storage_room","DescLever");	
+	
+	SetGameEntityDescriptionOnceTrans("shelf01","09_storage_room","DescShelf01");	
+	SetGameEntityDescriptionOnceTrans("shelf03","09_storage_room","DescShelf03");
+	SetGameEntityDescriptionOnceTrans("shelf04","09_storage_room","DescShelf04");
+	SetGameEntityDescriptionOnceTrans("shelf05","09_storage_room","DescShelf05");
+	SetGameEntityDescriptionOnceTrans("largecrates","09_storage_room","DescLargeCrates");
+	SetGameEntityDescriptionOnceTrans("corpse","09_storage_room","DescCorpse");
+
+	
+	//VARIABLES
+	CreateLocalVar("killplayer", 0);
+	CreateLocalVar("BeamsOn", 0);
+	CreateLocalVar("dropped",0);
+	CreateLocalVar("playeringas",0);
+	
+	SetEntityHealth("egg02", 0);
+	
+	CreateTimer("stutterfix", 0.3f, "SpiderDisapear",false);
+	CreateTimer("gasdamage", 3.2f,"GasUpdate",false);
+	
+	AutoSave();
+	
+	//Debug
+	//RemoveEntityCollideCallback("Enter","Player","trickevent");
+	//AddEntityCollideCallback("Enter","Player","trickevent","EnterTrickEventOnBack");
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	SetAmbientColor(0.24,0.27,0.24);
+
+	SetSkyboxActive(false);
+			
+	SetFogActive(true);
+	SetFogCulling(true);
+	SetFogProperties(10, 		//The distance at which fog start
+			16,  		//The distance at which fog has reach max intensity
+			0.07,0.1,0.07   	//Color of fog (r,g,b)
+					//Setting this to color of the skybox
+			);
+	
+	//TEXT INIT
+	if(GetGlobalVar("07_KnowAboutGas") == 0)
+		SetGameEntityDescriptionOnceTrans("descwindow","09_storage_room","DescWindow01");
+	if(GetGlobalVar("07_KnowAboutGas") == 1)
+	{
+		SetGameEntityDescriptionOnceTrans("descwindow","09_storage_room","DescWindow02");	
+		SetGlobalVar("07_KnowAboutGas", 2);
+	}
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{
+	 AddBodyForce("killerplate01_killerplateShape","World",0,60 * 9.8,0);
+		
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+//temp
+StopPlayerFearFilter();
+}
+
+
+
+

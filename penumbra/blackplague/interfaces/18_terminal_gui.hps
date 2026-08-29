@@ -1,0 +1,330 @@
+int glCount=0;
+int glCurrentChar =0;
+
+//------------------------------------------------------------
+
+void ClickAntidoteNote(string asName, string asMessage, int alVal)
+{
+	CreateGuiTextView(	"GUI", "NoteName_Antidote", 
+				"Notes", "antidote","CloseAntidoteNote");
+
+	PlayGuiSound("gui_open_text", 0.6f);
+}
+
+void CloseAntidoteNote()
+{
+	CreateLocalVar("substancetodo",0);
+	if(GetLocalVar("substancetodo")==0)
+	{
+		AddRadioMessage("voice_clarence", "18_05_1","voice_clarence_18_05_1.ogg");	
+		
+		SetLocalVar("substancetodo",1);
+		AddNotebookTask("18SubstanceNeeded", "PersonalNotes", "18SubstanceNeeded");
+	}
+	
+	PlayGuiSound("gui_close_text", 0.6f);
+}
+
+//------------------------------------------------------------
+
+void ClickSecurityImage(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("SecurityWindow","Visible",true);
+	SetWidgetBool("SecurityWindow","Enabled",true);
+	SetAttentionWidget("SecurityWindow");
+
+	PlayGuiSound("gui_open_icon", 0.4f);	
+}
+
+void CloseSecurityWindow(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("SecurityWindow","Visible",false);
+	SetWidgetBool("SecurityWindow","Enabled",false);
+	SetAttentionWidget("");	
+	
+	PlayGuiSound("gui_close_icon", 0.4f);
+}
+
+//------------------------------------------------------------
+
+void ClickDiagram01(string asName, string asMessage, int alVal)
+{
+	SetWidgetStringTrans("DiagramWindow","Text","GUI","Header_Diagram01");
+	SetWidgetString("ImageViewer","Image","Diagram01");
+	
+	SetWidgetBool("DiagramWindow","Visible",true);
+	SetWidgetBool("DiagramWindow","Enabled",true);
+	SetAttentionWidget("DiagramWindow");
+
+	PlayGuiSound("gui_open_text", 0.6f);
+}
+
+void ClickDiagram02(string asName, string asMessage, int alVal)
+{
+	SetWidgetStringTrans("DiagramWindow","Text","GUI","Header_Diagram02");
+	SetWidgetString("ImageViewer","Image","Diagram02");
+	
+	SetWidgetBool("DiagramWindow","Visible",true);
+	SetWidgetBool("DiagramWindow","Enabled",true);
+	SetAttentionWidget("DiagramWindow");
+
+	PlayGuiSound("gui_open_text", 0.6f);
+}
+
+void CloseDiagramWindow(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("DiagramWindow","Visible",false);
+	SetWidgetBool("DiagramWindow","Enabled",false);
+	SetAttentionWidget("");	
+	
+	PlayGuiSound("gui_close_text", 0.6f);
+}
+
+//------------------------------------------------------------
+void ClickDiagnosticsImage(string asName, string asMessage, int alVal)
+{
+	SetWidgetInt("CommandBox","SelectedItem",-1);	
+	SetWidgetStringTrans("CommandBox","Text","GUI","Select Command");
+	
+	SetWidgetBool("DiagnosticsWindow","Visible",true);
+	SetWidgetBool("DiagnosticsWindow","Enabled",true);
+	SetAttentionWidget("DiagnosticsWindow");
+	
+	SetWidgetString("DiagnosticsText","Text","");	
+	
+	PlayGuiSound("gui_open_icon", 0.4f);
+}
+
+
+void CloseDiagnosticsWindow(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("DiagnosticsWindow","Visible",false);
+	SetWidgetBool("DiagnosticsWindow","Enabled",false);
+	SetAttentionWidget("");	
+	
+	PlayGuiSound("gui_close_icon", 0.4f);
+}
+
+void OpenCurrentCommand(string asName, string asMessage, int alVal)
+{
+	int lSelected = GetWidgetInt("CommandBox","SelectedItem");
+	
+	if(lSelected < 0)
+		PlayGuiSound("gui_popup_open", 0.9f);
+}
+void SelectCurrentCommand(string asName, string asMessage, int alVal)
+{
+	PlayGuiSound("gui_popup_select", 0.5f);
+}
+
+void RunCurrentCommand(string asName, string asMessage, int alVal)
+{
+	int lSelected = GetWidgetInt("CommandBox","SelectedItem");
+	if(lSelected <0)
+	{
+		WriteCommandText("DiagCommandText00");
+		PlayGuiSound("gui_button_off",0.8f);
+		return;
+	}
+	if(lSelected >=0)
+	{
+		PlayGuiSound("gui_button_on", 1);
+	}
+	lSelected++;
+	
+	WriteCommandText("DiagCommandText0"+lSelected);
+}
+
+void WriteCommandText(string asText)
+{
+	glCurrentChar =0;
+	SetWidgetInt("DiagnosticsText","MaxTextLength",glCurrentChar); 
+	SetWidgetStringTrans("DiagnosticsText","Text","GUI",asText);
+}
+
+
+
+//------------------------------------------------------------
+
+void PressUnlock(string asName, string asMessage, int alVal)
+{
+	PlayGuiSound("gui_button_on",0.8f);
+	
+	CreateGuiPopUpTrans(	"GUI","Success",
+					"GUI","Door unlocked!",
+					"GUI","OK",
+					"", "",
+					"DoSound");
+	
+	SetWidgetBool("UnlockButton","Visible",false);
+	SetWidgetBool("UnlockButton","Enabled",false);
+		
+	SetWidgetBool("DoorLabelLocked","Visible",false);
+	SetWidgetBool("DoorLabelLocked","Enabled",false);
+		
+	SetWidgetBool("DoorLabelOpen","Visible",true);
+	SetWidgetBool("DoorLabelOpen","Enabled",true);
+		
+	SetGlobalVar("19_DoorOpen",1);
+	
+	
+	SetWidgetBool("PasswordWindow","Visible",false);
+	SetWidgetBool("PasswordWindow","Enabled",false);
+}
+
+void DoSound(int xButton)
+{
+	PlayGuiSound("gui_button_ok",0.8f);
+}
+
+//------------------------------------------------------------
+
+void PressCloseTerminal(string asName, string asMessage, int alVal)
+{
+	CloseScreenGui();	
+}
+
+//------------------------------------------------------------
+
+void ClickSchmupImage(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("PasswordWindow","Visible",true);
+	SetWidgetBool("PasswordWindow","Enabled",true);
+	SetAttentionWidget("PasswordWindow");
+	
+	SetWidgetString("PasswordText","Text","");
+	
+	PlayGuiSound("gui_open_icon", 0.4f);
+}
+
+void PasswordWindowOKPressed(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("PasswordWindow","Visible",false);
+	SetWidgetBool("PasswordWindow","Enabled",false);
+	SetAttentionWidget("");	
+	
+	
+	if(StartSchmup(GetWidgetString("PasswordText","Text"))==false)
+	{
+		CreateGuiPopUp(	"Error",
+				"Incorrect Password!",
+				"OK",
+				"",
+				"PressOK");
+		
+		PlayGuiSound("gui_button_off", 1);
+	}
+}
+
+void PressOK(int xButton)
+{
+	PlayGuiSound("gui_button_ok", 1);
+}
+
+void ClosePasswordWindow(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("PasswordWindow","Visible",false);
+	SetWidgetBool("PasswordWindow","Enabled",false);
+	SetAttentionWidget("");	
+
+	PlayGuiSound("gui_close_icon", 0.4f);	
+}
+
+//------------------------------------------------------------
+
+
+
+///////////////////////////////////////
+/*This function is run once, when gui is loaded*/
+/* (This means all callbacks etc should be done here)*/
+void OnLoad()
+{
+	PlayGuiSound("gui_login", 0.8f);
+	
+	SetWidgetCallback("CloseTerminal","ButtonPressed","PressCloseTerminal");
+	
+	///////////////////
+	//Icons
+	SetWidgetCallback("AntidoteImage","MouseDoubleClick","ClickAntidoteNote");
+	
+	SetWidgetCallback("Diagram01Image","MouseDoubleClick","ClickDiagram01");
+	SetWidgetCallback("Diagram02Image","MouseDoubleClick","ClickDiagram02");
+	
+	SetWidgetCallback("SecurityImage","MouseDoubleClick","ClickSecurityImage");
+	
+	SetWidgetCallback("DiagnosticsImage","MouseDoubleClick","ClickDiagnosticsImage");
+	
+	SetWidgetCallback("SchmupImage","MouseDoubleClick","ClickSchmupImage");
+	
+	
+	///////////////////
+	//Diagram Window
+	SetWidgetCallback("CloseDiagramWindow","ButtonPressed","CloseDiagramWindow");
+	
+	for(int i=1; i<=6; ++i)
+		AddWidgetItemTrans("CommandBox", "GUI", "DiagCommand0"+i);
+		
+	///////////////////
+	//Diagnostics Window
+	SetWidgetCallback("CloseDiagnosticsWindow","ButtonPressed","CloseDiagnosticsWindow");
+	
+	SetWidgetCallback("RunCommand","ButtonPressed","RunCurrentCommand");
+	SetWidgetCallback("CommandBox","MouseDown","SelectCurrentCommand");
+	SetWidgetCallback("CommandBox","MouseUp","OpenCurrentCommand");
+	
+	///////////////////
+	//Security Window
+	SetWidgetCallback("CloseSecurityWindow","ButtonPressed","CloseSecurityWindow");
+	SetWidgetCallback("UnlockButton","ButtonPressed","PressUnlock");
+	
+	
+	if(GetGlobalVar("19_DoorOpen")==1)
+	{
+		SetWidgetBool("UnlockButton","Visible",false);
+		SetWidgetBool("UnlockButton","Enabled",false);
+		
+		SetWidgetBool("DoorLabelLocked","Visible",false);
+		SetWidgetBool("DoorLabelLocked","Enabled",false);
+		
+		SetWidgetBool("DoorLabelOpen","Visible",true);
+		SetWidgetBool("DoorLabelOpen","Enabled",true);	
+	}
+	
+	///////////////////
+	//Password Window
+	SetWidgetCallback("PasswordWindowOK","ButtonPressed","PasswordWindowOKPressed");
+	SetWidgetCallback("PasswordWindowCancel","ButtonPressed","ClosePasswordWindow");
+	
+		
+}
+
+///////////////////////////////////////
+/*This function is run when gui is started*/
+void OnStart()
+{
+	
+}
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+	if(glCurrentChar > 1000) return;
+	
+	glCount++;
+	if(glCount == 4)
+	{
+		glCount =0;
+		glCurrentChar++;
+		SetWidgetInt("DiagnosticsText","MaxTextLength",glCurrentChar);
+				
+	}
+}
+
+///////////////////////////////////////
+/*This function is run when gui exits*/
+void OnExit()
+{
+	PlayGuiSound("gui_logout", 0.5f);
+	SetLampLit("terminal01", false, true);
+}

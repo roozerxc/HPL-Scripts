@@ -1,0 +1,310 @@
+//////////////////////////
+/*CALLBACK FUNCTIONS*/
+
+//////////////////////////
+//START FUSE BOX & FUSES//
+/*Attach and detach for the 3 fuse slots, when 1 fuse in middle slot no more switching.
+ */
+void SetCompLightActive(bool abX)
+{
+	if(abX)
+	{
+		SetLight3DVisible("pointLight1",true);
+		FadeLight3D("pointLight1", 0,0.6,0,0, 0.3, 0.5); 
+	}
+	else
+	{
+		FadeLight3D("pointLight1", 0,0,0,0, 0.3, 0.3);
+	}
+		
+}
+ 
+void AttachFuse(string asArea, string asBody)
+{
+	if(StringContains(asBody, "fuse0"))
+	{
+		if(true)//GetLocalVar("fusecheck") == 0)
+		{
+			AllowAttachment();
+		
+			if(asArea == "fusestick2")
+			{
+				CreateSoundEntity("slight2","06_light_on", "slight2");
+				CreateSoundEntity("slight1","light_buzz_med", "slight1");
+				
+				SetLampLit("florescent01", true, true);
+				
+				SetSectorProperties("Office",1,1,1);
+				SetSectorProperties("Bath",0.5,0.5,0.5);
+	
+			}
+			if(asArea == "fusestick1")
+			{
+				if(GetLocalVar("chat_started")==0)
+					CreateSoundEntityAt("Entity","comscreen", "incomingchat","gui_chat_incoming");
+				
+				SetLocalVar("fusecheck", 1);
+				SetCompLightActive(true);
+				//SetLampLit("comscreen", true, true);
+				
+				/*No more deatching of fuses
+				 */
+				//StopDetachFuse();
+			}
+			if(asArea == "fusestick3")
+			{
+				SetLampLit("machineroomlamp01", true, true);
+				SetSectorProperties("Office",0.5,0.5,0.5);
+				SetSectorProperties("Bath",1,1,1);
+			}
+		}
+	}
+}
+void DetachFuse(string asArea, string asBody)
+{
+	if(true)//GetLocalVar("fusecheck") == 0)
+	{
+		if(asArea == "fusestick2")
+		{
+			SetLampLit("florescent01", false, true);
+			SetSectorProperties("Office",0.5,0.5,0.5);
+			CreateSoundEntity("slight2","06_light_off", "slight2");
+			FadeOutSoundEntity("slight1", 2);
+		}
+		if(asArea == "fusestick1")
+		{
+			StopSoundEntity("incomingchat", false);	
+			SetLocalVar("fusecheck", 0);
+			SetCompLightActive(false);
+		}
+		if(asArea == "fusestick3")
+		{
+			SetLampLit("machineroomlamp01", false, true);
+			SetSectorProperties("Bath",0.5,0.5,0.5);
+		}
+	}
+}
+/*Removes the deatching of fuses and adds new callback to interact with Com Screen
+ */
+void StopDetachFuse()
+{
+	for(int i=1;i<=3;i++)
+		SetupStickArea("fusestick"+i, 	//Name of the area
+				false, 					//If it is possible to detach the object
+				true, true,				//If the body should 1) moved 2)rotated into place.
+				false,					//If the centre must be in the area
+				0.2f,						//Time for setting pose, 0 = instant.
+				"",
+				"",		//Attach and Detach Sound
+				"",
+				"", //Attach and Detach particle system
+				"",
+				"");			//Attach and Detach callback function
+				
+	AddEntityCallback("PlayerInteract","comscreen","PlayerInteractComscreen");
+	
+	SetAreaCustomIcon("comscreen", "Item");
+}
+//STOP FUSE BOX & FUSES//
+/////////////////////////
+
+///////////////////////
+//START COM SCREEN//
+/*Plays message from DR SWAN and on second interact launches note screen
+ */
+ 
+void InteractComputer(bool abActive)
+{
+	if(abActive)
+	{
+		if(GetLocalVar("fusecheck")==1)
+		{
+			OpenScreenGui("06_swanson_gui.gui");
+		}
+		else
+		{
+			AddSubTitleTrans("06_dr_swansons_room", "EventComputerNoPower", 2.5);
+			SetLampLit("comscreen", false, false);
+		}
+	}
+	else
+	{
+		
+	}
+}
+
+/*void PlayerInteractComscreen(string asEntity)
+{
+	if(GetLocalVar("ComUsed") == 1)
+		AddSubTitle("To be the note screen thing", 2);
+		
+	if(GetLocalVar("ComUsed") == 0)
+	{
+		PlayGuiSound("global_clean_syringe", 0.8f); //GETS THE RADIO MESSAGE FROM DR SWAN
+		
+		AddNotebookNote("Items", "NoteVirus01", "Notes", "virus02");
+					 
+		SetLinkLocked("link01", false);
+		
+		SetLocalVar("ComUsed", 1);
+	}
+}*/
+//STOP COM SCREEN//
+//////////////////////
+
+
+///////////////////////
+//START WATER SOUND
+void EnterBath(string asParent, string asChild)
+{
+	FadeInSoundEntity("amb2", 1.5f);
+}
+void LeaveBath(string asParent, string asChild)
+{
+	FadeOutSoundEntity("amb2", 1.5f);
+}
+void PlayerInteractBath(string asEntity)
+{
+	if(asEntity == "showerhead")
+		PlayGuiSound("interact_shower", 0.8f);
+	if(asEntity == "sink")
+		PlayGuiSound("interact_sink", 0.6f);
+	if(asEntity == "toilet")
+		PlayGuiSound("interact_toilet", 0.9f);
+}
+//STOP WATER SOUND
+//////////////////////
+
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	//---- MAP INIT ------------
+	SetMapGameNameTrans("SaveNames", "level06_dr_swansons_room");
+	
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset004_LivingRoom.snv", 0.01f);
+	LinkSoundEnvToSector("Bath", "soundenvs/EnvPreset003_Bathroom.snv", 0.01f,10);
+	
+	
+	// LEVEL INIT
+	SetAmbientColor(0.14,0.14,0.11);
+	SetSkyboxActive(false);
+	
+	SetSectorProperties("Office",0.5,0.5,0.5);
+	SetSectorProperties("Bath",1,1,1);
+	
+	
+	//---- AREA INIT ------------
+	for(int i=1;i<=3;i++)
+	{
+		SetupStickArea("fusestick"+i, 	//Name of the area
+				true, 					//If it is possible to detach the object
+				true, true,				//If the body should 1) moved 2)rotated into place.
+				false,					//If the centre must be in the area
+				0.2f,						//Time for setting pose, 0 = instant.
+				"06_fuse_in",
+				"06_fuse_out",		//Attach and Detach Sound
+				"particle_spark_burst",
+				"particle_spark_burst", //Attach and Detach particle system
+				"AttachFuse",
+				"DetachFuse");			//Attach and Detach callback function
+	}
+				
+	AttachBodyToStickArea("fuse01","fusestick3");
+	//AttachBodyToStickArea("fuse02","fusestick3");
+	SetGameEntityActive("fuse02",false);
+	
+	//---- AREA INIT -------------------------
+	AddEntityCollideCallback("Enter","Player","bath","EnterBath");
+	AddEntityCollideCallback("Leave","Player","bath","LeaveBath");
+	
+	
+	//---- AUDIO INIT -------------------------
+	StopSoundEntity("amb2", false);
+	
+	
+	//---- ENTITY INIT ----
+	SetLampLit("comscreen", false, false);
+	SetLampLitChangeCallback("comscreen","InteractComputer");
+	SetLampLit("florescent01", false, false);
+	//SetLampLit("machineroomlamp01", true, true);
+	
+	AddEntityCallback("PlayerInteract","showerhead","PlayerInteractBath");
+	AddEntityCallback("PlayerInteract","sink","PlayerInteractBath");
+	AddEntityCallback("PlayerInteract","toilet","PlayerInteractBath");
+	
+	SetLight3DVisible("pointLight1",false);
+	
+	
+	//---- LINK INIT -----
+	SetupLinkLoadText("link01", //Link name
+			"level07_residental_corridors.dae", //New map
+			"link01", //Positon on new map
+			"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+			0.5f , 0.5f,//Fade out and in time (seconds).
+			"LoadTexts", "06_to_07",
+			"loadscreen_corridor.jpg");
+			
+	SetupLinkLockedProp("link01","interact_locked_metal_door","06_dr_swansons_room","DescDoor01Locked");
+		SetLinkLocked("link01", true);
+		
+		
+	//---- TEXT INIT ---------
+	SetGameEntityDescriptionOnceTrans("descsewer","06_dr_swansons_room","descsewer");
+	
+	SetGameEntityDescriptionOnceTrans("fusebox01","06_dr_swansons_room","DescFuseBox");
+	SetGameEntityDescriptionOnceTrans("mirror","06_dr_swansons_room","DescMirror");
+	SetGameEntityDescriptionOnceTrans("sink","06_dr_swansons_room","DescSink");
+	SetGameEntityDescriptionOnceTrans("toilet","06_dr_swansons_room","DescToilet");
+	SetGameEntityDescriptionOnceTrans("showerhead","06_dr_swansons_room","DescShowerHead");
+	SetGameEntityDescriptionOnceTrans("tv","06_dr_swansons_room","DescTV");
+	SetGameEntityDescriptionOnceTrans("bed","06_dr_swansons_room","DescBed");
+	SetGameEntityDescriptionOnceTrans("painting1","06_dr_swansons_room","DescPainting1");
+	SetGameEntityDescriptionOnceTrans("painting2","06_dr_swansons_room","DescPainting2");
+	SetGameEntityDescriptionOnceTrans("shelf","06_dr_swansons_room","DescShelf");
+	
+	
+	//---- VARIABLES -----
+	CreateLocalVar("fusecheck", 0);
+	CreateLocalVar("ComUsed", 0);
+	
+	ClearSavedMaps();
+	
+	AutoSave();
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	PlayGameMusic("Penumbra_BP_A4", 1,0.1f,true, 0);
+	
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{
+
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+	//New link setup, use no load text.
+	SetupLinkLoadText("link01", //Link name
+			"level07_residental_corridors.dae", //New map
+			"link01", //Positon on new map
+			"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+			0.5f , 0.5f,//Fade out and in time (seconds).
+			"", "",
+			"loadscreen_corridor.jpg");
+}
+
+
+
+

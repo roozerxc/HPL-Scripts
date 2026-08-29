@@ -1,0 +1,321 @@
+
+//------------------------------------
+
+void GoToTestMap(string asMap)
+{
+	CreateTimer(asMap,3,"GoToTestMapChangeEvent",false);			
+	
+	
+	StartFlash(3,4,6);
+}
+
+
+void GoToTestMapChangeEvent(string asMap)
+{
+	ChangeMap(asMap,"link01",
+			"","", 
+			2,2,"","",
+			"loadscreen_tower.jpg");
+}
+
+
+/////////////////////////////////////
+// START BEFORE TASK _ONE_ TALK
+
+void HiveMindSpeakBeforeTask01(string asTimer)
+{
+	AddRadioMessage("voice_hive", "21_01_1","voice_hive_21_01_1.ogg");
+	AddRadioMessage("voice_hive", "21_01_2","voice_hive_21_01_2.ogg");
+	AddRadioMessage("voice_hive", "21_01_3","voice_hive_21_01_3.ogg");
+	AddRadioMessage("voice_hive", "21_01_4","voice_hive_21_01_4.ogg");
+	AddRadioMessage("voice_hive", "21_01_5","voice_hive_21_01_5.ogg");
+	
+	SetRadioOnEndCallback("Talk01Done");
+	
+	//Debug:
+	//CreateTimer("level21_tower_2.dae",6,"GoToTestMap",false);		
+}
+
+void Talk01Done()
+{
+	CreateTimer("level21_tower_2.dae",2,"GoToTestMap",false);
+}
+
+// STOP BEFORE TASK _ONE_ TALK
+/////////////////////////////////////
+
+/////////////////////////////////////
+// START AFTER TASK _ONE_ TALK
+
+void HiveMindSpeakReturnFromTask01(string asTimer)
+{
+	AddRadioMessage("voice_hive", "21_02_1","voice_hive_21_02_1.ogg");
+	
+	SetRadioOnEndCallback("Talk02Done");
+	
+	//Debug:
+	//CreateTimer("level21_tower_3.dae",6,"GoToTestMap",false);		
+}
+
+void Talk02Done()
+{
+	CreateTimer("level21_tower_3.dae",2,"GoToTestMap",false);
+}
+
+// STOP BEFORE TASK _ONE_ TALK
+/////////////////////////////////////
+
+/////////////////////////////////////
+// START AFTER TASK _TWO_ TALK
+
+void HiveMindSpeakReturnFromTask02(string asTimer)
+{
+	AddRadioMessage("voice_hive", "21_04_1","voice_hive_21_04_1.ogg");
+	
+	SetRadioOnEndCallback("Talk03Done");
+	
+	//Debug:
+	//CreateTimer("level21_tower_4.dae",6,"GoToTestMap",false);		
+}
+
+void Talk03Done()
+{
+	CreateTimer("level21_tower_4.dae",3,"GoToTestMap",false);
+}
+
+// STOP BEFORE TASK _TWO_ TALK
+/////////////////////////////////////
+
+/////////////////////////////////////
+// START AFTER TASK _THREE_ TALK
+
+void HiveMindSpeakReturnFromTask03(string asTimer)
+{
+	AddRadioMessage("voice_hive", "21_07_1","voice_hive_21_07_1.ogg");
+	/*AddRadioMessage("voice_hive", "21_07_2","voice_hive_21_07_2.ogg");
+	AddRadioMessage("voice_hive", "21_07_3","voice_hive_21_07_3.ogg");
+	AddRadioMessage("voice_hive", "21_07_4","voice_hive_21_07_4.ogg");
+	AddRadioMessage("voice_hive", "21_07_5","voice_hive_21_07_5.ogg");
+	AddRadioMessage("voice_hive", "21_07_6","voice_hive_21_07_6.ogg");
+	AddRadioMessage("voice_hive", "21_07_7","voice_hive_21_07_7.ogg");
+	AddRadioMessage("voice_hive", "21_07_8","voice_hive_21_07_8.ogg");
+	AddRadioMessage("voice_hive", "21_07_9","voice_hive_21_07_9.ogg");
+	AddRadioMessage("voice_hive", "21_07_10","voice_hive_21_07_10.ogg");
+	AddRadioMessage("voice_hive", "21_07_11","voice_hive_21_07_11.ogg");*/
+	
+	SetRadioOnEndCallback("Talk04Done");
+}
+
+void Talk04Done()
+{
+	CreateTimer("level22_ending.dae",2,"GoToTestMap",false);
+}
+
+// STOP BEFORE TASK _THREE_ TALK
+/////////////////////////////////////
+
+/////////////////////////////////////
+// START FAIL TASK _ONE_ TALK
+
+void HiveMindSpeakFailedTask01(string asTimer)
+{
+	AddRadioMessage("voice_hive", "21_03_1","voice_hive_21_03_1.ogg");
+	
+	SetRadioOnEndCallback("FailTalk01Done");
+}
+
+void FailTalk01Done()
+{
+	CreateTimer("level21_tower_2.dae",2,"GoToTestMap",false);
+}
+
+
+// STOP FAIL TASK _ONE_ TALK
+/////////////////////////////////////
+
+/////////////////////////////////////
+// START FAIL TASK _TWO_ TALK
+
+void HiveMindSpeakFailedTask02(string asTimer)
+{
+	AddRadioMessage("voice_hive", "21_05_1","voice_hive_21_05_1.ogg");
+	
+	SetRadioOnEndCallback("FailTalk02Done");
+}
+
+void FailTalk02Done()
+{
+	CreateTimer("level21_tower_3.dae",2,"GoToTestMap",false);
+}
+
+
+// STOP FAIL TASK _TWO_ TALK
+/////////////////////////////////////
+
+/////////////////////////////////////
+// START FAIL TASK _THREE_ TALK
+
+void HiveMindSpeakFailedTask03(string asTimer)
+{
+	AddRadioMessage("voice_hive", "21_06_1","voice_hive_21_06_1.ogg");
+	
+	SetRadioOnEndCallback("FailTalk03Done");
+}
+
+void FailTalk03Done()
+{
+	CreateTimer("level21_tower_4.dae",2,"GoToTestMap",false);
+}
+
+
+// STOP FAIL TASK _THREE_  TALK
+/////////////////////////////////////
+
+
+//////////////////////////
+//START PLAYER JUMPING OUT
+void BeginGlitch(string asParent, string asChild)
+{
+	FadeInSoundEntity("clothsound",20);
+	
+	CreateTimer("teleport",0.7f,"DoTeleport",false);
+}
+void DoTeleport(string asTimer)
+{
+	FadeOutSoundEntity("clothsound",4);
+	
+	StartScreenShake(0.5, 0,0.1,0.1);
+	
+	PlayGuiSound("09_pitch", 1);
+	
+	TeleportPlayerToArea("glitchend"); 
+}
+//STOP PLAYER JUMPING OUT
+///////////////////////////
+
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	//MAP INIT
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset025_Psychotic.snv", 0.01f);
+	
+	/////////////////////////////////
+	//DREAM INIT
+	StartDreamFilter(0.67f, 0);
+	
+	
+	
+	SetPlayerActive(true);
+	SetWideScreenActive(false);
+	StopPlayerLookAt();
+	
+	SetSkyboxActive(true);
+	SetSkybox("aliencube");
+	SetSkyboxColor(0.8,0.8,0.8,1);
+	SetAmbientColor(0.4,0.4,0.4);
+	SetFogActive(false);
+	
+	StopSoundEntity("clothsound", false);
+	
+	AddEntityCollideCallback("Enter","Player","glitchbegin","BeginGlitch");
+	
+	SetMapGameNameTrans("SaveNames", "level21_hivemind_01");
+	
+	SetGlobalVar("20_BeenToHiveMind", 1);
+	
+	//Debug
+	//SetGlobalVar("21_CurrentTask",11);
+}	
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	ClearSavedMaps();
+	
+	SetNoFallDamage(true);
+	
+	//SetGlobalVar("21_CurrentTask",5);
+	
+	//See what message to start
+	switch(GetGlobalVar("21_CurrentTask"))
+	{
+		//Entering map
+		case 0:
+			PlayGameMusic("Penumbra_BP_C8", 0.8f,0.3f,true, 0);
+			AddSubTitleTrans("21_hivemind", "01_Start01",5);
+			AddSubTitleTrans("21_hivemind", "01_Start02",3);
+			CreateTimer("startmessage",10, "HiveMindSpeakBeforeTask01",false);
+			break;		
+		
+		//Failing task one
+		case 10:
+			PlayGameMusic("Penumbra_BP_PS12", 1,0.3f,false, 0);
+			SetSkyboxColor(0.3,0.3,0.4,1);
+			SetAmbientColor(0.1,0.1,0.15);
+			FadeLight3D("pointLight1",0.3,0.3,0.4,1, 300, 0.01);
+			CreateTimer("startmessage",3, "HiveMindSpeakFailedTask01",false);
+			break;		
+		//Completing task one
+		case 11:
+			PlayGameMusic("Penumbra_BP_C6", 0.8f,0.3f,true, 0);
+			SetSkyboxColor(0.8,0.8,0.8,1);
+			SetAmbientColor(0.4,0.4,0.4);
+			FadeLight3D("pointLight1",1,1,1,1, 600, 0.01);
+			CreateTimer("startmessage",5, "HiveMindSpeakReturnFromTask01",false);
+			break;		
+		
+		//Failing task two
+		case 20:
+			PlayGameMusic("Penumbra_BP_PS12", 1,0.3f,false, 0);
+			SetSkyboxColor(0.3,0.3,0.4,1);
+			SetAmbientColor(0.1,0.1,0.15);
+			FadeLight3D("pointLight1",0.3,0.3,0.4,1, 300, 0.01);
+			CreateTimer("startmessage",3, "HiveMindSpeakFailedTask02",false);
+			break;		
+		//Completing task two
+		case 21:
+			PlayGameMusic("Penumbra_BP_C6", 0.8f,0.3f,true, 0);
+			SetSkyboxColor(0.8,0.8,0.8,1);
+			SetAmbientColor(0.4,0.4,0.4);
+			FadeLight3D("pointLight1",1,1,1,1, 600, 0.01);
+			CreateTimer("startmessage",5, "HiveMindSpeakReturnFromTask02",false);
+			break;	
+		
+		//Failing task three
+		case 30:
+			SetPlayerPose("Stand", true);
+			PlayGameMusic("Penumbra_BP_PS12", 1,0.3f,false, 0);
+			SetSkyboxColor(0.3,0.3,0.4,1);
+			SetAmbientColor(0.1,0.1,0.15);
+			FadeLight3D("pointLight1",0.3,0.3,0.4,1, 300, 0.01);
+			CreateTimer("startmessage",3, "HiveMindSpeakFailedTask03",false);
+			break;		
+		//Completing task three
+		case 31:
+			PlayGameMusic("Penumbra_BP_C7", 0.8f,0.3f,true, 0);
+			SetSkyboxColor(0.9,0.9,0.9,1);
+			SetAmbientColor(0.5,0.5,0.4);
+			FadeLight3D("pointLight1",1,1,0.95,1, 600, 0.01);
+			CreateTimer("startmessage",5, "HiveMindSpeakReturnFromTask03",false);
+			break;		
+	}
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+	if(GetPlayerHealth() < 60)
+	{
+		SetPlayerHealth(100);
+	}
+}
+
+void OnExit()
+{
+	SetNoFallDamage(false);	
+}

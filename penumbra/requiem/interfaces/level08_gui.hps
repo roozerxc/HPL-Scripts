@@ -1,0 +1,117 @@
+//---------------------------------------------
+
+void ButtonPress(string asName, string asMessage, int alVal)
+{
+	PlayGuiSound("gui_bomb_click",0.6f);
+	
+	string[] sButtons = {"Button0", "Button1", "Button2", 
+						 "Button3", "Button4", "Button5", 
+						"Button6", "Button7", "Button8", 
+						"Button9"}; 
+
+	AddLocalVar("GUIButton", 1);
+	
+	switch(GetLocalVar("GUIButton"))
+	{
+		case 1:
+			if(asName == "Button6")
+				AddLocalVar("GUICodeCorrect", 1);
+		break;
+		
+		case 2:
+			if(asName == "Button4")
+				AddLocalVar("GUICodeCorrect", 1);
+		break;
+		
+		case 3:
+			if(asName == "Button9")
+				AddLocalVar("GUICodeCorrect", 1);
+		break;
+		
+		case 4:
+			if(asName == "Button7")
+				AddLocalVar("GUICodeCorrect", 1);
+		break;
+	}
+
+	/*Four key pressed and check if it was the right sequence
+	 */
+	if(GetLocalVar("GUIButton") == 4)
+	{
+		if(GetLocalVar("GUICodeCorrect") == 4)
+		{	
+			SetDoorLocked("storage02", false);
+			
+			PlayGuiSound("gui_bomb_desarm",0.7f);
+			
+			CreateSoundEntity("unlockcabinet","exp08_unlock_cabinet", "unlockcabinet02");
+			CreateSoundEntity("unlockcabinet2","exp05_spark", "unlockcabinet02");
+	
+			CreateTimer("openstorage02", 0.1f, "openstorage02",false);
+			
+			AddBodyImpulse("storage02_doorShape", "World", -3,0,0);
+			
+			SetGameEntityActive("keypad", false);
+			
+			CloseScreenGui();	
+		}
+		else
+		{
+			SetLocalVar("GUIButton", 0);
+			SetLocalVar("GUICodeCorrect", 0);
+		
+			PlayGuiSound("gui_button_off",0.6f);
+		}
+	}
+}
+
+
+
+//---------------------------------------------
+
+void CloseMainWindow(string asName, string asMessage, int alVal)
+{
+	PlayGuiSound("gui_bomb_click",0.6f);
+	
+	CloseScreenGui();	
+}
+
+//------------------------------------------------------------
+
+
+///////////////////////////////////////
+/*This function is run once, when gui is loaded*/
+/* (This means all callbacks etc should be done here)*/
+void OnLoad()
+{
+	for(int i=0;i<=9;i++)
+	{
+		SetWidgetBool("Button"+i,"Enabled",true);
+		SetWidgetCallback("Button"+i,"ButtonPressed","ButtonPress");
+	}
+		
+	SetWidgetCallback("CloseMainWindow","ButtonPressed","CloseMainWindow");
+	SetWidgetBool("CloseMainWindow","Enabled",true);
+}
+
+///////////////////////////////////////
+/*This function is run when gui is started*/
+void OnStart()
+{
+	
+}
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+
+}
+
+///////////////////////////////////////
+/*This function is run when gui exits*/
+void OnExit()
+{
+	SetLocalVar("GUIButton", 0);
+	SetLocalVar("GUICodeCorrect", 0);
+}

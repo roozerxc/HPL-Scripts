@@ -1,0 +1,140 @@
+//-----------------------------------------------
+
+void ClickVirusNoteFile(string asName, string asMessage, int alVal)
+{
+	CreateGuiTextView("Items", "NoteVirus03", "Notes", "virus03","DoSound");
+	
+	PlayGuiSound("gui_open_text", 0.6f);
+}
+
+void DoSound()
+{
+	PlayGuiSound("gui_close_text", 0.6f);
+}
+//-----------------------------------------------
+
+void ClickPatientReport1File(string asName, string asMessage, int alVal)
+{
+	PlayGuiSound("gui_button_off", 1);
+	
+	CreateGuiPopUpTrans(	"GUI","Error",
+				"GUI","CorruptFile",
+				"GUI","OK",
+				"", "",
+				"DoSound2");
+}
+
+void DoSound2(int xButton)
+{
+	PlayGuiSound("gui_button_ok", 1);
+}
+void ClickPatientReport2File(string asName, string asMessage, int alVal)
+{
+	CreateGuiTextView("Items", "NoteChemicalTests", "Notes", "chemicaltests","DoSound");
+	
+	PlayGuiSound("gui_open_text", 0.6f);
+}
+
+//------------------------------------------------------------
+
+void OpenChat(int alButton)
+{
+	SetLocalVar("chat_started",1);
+	
+	PlayGuiSound("general_chat_start",1);
+	
+	SetWidgetBool("ChatWindow","Visible",true);
+	SetWidgetBool("ChatWindow","Enabled",true);
+	SetAttentionWidget("ChatWindow");	
+	
+	//TODO: Here should be the real messages.
+		AddRadioMessage(" ", " ","general_static_start1.ogg");
+	AddRadioMessage("voice_swanson", "11_01_1","voice_swanson_11_01_1.ogg");
+		AddRadioMessage(" ", " ","general_static_misc4.ogg");
+	AddRadioMessage("voice_swanson", "11_01_2","voice_swanson_11_01_2.ogg");
+	AddRadioMessage("voice_swanson", "11_01_3","voice_swanson_11_01_3.ogg");
+		AddRadioMessage(" ", " ","general_static_misc2.ogg");
+	AddRadioMessage("voice_swanson", "11_01_4","voice_swanson_11_01_4.ogg");
+	
+	SetRadioOnEndCallbackGui("ChatOver");
+	
+	StopSoundEntity("incomingchat", false);	
+}
+
+void ChatOver()
+{
+	PlayGuiSound("gui_chat_end",1);
+	
+	SetWidgetBool("ChatWindow","Visible",false);
+	SetWidgetBool("ChatWindow","Enabled",false);
+	SetAttentionWidget("");	
+	
+	SetWidgetBool("VirusFile","Visible",true);
+	SetWidgetBool("VirusFile","Enabled",true);
+	
+	AddRadioMessage("voice_clarence", "11_01_1","voice_clarence_11_01_1.ogg");
+	
+	SetLinkLocked("link01", false);
+}
+
+//-----------------------------------------------
+
+void PressCloseTerminal(string asName, string asMessage, int alVal)
+{
+	CloseScreenGui();	
+}
+
+//------------------------------------------------------------
+
+
+///////////////////////////////////////
+/*This function is run once, when gui is loaded*/
+/* (This means all callbacks etc should be done here)*/
+void OnLoad()
+{
+	PlayGuiSound("gui_login", 0.8f);
+	
+	SetWidgetCallback("CloseTerminal","ButtonPressed","PressCloseTerminal");
+		
+	//Files
+	SetWidgetCallback("VirusNoteFile","MouseDoubleClick","ClickVirusNoteFile");
+	SetWidgetCallback("PatientReport1File","MouseDoubleClick","ClickPatientReport1File");
+	SetWidgetCallback("PatientReport2File","MouseDoubleClick","ClickPatientReport2File");
+	
+	
+	//Chat
+	CreateLocalVar("chat_started",0);
+	
+	if(GetLocalVar("chat_started")==0)
+	{
+		CreateGuiPopUpTrans(	"GUI","Attention",
+					"GUI","IncomingChat",
+					"GUI","Answer",
+					"", "",
+					"OpenChat");
+		
+	}
+}
+
+///////////////////////////////////////
+/*This function is run when gui is started*/
+void OnStart()
+{
+	
+}
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+
+}
+
+///////////////////////////////////////
+/*This function is run when gui exits*/
+void OnExit()
+{
+	PlayGuiSound("gui_logout", 0.5f);
+	
+	SetLampLit("terminal01", false, true);
+}

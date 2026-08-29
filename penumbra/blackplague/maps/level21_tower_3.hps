@@ -1,0 +1,418 @@
+
+/////////////////////////////////////////////
+// START PULL LEVER
+
+void PullLever(string asName, int alType, int alState)
+{
+	if(alState != 1 || GetLocalVar(asName)==1) return;
+	
+	PlaySoundEntity(asName+"sound", false);
+	StopSoundEntity(asName+"sound2", false);
+	
+	CreateParticleSystem(asName+"steam", "particle_tower_steam",asName+"area",1,1,1);
+	
+	SetGameEntityActive(asName+"damage", true);
+	
+	CreateTimer(asName, 5, "PullLeverOver", false);	
+	
+	SetLocalVar(asName,1);
+}
+
+void PullLeverOver(string asName)
+{
+	FadeOutSoundEntity(asName+"sound", 6);
+	PlaySoundEntity(asName+"sound2", false);
+	
+	KillParticleSystem(asName+"steam");
+	
+	SetLocalVar(asName,0);
+	SetGameEntityActive(asName+"damage", false);
+}
+
+// STOP PULL LEVER
+/////////////////////////////////////////////
+
+
+/////////////////////////////////////////////
+// START RING BELL
+
+void PullBellLever(string asName, int alType, int alState)
+{
+	if(alState != 1 || GetLocalVar("bell")==1) return;
+	
+	CreateSoundEntity("bell","21_bell_toll1","bell");
+	
+	CreateTimer("bell",18,"BellTollOver",false);
+	
+	SetLocalVar("bell",1);
+	
+	if(GetLocalVar("enemydead")==0)
+		AddSubTitleTrans("21_hivemind", "EventRingBell",3.5f);
+	
+	CreateParticleSystem("towerparticle", "particle_tower_calling.ps", "towerparticle",1,1,1);
+	
+	if(GetLocalVar("InfInArea")==0 && GetLocalVar("enemydead")==0)
+	{
+		SetGameEntityActive("enemy01",false);
+		SetGameEntityActive("enemy02",true);
+		SetGameEntityActive("switchinfected",false);
+	}
+	
+	if(GetLocalVar("patrolchange")==0)
+	{
+		ClearEnemyPatrolNodes("enemy01");
+		AddEnemyPatrolNode("enemy01","pCube78",30,"");
+		AddEnemyPatrolNode("enemy01","pCube81",30,"");
+		
+		ClearEnemyPatrolNodes("enemy02");
+		AddEnemyPatrolNode("enemy02","pCube78",30,"");
+		AddEnemyPatrolNode("enemy02","pCube81",30,"");
+		
+		SetLocalVar("patrolchange",1);
+	}
+}
+
+void BellTollOver(string asTimer)
+{
+	KillParticleSystem("towerparticle");
+	
+	SetLocalVar("bell",0);
+}
+
+// START RING BELL
+/////////////////////////////////////////////
+
+
+/////////////////////////////////////////////
+// START DEATH EVENT
+
+
+void EnemyDeath(string asEnemy)
+{
+	SetLocalVar("enemydead",1);
+	
+	if(GetGlobalVar("21_CurrentTask")==20)
+	{
+		CreateTimer("death",6,"StartFailQuick",false);
+	}
+	
+	if(GetLocalVar("checkeddoor")==0) return;
+	
+	CreateTimer("death",10,"StartDeath",false);
+}
+
+void StartFailQuick(string asTimer)
+{
+	FailTask();	
+}
+
+
+void PlayerInteractDoor(string asEntity)
+{
+	SetLocalVar("checkeddoor",1);
+	
+	if(GetLocalVar("enemydead")==0) return;
+	
+	CreateTimer("death",10,"StartDeath",false);
+}
+
+void BreakDoor(string asEntity)
+{
+	PlayGameMusic("Penumbra_BP_PS13", 1,0.4f,false, 10);
+	
+	SetGameEntityDescriptionOnceTrans("brittledoor01","","");	//No more desc on door as its broken.
+	
+	SetLocalVar("enemydead", 1);	//No more message when pulling lever
+}
+void StartDeath(string asTimer)
+{
+	SetLocalVar("deathstarted",1);
+	
+	AddSubTitleTrans("21_hivemind","ThirstDeath01",6);
+	AddSubTitleTrans("21_hivemind","ThirstDeath02",6);
+	AddSubTitleTrans("21_hivemind","ThirstDeath03",3);
+	
+	CreateTimer("death",1,"Death02",false);		
+	
+	StartFlash(1,0,1);
+	
+	CreateTimer("hb1",2, "HeartBeat", false);
+}
+
+void Death02(string asTimer)
+{
+	TeleportPlayerToArea("death01");
+	StartPlayerFearFilter(0.5);
+	
+	CreateTimer("death",4,"Death03",false);
+}
+
+
+void Death03(string asTimer)
+{
+	StartPlayerFearFilter(1);
+	StartFlash(1,0,1);
+	
+	
+	CreateTimer("death",1,"Death04",false);
+	
+	DestroyTimer("hb1");
+	CreateTimer("hb1",1, "HeartBeat", false);
+	CreateTimer("hb2",2, "HeartBeat", false);
+}
+
+void Death04(string asTimer)
+{
+	TeleportPlayerToArea("death02");
+	CreateTimer("death",6+3,"Death05",false);
+}
+
+void Death05(string asTimer)
+{
+	DestroyTimer("hb1");
+	DestroyTimer("hb2");
+	
+	StopPlayerFearFilter();
+	FailTask();
+}
+
+void HeartBeat(string asTimer)
+{
+	PlayGuiSound("player_heartbeat", 1);	
+	CreateTimer(asTimer,2, "HeartBeat", false);
+}
+
+// STOP DEATH EVENT
+/////////////////////////////////////////////
+
+
+///////////////////////////////////
+// START EXIT MAP
+
+
+void EnterExit(string asParent, string asChild)
+{
+	SetGlobalVar("21_CurrentTask",21);
+	SetPlayerActive(false);
+	CreateTimer("exit",1.2,"GoToTowerChangeEvent",false);			
+	
+	StartFlash(1.2,4,6);
+}
+
+void FailTask()
+{
+	SetGlobalVar("21_CurrentTask",20);
+	SetPlayerActive(false);
+	CreateTimer("exit",1.2,"GoToTowerChangeEvent",false);			
+	
+	StartFlash(1.2,4,6);
+}
+
+
+
+void GoToTowerChangeEvent(string asMap)
+{
+	SetPlayerActive(true);
+	ChangeMap("level21_tower_1.dae","link01",
+			"","", 
+			2,2,"","",
+			"loadscreen_tower.jpg");
+}
+
+// STOP EXIT MAP
+///////////////////////////////////
+
+
+///////////////////////////////////
+// START ENEMY START
+
+void EnterStartEnemy(string asParent, string asChild)
+{
+	RemoveEntityCollideCallback("Enter",asParent, asChild);
+	
+	SetGameEntityActive("enemy03",false);
+	
+	SetGameEntityActive("enemy01",true);
+}
+
+void SwitchInfectedEnter(string asParent, string asChild)
+{
+	//AddSubTitle("inf in",1);
+	SetLocalVar("InfInArea", 1);
+}
+void SwitchInfectedLeave(string asParent, string asChild)
+{
+	//AddSubTitle("inf out",1);
+	SetLocalVar("InfInArea", 0);
+}
+// STOP ENEMY START
+///////////////////////////////////
+
+void DisableInf(string asParent, string asChild)
+{
+	SetGameEntityActive("enemy03",false);
+	
+	RemoveEntityCollideCallback("Enter","enemy03","removeinf1");
+}
+
+void Whisper(string asTimer)
+{
+	SetLocalVar("RanWhisper", RandInt(1, 6));
+	
+	switch(GetLocalVar("RanWhisper"))
+	{
+		case 1:
+			PlayGuiSound("horror_whisper_messhall", 0.8f);
+			CreateTimer("whisper",25,"Whisper",false);
+		break;
+		
+		case 2:
+			PlayGuiSound("horror_whisper_vent", 0.8f);
+			CreateTimer("whisper",30,"Whisper",false);
+		break;
+		
+		case 3:
+			PlayGuiSound("horror_1_whisper_infirmary", 0.8f);
+			CreateTimer("whisper",35,"Whisper",false);
+		break;
+		
+		case 4:
+			PlayGuiSound("horror_2_whisper_sewer", 0.8f);
+			CreateTimer("whisper",40,"Whisper",false);
+		break;
+		
+		case 5:
+			PlayGuiSound("horror_3_22", 0.8f);
+			CreateTimer("whisper",50,"Whisper",false);
+		break;
+		
+		case 6:
+			PlayGuiSound("horror_4_22", 0.8f);
+			CreateTimer("whisper",60,"Whisper",false);
+		break;
+	}
+}
+
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	/////////////////////////////////
+	//MAP INIT
+	SetSkyboxActive(true);
+	SetSkybox("aliencube");
+	SetSkyboxColor(0.8,0.8,0.8,1);
+	SetAmbientColor(0.4,0.4,0.4);
+
+	SetSkyboxActive(true);
+	
+	SetMapGameNameTrans("SaveNames", "level21_hivemind_03");
+	
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset025_Psychotic.snv", 0.01f);
+	
+	/////////////////////////////////
+	//DREAM INIT
+	StartDreamFilter(0.67f, 0);
+	
+	
+	/////////////////////////////////
+	//ENEMY INIT
+	SetGameEntityActive("enemy01",false);
+	SetGameEntityActive("enemy02",false);
+	
+	AddEnemyPatrolNode("enemy01","pCube36",5,"");
+	AddEnemyPatrolNode("enemy01","pCube42",5,"");
+	AddEnemyPatrolNode("enemy01","pCube45",10,"");
+	
+	AddEnemyPatrolNode("enemy02","pCube36",5,"");
+	AddEnemyPatrolNode("enemy02","pCube42",5,"");
+	AddEnemyPatrolNode("enemy02","pCube45",10,"");
+	
+	AddEnemyPatrolNode("enemy03","pCube43",5,"");
+	AddEnemyPatrolNode("enemy03","pCube45",5,"");
+	
+	/////////////////////////////////
+	//MISC INIT
+	
+	AddEntityCollideCallback("Enter","enemy01","switchinfected","SwitchInfectedEnter");
+	AddEntityCollideCallback("Leave","enemy01","switchinfected","SwitchInfectedLeave");
+	
+	AddEntityCollideCallback("Enter","enemy03","removeinf1","DisableInf");
+	
+	AddEntityCollideCallback("Enter","Player","exit","EnterExit");
+	
+	AddEntityCollideCallback("Enter","Player","startenemy","EnterStartEnemy");
+	
+	AddEntityCallback("PlayerInteract","brittledoor01","PlayerInteractDoor");
+	
+	AddEntityCallback("OnBreak","brittledoor01","BreakDoor");
+	
+	SetEnemyDeathCallback("enemy01","EnemyDeath");
+	SetEnemyDeathCallback("enemy02","EnemyDeath");
+	
+	CreateTimer("whisper",5,"Whisper",false);
+	
+	/////////////////////////////////
+	//VAR INIT
+	CreateLocalVar("bell",0);
+	CreateLocalVar("patrolchange",0);
+	CreateLocalVar("enemydead",0);
+	CreateLocalVar("checkeddoor",0);
+	CreateLocalVar("deathstarted",0);
+	CreateLocalVar("InfInArea", 0);
+	CreateLocalVar("RanWhisper", 0);
+	
+	
+	/////////////////////////////////
+	//DOOR INIT
+	SetDoorLocked("brittledoor01", true);
+	SetDoorLockedProperties("brittledoor01","21_hivemind","EventDoorBrittleDoorLocked",
+				"interact_closed_door",true);
+	SetGameEntityDescriptionOnceTrans("brittledoor01","21_hivemind","DescBrittleDoor");
+
+	
+	/////////////////////////////////
+	//BELL INIT
+	SetLeverCallback("lever03","Enter","PullBellLever");
+	
+	
+	/////////////////////////////////
+	//LEVER INIT
+	for(int i=1; i<=2; ++i)
+	{
+		SetLeverCallback("lever0"+i,"Enter","PullLever");
+		StopSoundEntity("lever0"+IntToString(i)+"sound",false);
+		CreateLocalVar("lever0"+i,0);
+		
+		SetGameEntityActive("lever0"+IntToString(i)+"damage", false);
+		SetupDamageArea("lever0"+IntToString(i)+"damage",40, 4,10,false, false, "BloodSplash","");
+	}
+	
+	/////////////////////////////////
+	//Player Thoughts
+	if(GetGlobalVar("21_CurrentTask") == 20)
+	{
+		AddSubTitleTrans("21_hivemind", "PlayerDeathComment02_01", 8);
+	}
+}	
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	PlayGameMusic("Penumbra_BP_A16", 1,0.3f,true, 0);
+	
+	AutoSave();
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+	if(GetPlayerHealth() < 60)
+	{
+		SetPlayerHealth(100);
+	}
+}

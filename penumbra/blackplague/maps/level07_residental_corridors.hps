@@ -1,0 +1,1334 @@
+//////////////////////////
+/*CALLBACK FUNCTIONS*/
+///////////////////////////
+//START SELF OPENING DOORS
+void EnterOpenDoor(string asParent, string asChild)
+{
+	if(asChild == "opendoor1")
+	{
+		if(GetGlobalVar("07_security_door") == 2)
+		{
+			SetJointControllerActive("securitydoor01_sjoint1","closed", false);
+			SetJointControllerActive("securitydoor01_sjoint2","closed", false);
+	
+			SetJointControllerActive("securitydoor01_sjoint1","opened", true);
+			SetJointControllerActive("securitydoor01_sjoint2","opened", true);
+			
+			//PlayGuiSound("door_code_correct", 0.6f);
+			
+			RemoveNotebookTask("07_emergancy_door");
+		}
+		else
+		{
+			//PlayGuiSound("door_code_incorrect", 1);
+		}
+	}
+	
+	if(asChild == "opendoor2")
+	{
+		SetJointControllerActive("airlockdoor01_joint1","closed", false);
+		SetJointControllerActive("airlockdoor01_joint2","closed", false);
+	
+		SetJointControllerActive("airlockdoor01_joint1","opened", true);
+		SetJointControllerActive("airlockdoor01_joint2","opened", true);
+	}
+	
+	if(asChild == "opendoor3")
+	{
+		SetJointControllerActive("airlockdoor02_joint1","closed", false);
+		SetJointControllerActive("airlockdoor02_joint2","closed", false);
+	
+		SetJointControllerActive("airlockdoor02_joint1","opened", true);
+		SetJointControllerActive("airlockdoor02_joint2","opened", true);
+	
+		if(GetGlobalVar("TurnOffGas") == 0)
+		{
+			SetLocalVar("GasEffectOn", 1);
+		
+			SetLocalVar("GasOver", 0);	//Check if gas is removed in airlock
+		
+			//if(GetLocalVar("GasMaskOn") == 0)
+			//	SetGameEntityActive("gaspain", true);
+			SetLocalVar("GasPainActive",true);
+		
+	
+			DestroyTimer("gaseffect");
+			CreateTimer("gaseffect", 1, "GasEffect",false);
+		}
+	}
+}
+void LeaveOpenDoor(string asParent, string asChild)
+{
+	if(asChild == "opendoor1")
+	{
+		if(GetGlobalVar("07_security_door") == 2)
+		{
+			SetJointControllerActive("securitydoor01_sjoint1","opened", false);
+			SetJointControllerActive("securitydoor01_sjoint2","opened", false);
+	
+			SetJointControllerActive("securitydoor01_sjoint1","closed", true);
+			SetJointControllerActive("securitydoor01_sjoint2","closed", true);
+		}
+		else
+		{
+			//NULL AT THE MOMENT
+		}
+	}
+	if(asChild == "opendoor2")
+	{
+		SetJointControllerActive("airlockdoor01_joint1","opened", false);
+		SetJointControllerActive("airlockdoor01_joint2","opened", false);
+	
+		SetJointControllerActive("airlockdoor01_joint1","closed", true);
+		SetJointControllerActive("airlockdoor01_joint2","closed", true);
+	}
+	if(asChild == "opendoor3")
+	{
+		SetJointControllerActive("airlockdoor02_joint1","opened", false);
+		SetJointControllerActive("airlockdoor02_joint2","opened", false);
+	
+		SetJointControllerActive("airlockdoor02_joint1","closed", true);
+		SetJointControllerActive("airlockdoor02_joint2","closed", true);
+	
+		if(GetGlobalVar("TurnOffGas") == 0)
+		{
+			SetLocalVar("GasEffectOn", 0);
+		
+			//DestroyTimer("gaseffect");
+			CreateTimer("gaseffect", 1, "GasEffect",false);
+		}
+	}
+}
+//STOP SELF OPENING DOORS
+////////////////////////////
+
+////////////////////////////
+//START EMERGANCY DOOR
+
+void ExamineEmergancyDoor(string asEntity)
+{
+	RemoveEntityCallback("PlayerInteract","linkemergency");
+	RemoveEntityCallback("PlayerExamine","linkemergency");
+	
+	AddNotebookTask("07_emergancy_door","PersonalNotes", "07EmergancyDoor");
+}
+
+
+//STOP EMERGANCY DOOR
+////////////////////////////
+
+///////////////////////////////////
+//START GAS EFFECTS AND DAMAGE
+/*Gas spreads in the air lock as door open, player starts to take damage if no gas mask active
+ */
+void GasEffect(string asTimer)
+{
+	if(GetLocalVar("GasEffect") > 3)
+	{
+		SetLocalVar("GasEffect", 3);
+		return;
+	}
+	if(GetLocalVar("GasEffect") < 0)
+	{
+		SetLocalVar("GasEffect", 0);
+		return;
+	}
+	
+	/*Add the gas
+	 */
+	if(GetLocalVar("GasEffectOn") == 1)
+	{
+		switch(GetLocalVar("GasEffect"))
+		{
+			case 0:
+				SetGameEntityActive("opendoor2", false);
+			break;
+		
+			case 1:
+				CreateParticleSystem("gaseffect1", "particle_gas_spread", "gaseffect1",1,1,1);
+				//SetupDamageArea("gaspain", 3, 1, 10, false, true,"poison","player_cough");
+			break;
+		
+			case 2:
+				CreateParticleSystem("gaseffect2", "particle_gas_spread", "gaseffect2",1,1,1);
+				//SetupDamageArea("gaspain", 6, 1, 10, false, true,"poison","player_cough");
+			break;
+		
+			case 3:
+				CreateParticleSystem("gaseffect3", "particle_gas_spread", "gaseffect3",1,1,1);
+				//SetupDamageArea("gaspain", 10, 1, 10, false, true,"poison","player_cough");
+			break;
+		}
+		
+		AddLocalVar("GasEffect", 1);
+	}
+	
+	/*Remove the gas
+	 */
+	if(GetLocalVar("GasEffectOn") == 0)
+	{
+		switch(GetLocalVar("GasEffect"))
+		{
+			case 0:
+				KillParticleSystem("gaseffect3");
+				//SetGameEntityActive("gaspain", false);
+				SetLocalVar("GasPainActive",false);
+		
+				
+				SetLocalVar("GasOver", 1); //No damage will be dealt when player removes gas mask in air lock as gas is removed
+				SetGameEntityActive("opendoor2", true);
+			break;
+		
+			case 1:
+				KillParticleSystem("gaseffect2");
+				//SetupDamageArea("gaspain", 3, 1, 10, false, true,"poison","player_cough");
+			break;
+		
+			case 2:
+				KillParticleSystem("gaseffect1");
+				//SetupDamageArea("gaspain", 6, 1, 10, false, true,"poison","player_cough");
+				CreateSoundEntity("cleangas2","07_gas_cleaning", "cleangas2");
+			break;
+			
+			case 3:
+				CreateSoundEntity("cleangas1","07_gas_cleaning", "cleangas1");
+			break;
+		}
+		
+		AddLocalVar("GasEffect", -1);
+	}
+	
+	CreateTimer("gaseffect", 0.5f, "GasEffect",false);
+	
+	/*Change desc for window in level 09
+	 */
+	if(GetGlobalVar("07_KnowAboutGas") == 0)
+		SetGlobalVar("07_KnowAboutGas", 1);
+}
+//STOP GAS EFFECTS AND DAMAGE
+/////////////////////////////////
+
+
+//////////////////////////
+//START USING GAS MASK
+/*void PutOnMask(string asItem, string asEntity)
+{
+	if(GetGlobalVar("TurnOffGas") == 0)
+	{
+		if(GetLocalVar("GasMaskOn") == 1)
+		{
+			SetLocalVar("GasMaskOn", 0);
+		
+			AddSubTitle("GAS MASK IS OFF!", 1); //TEMP
+
+			//SetGameEntityActive("gasdeath", true);
+			
+		
+			//Give damage to player if gas has not been removed from air lock yet
+			if(GetLocalVar("GasOver") == 0)
+				SetGameEntityActive("gaspain", true);
+		
+			DestroyTimer("masksound");
+		}
+		else
+		{
+			SetLocalVar("GasMaskOn", 1);
+		
+			AddSubTitle("GAS MASK IS ON!", 1); //TEMP
+		
+			SetGameEntityActive("gasdeath", false);
+			SetGameEntityActive("gaspain", false);
+		
+			CreateTimer("masksound", 0.5f, "MaskSound",false);
+		}
+	}
+	
+}
+void MaskSound(string asTimer)
+{
+	PlayGuiSound("player_gasmask_breath",1);
+	
+	CreateTimer("masksound", 1.8f, "MaskSound",false);
+}*/
+
+//STOP USING GAS MASK
+////////////////////////
+
+////////////////////////////////
+//START LOCKED MIDDLE DOOR
+void UnLockMiddleDoor(string asParent, string asChild)
+{
+	SetDoorLocked("storagedoor04", false);
+}
+//STOP LOCKED MIDDLE DOOR
+//////////////////////////////
+
+
+////////////////////
+//START LIBRARY DOOR
+
+void PlayerInteractLibraryDoor(string asEntity)
+{
+	RemoveEntityCallback("PlayerInteract","link06");
+	
+	CreateLocalVar("addscannertodo",0);
+	if(GetLocalVar("addscannertodo")==0)
+	{
+		SetLocalVar("addscannertodo",1);
+		RemoveNotebookTask("06FindLibrary");
+		AddNotebookTask("07EyeAndHandScanner", "PersonalNotes", "07EyeAndHandScanner");
+	}
+}
+
+void UseScanner(string asItem, string asEntity)
+{
+	if(asItem =="head01")
+	{
+		ScanEffect(2); //DO SCAN EFFECT AT EYE PANEL
+		
+		CreateTimer("eye",1.5f,"ScanEnd",false);
+		
+		AddLocalVar("ScannedItem", 1);
+		
+		if(GetLocalVar("ScannedItem")==1)
+			AddSubTitleTrans("07_residental_corridors", "EventScannedHeadNeedHand",3.5f);
+		
+		RemoveUseCallback("UseScanner");
+		AddUseCallback("hand01", "handscanner", "UseScanner");	//To make sure hand still is useable
+		AddUseCallback("head01", "handscanner", "UseScanner02");
+	}
+	else if(asItem =="hand01")
+	{
+		ScanEffect(1); //DO SCAN EFFECT AT HAND PANEL
+		
+		CreateTimer("hand",1.5f,"ScanEnd",false);
+		
+		AddLocalVar("ScannedItem", 1);
+		
+		if(GetLocalVar("ScannedItem")==1)
+			AddSubTitleTrans("07_residental_corridors", "EventScannedHandNeedHead",3.5f);
+		
+		
+		RemoveUseCallback("UseScanner");
+		AddUseCallback("head01", "handscanner", "UseScanner");	//To make sure head still is useable
+		AddUseCallback("hand01", "handscanner", "UseScanner02");
+	}
+}
+void UseScanner02(string asItem, string asEntity)
+{
+	if(asItem =="head01")
+		AddSubTitleTrans("07_residental_corridors", "EventEyeScanned",3);	
+		
+	if(asItem =="hand01")
+		AddSubTitleTrans("07_residental_corridors", "EventHandScanned",3);	
+}
+void PlayerFailInteract(string asEntity)
+{
+	RemoveEntityCallback("PlayerInteract","handscanner");
+	
+	ScanEffect(1);
+	
+	CreateTimer(asEntity,1.5f,"ScanEndFail",false);
+	
+	CreateLocalVar("addscannertodo",0);
+	if(GetLocalVar("addscannertodo")==0)
+	{
+		SetLocalVar("addscannertodo",1);
+		RemoveNotebookTask("06FindLibrary");
+		AddNotebookTask("07EyeAndHandScanner", "PersonalNotes", "07EyeAndHandScanner");
+	}
+}
+void ScanEffect(int iWhere)
+{
+	SetLampLit("handscanner", true, false);
+	
+	if(iWhere == 2)
+	{
+		CreateSoundEntity("eyearea","07_scan_run", "eyearea");
+		CreateLightFlashAtArea("eyearea",0.2f,1,0.2f,0.2f,1,0.5f,0.5f); //radius,r,g,b,a,in,ut
+	}
+	if(iWhere == 1)
+	{
+		CreateSoundEntity("handarea","07_scan_run", "handarea");
+		CreateLightFlashAtArea("handarea",0.1f,0.5,1,0,1,0.1f,0.9f);
+		CreateLightFlashAtArea("handarea1",0.1f,0.75,1,0,1,0.3f,0.7f);
+		CreateLightFlashAtArea("handarea2",0.1f,1,1,0,1,0.5f,0.5f);
+	}
+}
+void ScanEndFail(string asTimer)
+{	
+	SetLampLit("handscanner", false, false);
+	
+	AddSubTitleTrans("07_residental_corridors", "EventPlayerOnHandEyeScanner",4);	
+	
+	AddEntityCallback("PlayerInteract","handscanner","PlayerFailInteract");
+	
+	CreateSoundEntity("scanarea","07_scan_fail", "scanarea");
+}
+void ScanEnd(string asTimer)
+{
+	SetLampLit("handscanner", false, false);
+	
+	if(asTimer == "eye")
+	{
+		CreateSoundEntity("scanarea","07_scan_ok", "scanarea");
+	}
+	if(asTimer == "hand")
+	{
+		CreateSoundEntity("scanarea","07_scan_ok", "scanarea");
+	}
+	if(asTimer == "complete")
+	{
+		SetLampLit("doorlight2", true, true);
+				
+		PlayGuiSound("door_code_correct",0.8f);
+				
+		SetLinkLocked("link06", false);
+		
+		return;
+	}
+	
+	if(GetLocalVar("ScannedItem") == 2)
+	{
+		RemoveItem("hand01"); 
+		RemoveItem("head01");
+		
+		CreateTimer("complete",0.5f,"ScanEnd",false);
+	}
+}
+//STOP LIBRARY DOOR
+///////////////////
+
+
+///////////////////////////////////
+//START PICK SAW AND INFECTED ENTER
+void PickSaw(string asEntity)
+{
+	//CreateTimer("narrator",18,"DoorClose",false);
+	
+	if(GetLocalVar("LockerInfectedAttack")!=1)
+	{
+		CreateTimer("inf10",2,"DoorClose",false);
+	}
+	
+	AddRadioMessage("voice_clarence", "07_05_1","voice_clarence_07_05_1.ogg");
+	
+	AutoSave();
+}
+void DoorClose(string asTimer)
+{
+	if(asTimer == "inf10")
+	{
+		CreateSoundEntity("walleffect2","infected_notice", "walleffect2");
+		SetGameEntityActive("inf01",true);
+		SetLocalVar("SawInfectedAttack",1);
+		//CreateSoundEntity("descmessboard","01_door_open", "descmessboard");
+		//CreateTimer("inf11",2,"DoorClose",false);
+	}
+	if(asTimer == "inf11")
+	{
+		SetGameEntityActive("inf01",true);
+		SetLocalVar("SawInfectedAttack",1);
+		
+		CreateTimer("inf12",1,"DoorClose",false);
+	}
+	if(asTimer == "inf12")
+	{
+		CreateSoundEntity("descmessboard","01_door_close", "descmessboard");
+	}
+}
+//STOP PICK SAW AND INFECTED ENTER
+//////////////////////////////////
+
+
+//////////////////////////////////////////
+//START START INFECTED WHEN GAS MASK TAKEN
+void StartInfected(string asParent, string asChild)
+{
+	if(HasItem("gasmask") == true)
+	{
+		if(GetLocalVar("LockerInfectedAttack") != 1)
+		{
+			SetLocalVar("LockerInfectedAttack",1);
+			
+			CreateSoundEntity("infectedsound1","07_infected_break_door", "infectedsound1");
+			
+			AddBodyImpulse("door01_doorShape","World",15,0,0);
+			SetEntityHealth("door01",0);
+			
+			CreateTimer("delayinf",0.3f,"LockerInfectedAttack",false);
+			
+			CreateTimer("delayclarence",2.5f,"DelayClarence",false);
+	
+			RemoveEntityCollideCallback("Enter","Player","startinfected");
+		}
+	}
+}
+void LockerInfectedAttack(string asTimer)
+{
+	SetGameEntityActive("inf02",true);
+	ShowEnemyPlayer("inf02");
+}
+
+void DelayClarence(string asTimer)
+{
+	AddRadioMessage("voice_clarence", "07_11_1","voice_clarence_07_11_1.ogg");
+}
+void StartInfectedHint(string asParent, string asChild)
+{
+	CreateSoundEntity("infectedsound1","07_infected_rumble", "infectedsound1");
+	
+	RemoveEntityCollideCallback("Enter","Player","startinfected2");
+}
+void PlayerExitsToLevel10(string asEntity)
+{
+	//SET INFECTED INACTIVE FROM GAS MASK ATTACK
+}
+//STOP START INFECTED WHEN GAS MASK TAKEN
+/////////////////////////////////////////
+
+string tempChild = "";
+////////////////////////////
+//START THE FINAL WALL SCARE
+void StartLibraryScare(string asParent, string asChild)
+{
+	CreateLocalVar("clarencescare",0); //Creating var here because Thomas does not want to start game all over... :)
+										//And why should you not want that? Lazy a**...
+										
+	/*Removes message on locked door int he middle, only in here because the areas are so well placed for this
+	 */
+	if(GetLocalVar("DoorMess") == 0 && (asChild == "hidelib03" || asChild == "hidelib04"))
+	{
+		SetDoorLockedProperties("storagedoor04", 
+				"","",
+				"interact_closed_door_old",
+				true);
+				
+		SetLocalVar("DoorMess", 1);
+	}
+	
+	if(HasItem("hand01") == true && HasItem("head01") == true)
+	{
+		if(GetLocalVar("clarencescare") == 0)
+		{
+			SetGameEntityActive("librarysign01", false);
+			SetGameEntityActive("doorlibrary01", false);
+			SetGameEntityActive("handscanner", false);
+			SetGameEntityActive("doorlight2", false);
+			SetGameEntityActive("link06", false);
+			
+			SetGameEntityActive("startclarence", true);
+			
+			StopAllRadioMessages(0.35f);
+			
+			StartScreenShake(0.1, 0,0.15,0.05);
+			PlayGuiSound("09_pitch", 0.6f);
+	
+			SetLocalVar("clarencescare", 1);
+		}
+		
+		if(GetLocalVar("clarencescare") == 2)
+		{
+			AddRadioMessage("voice_clarence", "07_07_1","voice_clarence_07_07_1.ogg");
+		
+			SetLocalVar("clarencescare", 4);
+			
+			SetGameEntityActive("librarysign01", true);
+			SetGameEntityActive("doorlibrary01", true);
+			SetGameEntityActive("handscanner", true);
+			SetGameEntityActive("doorlight2", true);
+			SetGameEntityActive("link06", true);
+			
+			tempChild = asChild;
+			
+			return;
+		}
+		
+		/*if(GetLocalVar("clarencescare") == 3 && asChild != tempChild)
+		{
+			//AddSubTitle("Clarence -Told you so. Are you sure you know what you're doing?  Isn't the door just back that way?", 5);
+		
+			SetGameEntityActive("librarysign01", true);
+			SetGameEntityActive("doorlibrary01", true);
+			SetGameEntityActive("handscanner", true);
+			SetGameEntityActive("doorlight2", true);
+			SetGameEntityActive("link06", true);
+			
+			StartScreenShake(0.1, 0,0.15,0.05);
+			PlayGuiSound("09_pitch", 0.8f);
+			
+			SetLocalVar("clarencescare", 4);
+			
+			return;
+		}*/
+	}
+}
+void ClarenceMessages(string asParent, string asChild)
+{
+	if(GetLocalVar("clarencescare") == 1)
+	{
+		AddRadioMessage("voice_clarence", "07_06_1","voice_clarence_07_06_1.ogg");
+		
+		for(int i=1;i<=7;i++)
+				SetGameEntityActive("wall0"+i, true);
+				
+		/*for(int i=1;i<=6;i++)
+			CreateParticleSystem("walleffect"+i, "particle_wall_effect", "walleffect"+i,1,1,1);*/
+			
+		for(int i=1;i<=5;i++)	
+			SetLampLit("florescent0x"+i, false, false);
+	
+		SetLampLit("florescent017", false, false);
+		
+		SetDoorLocked("armdoor01", true);
+		
+		SetLinkLocked("link01", true);
+			
+		SetLocalVar("clarencescare", 2);
+	}
+	
+	if(GetLocalVar("clarencescare") == 4)
+	{
+		AddRadioMessage("voice_clarence", "07_08_1","voice_clarence_07_08_1.ogg");
+		AddRadioMessage("voice_clarence", "07_08_2","voice_clarence_07_08_2.ogg");
+		AddRadioMessage("voice_clarence", "07_08_3","voice_clarence_07_08_3.ogg");
+		
+		for(int i=1;i<=7;i++)
+				SetGameEntityActive("wall0"+i, false);	
+				
+		/*for(int i=1;i<=6;i++)
+			KillParticleSystem("walleffect"+i);*/
+		
+		for(int i=1;i<=5;i++)	
+			SetLampLit("florescent0x"+i, true, false);
+		
+		SetLampLit("florescent017", true, false);
+		
+		SetDoorLocked("armdoor01", false);
+		
+		SetLinkLocked("link01", false);
+		
+		SetGameEntityActive("startclarence", false);
+		
+		for(int i=1;i<=4;i++)
+			SetGameEntityActive("hidelib0"+i, false);
+	}
+}
+//STOP THE FINAL WALL SCARE
+///////////////////////////
+
+
+
+////////////////////
+//START GAS CLOUD
+
+//------------------------------------
+
+void EnterGasPain(string asParent, string asChild)
+{
+	SetLocalVar("PlayerInGasPain",1);
+	
+	CreateLocalVar("addgascorrtodo",0);
+	if(GetLocalVar("addgascorrtodo")==0)
+	{
+		SetLocalVar("addgascorrtodo",1);
+		AddNotebookTask("07GasCorridor", "PersonalNotes", "07GasCorridor");
+	}
+}
+
+void LeaveGasPain(string asParent, string asChild)
+{
+	SetLocalVar("PlayerInGasPain",0);
+}
+
+//------------------------------------
+
+void EnterGasDeath(string asParent, string asChild)
+{
+	SetLocalVar("PlayerInGasDeath",1);
+	
+	CreateLocalVar("addgascorrtodo",0);
+	if(GetLocalVar("addgascorrtodo")==0)
+	{
+		SetLocalVar("addgascorrtodo",1);
+		AddNotebookTask("07GasCorridor", "PersonalNotes", "07GasCorridor");
+	}
+}
+
+void LeaveGasDeath(string asParent, string asChild)
+{
+	SetLocalVar("PlayerInGasDeath",0);
+}
+
+//------------------------------------
+
+void GasPainUpdate(string asTimer)
+{
+	if(GetPlayerHealth() <=0) return;
+	
+	CreateTimer("pain",1,"GasPainUpdate",false);
+	
+	if(GetLocalVar("PlayerInGasPain")==0) return;
+	if(GetLocalVar("GasPainActive")==0) return;
+	if(GetPlayerHasGasMask()==true) return;
+	
+	GivePlayerDamage(1, "Poison");
+	PlayGuiSound("player_cough",1);
+}
+
+//------------------------------------
+
+void GasDeathUpdate(string asTimer)
+{
+	if(GetPlayerHealth() <=0) return;
+	
+	CreateTimer("death",1,"GasDeathUpdate",false);
+	
+	if(GetPlayerHasGasMask()==true) return;
+	if(GetLocalVar("PlayerInGasDeath")==0) return;
+	if(GetLocalVar("GasDeathActive")==0) return;
+	
+	
+	GivePlayerDamage(40, "Poison");
+	PlayGuiSound("player_cough",1);
+}
+
+//------------------------------------
+
+//STOP GAS CLOUD
+////////////////////
+
+
+////////////////////
+//START CLARENCE SPEAKS
+
+void ClarenceSpeaks01(string asTimer)
+{
+	DoClarenceOddThings();
+	
+	//Change some links so they we get a new load text.
+	SetupLinkLoadText(	"link01", //Link name
+				"level06_dr_swansons_room.dae", //New map
+				"link02", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"LoadTexts", "07_to_08_or_09",
+				"loadscreen_corridor.jpg");
+				
+	SetupLinkLoadText(	"link02", //Link name
+				"level08_computer_room.dae", //New map
+				"link01", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"LoadTexts", "07_to_08_or_09",
+				"loadscreen_corridor.jpg");
+				
+	SetupLinkLoadText(	"link03", //Link name
+				"level09_storage_room.dae", //New map
+				"link01", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).		
+				"LoadTexts", "07_to_08_or_09",
+				"loadscreen_corridor.jpg");
+}
+/*First clarence talk
+ */
+void DoClarenceOddThings()
+{
+	CreateLocalVar("ClarenceIntro", 1);
+	
+	PlayGameMusic("Penumbra_EP1_A4", 0.7f,0.4f,true, 1);
+	
+	SetupLinkLockedProp("link01","interact_locked_metal_door","07_residental_corridors","LockedClarence");
+	SetupLinkLockedProp("link02","interact_locked_metal_door","07_residental_corridors","LockedClarence");
+	SetupLinkLockedProp("link03","interact_locked_metal_door","07_residental_corridors","LockedClarence");
+	SetupLinkLockedProp("link04","interact_locked_metal_door","07_residental_corridors","LockedClarence");
+	
+	SetLinkLocked("link01", true);
+	SetLinkLocked("link02", true);
+	SetLinkLocked("link03", true);
+	SetLinkLocked("link04", true);
+	
+	SetDoorLockedProperties("armdoor01", 
+				"","",
+				"interact_closed_door",
+				true);
+	SetDoorLockedProperties("door02", 
+				"","",
+				"interact_closed_door",
+				true);
+	SetDoorLockedProperties("door03", 
+				"","",
+				"interact_closed_door",
+				true);
+				
+	SetDoorLocked("armdoor01", true);
+	SetDoorLocked("door02", true);
+	SetDoorLocked("door03", true);
+	
+	AddRadioMessage("voice_clarence", "07_02_1","voice_clarence_07_02_1.ogg");
+	SetRadioOnEndCallback("TalkDone2");
+	
+	//SetRadioOnEndCallback("TalkDone1");
+	
+	CreateTimer("tripp1",0.2,"PlayerTrippingEffect",false);
+}
+/*void TalkDone1()
+{
+	CreateTimer("musthavename",6,"MustHaveName",false);
+}*/
+
+/*Second clarence talk
+ */
+void MustHaveName(string asTimer)
+{
+	AddRadioMessage("voice_clarence", "07_02_1","voice_clarence_07_02_1.ogg");
+	SetRadioOnEndCallback("TalkDone2");
+}
+void TalkDone2()
+{
+	CreateTimer("foundmyname",3,"FoundMyName",false);
+}
+
+/*Third clarence talk
+ */
+void FoundMyName(string asTimer)
+{
+	AddRadioMessage("voice_clarence", "07_03_1","voice_clarence_07_03_1.ogg");
+	AddRadioMessage("voice_clarence", "07_03_2","voice_clarence_07_03_2.ogg");
+	AddRadioMessage("voice_clarence", "07_03_3","voice_clarence_07_03_3.ogg");
+	SetRadioOnEndCallback("TalkDone3");
+}
+void TalkDone3()
+{
+	SetLinkLocked("link01", false);
+	SetLinkLocked("link02", false);
+	SetLinkLocked("link03", false);
+	SetLinkLocked("link04", false);
+	SetDoorLocked("armdoor01", false);
+	SetDoorLocked("door02", false);
+	SetDoorLocked("door03", false);
+	
+	StartScreenShake(0.05, 0,0.05,0.05);
+	PlayGuiSound("09_pitch", 0.4f);
+	
+	AddBodyImpulse("armdoor01_doorShape","World",0,0,-1);
+	AddBodyImpulse("door02_doorShape","World",1,0,0);
+	AddBodyImpulse("door03_doorShape","World",0,0,1);
+
+	CreateTimer("tripp3",5,"PlayerTrippingEffect",false);
+}
+
+/*Loop for effects
+ */
+float fEffect = 0.0f;
+int iEffect = 0;
+void PlayerTrippingEffect(string asTimer)
+{
+	if(asTimer == "tripp1")
+	{
+		StartPlayerFearFilter(0.4f);
+		
+		CreateTimer("tripp2",0.5,"PlayerTrippingEffect",false);
+	}
+	if(asTimer == "tripp2")
+	{
+		fEffect = RandFloat(0.0f, 0.2f);
+		iEffect = RandInt(1, 4);
+	
+		StartPlayerLookAt("look"+iEffect,0.1f+fEffect, 0.1f+fEffect);
+	
+		PlayGuiSound("11_breath", 0.1f+fEffect);
+		
+		if(iEffect <1)
+			KillParticleSystem("PlayerSeeRed");
+		
+		if(iEffect <2)
+		{
+			SetPlayerPose("Crouch", false);
+			
+			PlayGuiSound("player_trip", 0.9f);
+			
+			KillParticleSystem("PlayerSeeRed");
+			CreateParticleSystemOnCamera("PlayerSeeRed","particle_see_red");
+		}
+		CreateTimer("tripp2",2,"PlayerTrippingEffect",false);
+	}
+	if(asTimer == "tripp3")
+	{
+		DestroyTimer("tripp2");
+		
+		StopGameMusic(0.5,1);
+		KillParticleSystem("PlayerSeeRed");
+		StopPlayerLookAt();
+		StopPlayerFearFilter();
+		AutoSave();
+	}
+}
+
+//TALK AFTER NOTE ABOUT SECT
+void PlayerReadSectNote(string asEntity)
+{
+	SetNotebookCloseCallback("CloseNoteSect");
+}
+void CloseNoteSect()
+{
+	//AddRadioMessage("voice_clarence", "07_10_1","voice_clarence_07_10_1.ogg");
+}
+
+
+// TALK WHEN CORPSE IS SEEN
+void AtCorpse(string asParent, string asChild)
+{
+	CreateTimer("corpse",0.5f,"AtCorpse02",false);
+	
+	RemoveEntityCollideCallback("Enter","Player","corpse");
+}
+
+void AtCorpse02(string asTimer)
+{
+	AddRadioMessage("voice_clarence", "09_03_1","voice_clarence_09_03_1.ogg");
+	AddRadioMessage("voice_clarence", "09_03_2","voice_clarence_09_03_2.ogg");
+}
+
+void AtCorpse01(string asTimer)
+{
+	StartScreenShake(0.1, 0,0.15,0.05);
+	PlayGuiSound("09_pitch", 1);
+}
+//STOP CLARENCE SPEAKS
+////////////////////
+
+////////////////////
+//START NARRATPOR
+
+void Announcement01(string asTimer)
+{
+	if(asTimer == "narrator")
+	{
+		PlayGuiSound("general_speaker_noise", 1);
+		CreateTimer("narrator2",1.2f,"Announcement01",false);
+	}
+	if(asTimer == "narrator2")
+	{
+		PlayGuiSound("voice_narrator_07_01_1", 1);
+	}
+}
+
+//STOP NARRATPOR
+////////////////////
+
+
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	// TEMP STUFF!!!
+	//GiveItem("gasmask","item_syringe.ent",-1);
+	//AddUseCallback("gasmask","","PutOnMask");
+	//CreateLocalVar("GasMaskOn", 0);	//Check if gasmask is on or off
+	//CreateLocalVar("GasOver", 1);	//Checks if pain area has gas left and if pain should be inflicted if player removes mask
+	
+	//---- MAP INIT ------------
+	SetMapGameNameTrans("SaveNames", "level07_residental_corridors");
+	
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset012_Hallway.snv", 0.01f);
+	LinkSoundEnvToSector("M", "soundenvs/EnvPreset001_PaddedCell.snv", 0.01f,10);
+	LinkSoundEnvToSector("Cube", "soundenvs/EnvPreset104_DustyRoom.snv", 0.01f,10);
+	LinkSoundEnvToSector("U", "soundenvs/EnvPreset003_Bathroom.snv", 0.01f,10);
+	LinkSoundEnvToSector("J", "soundenvs/EnvPreset002_Room.snv", 0.01f,10);
+	
+	
+	// LEVEL INIT
+	SetAmbientColor(0.12,0.12,0.12);
+	SetSkyboxActive(false);
+	
+	SetLight3DOnlyAffectInSector("florescent026_pointLight1", false);
+	SetLight3DOnlyAffectInSector("florescent018_pointLight1", false);
+	SetLight3DOnlyAffectInSector("florescent0x3_pointLight1", false);
+	SetLight3DOnlyAffectInSector("florescent0x2_pointLight1", false);
+	SetLight3DOnlyAffectInSector("florescent016_pointLight1", false);
+	
+	
+	// EVENT INIT
+	CreateTimer("clarence", 3, "ClarenceSpeaks01", false);
+
+	
+	//AREA INIT
+	/*For the security door and 2 air lock doors that  auto opens as player is close
+	 */
+	for(int i=1;i<=3;i++)
+	{
+		AddEntityCollideCallback("Enter","Player","opendoor"+i,"EnterOpenDoor");
+		AddEntityCollideCallback("Leave","Player","opendoor"+i,"LeaveOpenDoor");
+	}
+	
+	/*For hiding library door and showing the dead end walls
+	 */
+	for(int i=1;i<=4;i++)
+		AddEntityCollideCallback("Enter","Player","hidelib0"+i,"StartLibraryScare");
+	
+	AddEntityCollideCallback("Enter","Player","startclarence","ClarenceMessages");
+	AddEntityCollideCallback("Leave","plasticbarrel01","blockdoor","UnLockMiddleDoor");
+	AddEntityCollideCallback("Enter","Player","startinfected","StartInfected");
+	AddEntityCollideCallback("Enter","Player","startinfected2","StartInfectedHint");
+	AddEntityCollideCallback("Enter","Player","corpse","AtCorpse");
+	
+	
+	/*Damage areas for gas and gas flowing into airlock
+	 */
+	//SetupDamageArea("gasdeath", 40, 1, 10, false, true,"poison","player_cough");
+	//SetupDamageArea("gaspain", 1, 1, 1, false, true,"poison","player_cough");
+	//	SetGameEntityActive("gaspain", false); //Only active when door open.
+	AddEntityCollideCallback("Enter","Player","gaspain","EnterGasPain");
+	AddEntityCollideCallback("Leave","Player","gaspain","LeaveGasPain");
+	
+	AddEntityCollideCallback("Enter","Player","gasdeath","EnterGasDeath");
+	AddEntityCollideCallback("Leave","Player","gasdeath","LeaveGasDeath");
+	
+	
+	CreateTimer("pain",1,"GasPainUpdate",false);
+	CreateTimer("death",1,"GasDeathUpdate",false);
+	
+		
+	// ENTITY INIT
+	/*Always locked doors
+	 */
+	for(int i=1;i<=4;i++)
+	{
+		SetupLinkLockedProp("linkjammed0"+i,"interact_locked_metal_door","07_residental_corridors","LockedDoorsConstant");
+			SetLinkLocked("linkjammed0"+i, true);
+	}
+	
+	SetupLinkLockedProp("linkemergency","interact_locked_metal_door","07_residental_corridors","LockedDoorsEmergency");
+	SetLinkLocked("linkemergency", true);
+	AddEntityCallback("PlayerInteract","linkemergency", "ExamineEmergancyDoor");
+	AddEntityCallback("PlayerExamine","linkemergency", "ExamineEmergancyDoor");
+	
+	SetupLinkLockedProp("link06","interact_locked_metal_door","07_residental_corridors","LockedLibraryDoor");
+			SetLinkLocked("link06", true);
+	
+	SetupLinkLockedProp("link01","","07_residental_corridors","LockedTempSwanson");
+	
+	/*Locks the door in the middle of level + door with infected behind it
+	 */
+	SetDoorLocked("storagedoor04", true);
+	SetDoorLockedProperties("storagedoor04", 
+				"07_residental_corridors","lockedDoorMiddle",
+				"interact_closed_door_old",
+				true);
+				
+	SetDoorLocked("door01", true);
+	SetDoorLockedProperties("door01", 
+				"07_residental_corridors","lockedDoorInfected",
+				"interact_closed_door",
+				true);
+	
+	SetLampLit("doorlight1", false, false); //Sets emergency door light red
+	SetLampLit("doorlight2", false, false); //Sets library door light red
+	SetLampLit("handscanner", false, false); //Sets library hand scanner off
+	
+	SetLampLit("florescent020", false, false);
+	SetLampLit("florescent039", false, false);
+	
+	AddUseCallback("hand01", "handscanner", "UseScanner");
+	AddUseCallback("head01", "handscanner", "UseScanner");
+	
+	AddEntityCallback("PlayerInteract","handscanner","PlayerFailInteract");
+	AddEntityCallback("PlayerInteract","sectglass01","PlayerReadSectNote");
+	
+	AddEntityCallback("PlayerInteract","link06","PlayerInteractLibraryDoor");
+	
+	AddPickupCallback("saw01", "PickSaw");
+	AddPickupCallback("secthistory01", "PlayerReadSectNote");
+	
+	SetGameEntityActive("startclarence", false);
+	
+	//Corpse stuff
+	SetGameEntityActive("corpse", false);
+	SetGameEntityActive("bloodtracks01", false);
+	SetGameEntityActive("corpse01", false);
+	
+	//Walls
+	for(int i=1;i<=7;i++)
+		SetGameEntityActive("wall0"+i, false);
+	
+	//Infected that comes when saw is picked	
+	SetInfectedWeapon("inf01", "weapon_crowbar.dae",0, -30,0,0, 0,0,0);
+	SetGameEntityActive("inf01",false);
+	AddEnemyPatrolNode("inf01","pNode010",3,"");
+	AddEnemyPatrolNode("inf01","pNode06",3,"");
+	AddEnemyPatrolNode("inf01","pNode055",3,"");
+	AddEnemyPatrolNode("inf01","pNode01",3,"");
+	AddEnemyPatrolNode("inf01","pNode051",3,"");
+	
+	//Infect that comes from locker room
+	SetGameEntityActive("inf02",false);
+	AddEnemyPatrolNode("inf02","pNode08",3,"");
+	AddEnemyPatrolNode("inf02","pNode064",3,"");
+	AddEnemyPatrolNode("inf02","pNode0231",3,"");
+	AddEnemyPatrolNode("inf02","pNode064",3,"");
+	AddEnemyPatrolNode("inf02","pNode013",3,"");
+		
+		
+	//---- LINK INIT ------------
+	SetupLink(	"link01", //Link name
+				"level06_dr_swansons_room.dae", //New map
+				"link02", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"loadscreen_corridor.jpg");
+			
+	SetupLink(	"link02", //Link name
+				"level08_computer_room.dae", //New map
+				"link01", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"loadscreen_corridor.jpg");
+				
+	SetupLink(	"link03", //Link name
+				"level09_storage_room.dae", //New map
+				"link01", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"loadscreen_corridor.jpg");
+				
+	SetupLink(	"link04", //Link name
+				"level10_machine_room.dae", //New map
+				"link01", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"loadscreen_corridor.jpg");
+				
+	SetupLink(	"link05", //Link name
+				"level11_infirmary.dae", //New map
+				"link01", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"loadscreen_corridor.jpg");
+
+	SetupLinkLoadText("link06", //Link name
+				"level13_library.dae", //New map
+				"link01", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"LoadTexts", "07_to_13",
+				"loadscreen_corridor.jpg");
+	
+	//--- TEXT INIT ------------------
+	SetGameEntityDescriptionOnceTrans("sectglass01","07_residental_corridors","DescSectGlass");
+	SetGameEntityDescriptionOnceTrans("linkemergency","07_residental_corridors","DescDoorEmergency");
+	for(int i=1;i<=4;i++)
+		SetGameEntityDescriptionOnceTrans("descmap"+i,"07_residental_corridors","DescMaps");
+	SetGameEntityDescriptionOnceTrans("handscanner","07_residental_corridors","DescHandEyeScanner");
+	SetGameEntityDescriptionOnceTrans("madrass01","07_residental_corridors","DescMadrass");
+	SetGameEntityDescriptionOnceTrans("descboxes","07_residental_corridors","DescLargeBoxes");
+	SetGameEntityDescriptionOnceTrans("descgas","07_residental_corridors","DescGasLeak");
+	SetGameEntityDescriptionOnceTrans("airlockdoor02","07_residental_corridors","DescGasAsSeenThroughGlasDoor");
+	SetGameEntityDescriptionOnceTrans("descmessboard","07_residental_corridors","DescMessageBoard");
+	
+	//VARIABLES INIT
+	CreateLocalVar("GasEffect", 0);		//Counts the gas effects as it spreads
+	CreateLocalVar("GasEffectOn", 0);	//Chooses if gas effect should spread or go away
+	CreateLocalVar("ScannedItem", 0);	//Check if hand and/or eye is scanned
+	CreateLocalVar("PlayerInGasDeath", 0);		//Check if player is in gas cloud of DEATH
+	CreateLocalVar("PlayerInGasPain", 0);		//Check if player is in gas cloud of PAIN
+	
+	CreateLocalVar("GasDeathActive", 1);		//Check if gas cloud of DEATH is active
+	CreateLocalVar("GasPainActive", 0);		//Check if gas cloud of PAIN is active
+	
+	CreateLocalVar("SawInfectedAttack", 0);		//If infected at saw has attacked
+	CreateLocalVar("LockerInfectedAttack", 0);	//If infected from lockerroom has attacked
+	
+	CreateLocalVar("clarencescare",0);
+	
+	CreateLocalVar("DoorMess", 0);	//Remove door message in the middle
+	
+	AutoSave();
+	
+	//DEBUG:
+	//AddRadioMessage("voice_clarence", "09_03_1","voice_clarence_09_03_1.ogg");
+	//DestroyTimer("clarence");
+	//SetGlobalVar("TurnOffGas",1);
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	PlayGameMusic("Penumbra_BP_A14", 1,0.3f,true, 0);
+	
+	//Remove load text to 13 if player has been there.
+	if(GetGlobalVar("07_BeenToLevel13")==1)
+	{
+		SetupLink	("link06", //Link name
+				"level13_library.dae", //New map
+				"link01", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"loadscreen_corridor.jpg");
+				
+	}
+	
+	/*If player has been gas mask
+	 */
+	CreateLocalVar("enterwithgasmask",0);
+	if( HasItem("gasmask")==true && GetLocalVar("enterwithgasmask")==0)
+	{
+		SetLocalVar("enterwithgasmask",1);
+		AutoSave();
+	}
+	
+	
+	/*If player activated security door in level 08 then make it active on entering level 07
+	 */
+	if(GetGlobalVar("07_security_door") == 1)
+	{
+		SetLampLit("doorlight1", true, false); //Sets emergency door light green
+		
+		SetGameEntityActive("linkemergency", false); //Removes locked interact message for security door
+		
+		SetGlobalVar("07_security_door", 2);
+		
+		AutoSave();
+	}
+	
+	/*Removes the infected that has hunted player since he found the Saw
+	 */
+	if(GetGlobalVar("07_remove_infected_08") == 1)
+	{
+		//SetGameEntityActive("INFECTED FROM SAW", false);
+		
+		SetGlobalVar("07_remove_infected_08", 2);
+		
+		AutoSave();
+	}
+	
+	if(GetGlobalVar("TurnOffGas") == 1)
+	{
+		SetLocalVar("GasDeathActive",false);
+		SetLocalVar("GasPainActive",false);
+		//SetGameEntityActive("gasdeath", false);
+		//SetGameEntityActive("gaspain", false);
+		
+		//Make sure there is no gas left between the doors and that both doors are open.
+		SetGameEntityActive("opendoor2", true);
+		KillParticleSystem("gaseffect2");
+		KillParticleSystem("gaseffect1");
+		
+		for(int i=1;i<=4;i++)
+			KillParticleSystem("mist0"+i);
+		
+		for(int i=1;i<=2;i++)
+			KillParticleSystem("steam0"+i);
+			
+		for(int i=1;i<=2;i++)
+		{
+			StopSoundEntity("steamsound"+i, false);
+			StopSoundEntity("pipeflow"+(2+i), false);
+		}
+		
+		SetGameEntityDescriptionOnceTrans("descgas","","");
+		SetGameEntityDescriptionOnceTrans("airlockdoor02","","");
+	
+		SetGlobalVar("TurnOffGas", 2);
+		
+		//Corpse appears
+		CreateTimer("corpse",2.5,"AtCorpse01",false);
+		
+		SetGameEntityActive("corpse", true);
+		SetGameEntityActive("bloodtracks01", true);
+		SetGameEntityActive("corpse01", true);
+		
+		AutoSave();
+	}
+	
+	if(GetGlobalVar("PlayClarence") == 1 && (HasItem("hand01") || HasItem ("head01")))
+	{
+		CreateTimer("narrator",4,"Announcement01", false);
+		
+		SetGlobalVar("PlayClarence", 2);	
+	}
+	
+	if(GetGlobalVar("PlayClarence") == 0 && (HasItem("hand01") || HasItem ("head01")))
+	{
+		AddRadioMessage("voice_clarence", "07_09_1","voice_clarence_07_09_1.ogg");
+		
+		SetGlobalVar("PlayClarence", 1);	
+	}
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{
+
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+	/*To be sure clarence intro talk effects are all terminated
+	 */
+	if(GetLocalVar("ClarenceIntro") == 1)
+	{
+		DestroyTimer("tripp2");
+		
+		StopGameMusic(0.5,1);
+		KillParticleSystem("PlayerSeeRed");
+		StopPlayerLookAt();
+		StopPlayerFearFilter();
+		
+		SetLocalVar("ClarenceIntro", 0);
+	}	
+		
+	//Remove infected spawned
+	if(GetLocalVar("SawInfectedAttack")==1)
+	{
+		SetGameEntityActive("inf01",false);
+		SetLocalVar("SawInfectedAttack",2);	
+	}
+	if(GetLocalVar("LockerInfectedAttack")==1)
+	{
+		SetGameEntityActive("inf02",false);	
+		SetLocalVar("LockerInfectedAttack",2);
+	}
+	
+	/*Reset number of scanned items, forces player to scan both during the same visit
+	 */
+	SetLocalVar("ScannedItem", 0);
+	RemoveUseCallback("UseScanner02");
+	AddUseCallback("hand01", "handscanner", "UseScanner");
+	AddUseCallback("head01", "handscanner", "UseScanner");
+	
+	/*Set links back to normal. This since we add a load text after first clarence talk
+	 */
+	SetupLink(	"link01", //Link name
+				"level06_dr_swansons_room.dae", //New map
+				"link02", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"loadscreen_corridor.jpg");
+			
+	SetupLink(	"link02", //Link name
+				"level08_computer_room.dae", //New map
+				"link01", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"loadscreen_corridor.jpg");
+				
+	SetupLink(	"link03", //Link name
+				"level09_storage_room.dae", //New map
+				"link01", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"loadscreen_corridor.jpg");
+}
+
+
+
+

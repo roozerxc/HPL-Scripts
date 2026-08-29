@@ -1,0 +1,636 @@
+#include "interfaces/GuiSet_Interface.hps"
+#include "helper_audio.hps"
+#include "helper_eventdb.hps"
+#include "helper_player.hps"
+
+
+/*---------------------------------------------------------------------/
+ * LOCAL FACTS SET IN THIS SCRIPT
+ * 
+ * HeardTerminal: 
+ * Set when the player has heard the narrator for the first time.
+ *--------------------------------------------------------------------*/
+
+//------------------------------------------------------------
+	
+/////////////////////////////////////////
+// SLIDES
+/////////////////////////////////////////
+
+//------------------------------------------------------------
+
+class cScrWaitingRoomSlide
+{	
+	cScrWaitingRoomSlide(){}
+	
+	cScrWaitingRoomSlide(const tString &in asImage, const tString &in asVoice, float afTimeToAutoAdvance)
+	{
+		msImage = asImage;
+		msVoice = asVoice;
+		mfTimeToAutoAdvance = afTimeToAutoAdvance;
+	}
+	
+	tString msImage;
+	tString msVoice;
+	float mfTimeToAutoAdvance;
+}
+
+//------------------------------------------------------------
+	
+/////////////////////////////////////////
+// SETTINGS
+/////////////////////////////////////////
+
+//------------------------------------------------------------
+
+const float gfFileOpenSpeed = 1000;				//Max speed at which GUI elements move when opening och closing a file
+const float gfFileOpenAcc = 1500;				//GUI elements acceleration when opening och closing a file
+const float gfFileOpenSlowDist = 100;			//GUI elements slow down distance when opening och closing a file
+const float gfFileOpenMinSpeedMultiplier = 0.05;//GUI elements minimum speed multiplier when slowing down during opening och closing a file
+const float gfFileOpenDelayBetweenIcons = 0.2f; //Delay between start move time for each of the main menu buttons when opening och closing a file
+
+const float gfSlideMoveSpeed = 3900;				//Max speed at which slides move when changing slides
+const float gfSlideAcc = 4500;				//Slide acceleration when changing slides
+const float gfSlideSlowDist = 200;			//Slide slow down distance when changing slides
+const float gfSlideMinSpeedMultiplier = 0.01;//Slide minimum speed multiplier when slowing down when changing slides
+
+enum eTerminalState
+{
+	eTerminalState_MainMenu,
+	eTerminalState_OpeningSlideShow,
+	eTerminalState_SlideShow,
+	eTerminalState_ClosingSlideShow,
+};
+
+//------------------------------------------------------------
+
+class cScrWaitingRoomTerminal : iScrGuiSetBase
+{
+
+	///////////////////////////////////////
+	/*This function is run once, when gui is loaded*/
+	/* (This means all callbacks etc should be done here)*/
+	void OnLoad()
+	{		
+		//////////////////////////////////////////////////////
+		// SET CALLBACKS FOR MAIN MENU CATEGORY BUTTONS
+		AddCategoryButtonCallbacks("ProjectCategoryButton");
+		iWidget@ pProjButton = GetSet().GetWidgetFromName("ProjectCategoryButton");
+		AddCategoryButtonCallbacks("ScanningCategoryButton");
+		iWidget@ pScanButton = GetSet().GetWidgetFromName("ScanningCategoryButton");
+		AddCategoryButtonCallbacks("ResearchCategoryButton");
+		iWidget@ pResearchButton = GetSet().GetWidgetFromName("ResearchCategoryButton");
+		AddSlideButtonCallbacks("MenuExitButton", "OnSleepButtonClicked");
+		//iWidget@ pCloseButton = GetSet().GetWidgetFromName("SlideExitButton");
+		pProjButton.SetFocusNavigation(eUIArrow_Right, pScanButton);
+		pProjButton.SetFocusNavigation(eUIArrow_Left, pResearchButton);
+		pScanButton.SetFocusNavigation(eUIArrow_Right, pResearchButton);
+		pScanButton.SetFocusNavigation(eUIArrow_Left, pProjButton);
+		pResearchButton.SetFocusNavigation(eUIArrow_Right, pProjButton);
+		pResearchButton.SetFocusNavigation(eUIArrow_Left, pScanButton);
+		
+		///////////////////////////////////////////////
+		// SET CALLBACKS FOR SLIDE SHOW BUTTONS
+		AddSlideButtonCallbacks("SlideNextButton", "OnNextSlide");
+		iWidget@ pNextButton = GetSet().GetWidgetFromName("SlideNextButton");
+		AddSlideButtonCallbacks("SlideBackButton", "OnPrevSlide");
+		iWidget@ pPrevButton = GetSet().GetWidgetFromName("SlideBackButton");
+		AddSlideButtonCallbacks("SlideExitButton", "OnFileClose");
+		iWidget@ pCloseButton = GetSet().GetWidgetFromName("SlideExitButton");
+		pNextButton.SetFocusNavigation(eUIArrow_Right, pPrevButton);
+		pNextButton.SetFocusNavigation(eUIArrow_Left, pPrevButton);
+		pNextButton.SetFocusNavigation(eUIArrow_Up, pCloseButton);
+		pPrevButton.SetFocusNavigation(eUIArrow_Right, pNextButton);
+		pPrevButton.SetFocusNavigation(eUIArrow_Left, pNextButton);
+		pPrevButton.SetFocusNavigation(eUIArrow_Up, pCloseButton);
+		pCloseButton.SetFocusNavigation(eUIArrow_Down, pNextButton);
+				
+		////////////////////////////////
+		// INITIALIZE VARIABLES
+		mGeneralState = eTerminalState_MainMenu;
+		mfSlideTransitionTimer = 0;
+		mfFileOpenCloseTimer = 0;
+		mlSlideTransitionState = 0;
+		msClickedWidget = "";
+		mfSleepFade = 0;
+		mlSleepState = -1;
+		mbInteracted = false;
+		mbFirstClickIgnored = false;
+		mfTimeOnCurrentSlide = 0;
+		
+		GetSlides();
+	}
+	
+	//------------------------------------------------------------
+	
+	void AddCategoryButtonCallbacks(const tString &in asCategoryButtonName)
+	{
+		AddCallback(asCategoryButtonName,eGuiMessage_MouseDown,"OnButtonClicked");
+		AddCallback(asCategoryButtonName,eGuiMessage_ButtonPressed,"OnButtonClicked");
+		AddCallback(asCategoryButtonName,eGuiMessage_MouseEnter,"OnButtonHover");
+		AddCallback(asCategoryButtonName,eGuiMessage_GotFocus,"OnButtonHover");
+		AddCallback(asCategoryButtonName,eGuiMessage_MouseLeave,"OnButtonHoverStop");
+		AddCallback(asCategoryButtonName,eGuiMessage_LostFocus,"OnButtonHoverStop");
+		AddCallback(asCategoryButtonName,eGuiMessage_MouseUp,"OnFileOpen");
+	}
+	
+	//------------------------------------------------------------
+	
+	void AddSlideButtonCallbacks(const tString &in asName, const tString &in asExecuteFunc)
+	{
+		AddCallback(asName,eGuiMessage_MouseEnter,"OnButtonHover");
+		AddCallback(asName,eGuiMessage_GotFocus,"OnButtonHover");
+		AddCallback(asName,eGuiMessage_MouseLeave,"OnButtonHoverStop");
+		AddCallback(asName,eGuiMessage_LostFocus,"OnButtonHoverStop");
+		AddCallback(asName,eGuiMessage_MouseDown,"OnButtonClicked");
+		AddCallback(asName,eGuiMessage_ButtonPressed,"OnButtonClicked");
+		AddCallback(asName,eGuiMessage_MouseUp,asExecuteFunc);
+	}
+	
+	//------------------------------------------------------------	
+	
+	void GetSlides()
+	{		
+		//////////////////
+		// PROJECT
+		mvProjectSlides.push_back(cScrWaitingRoomSlide("ProjectSlide0", "ProjectNarration00", 9));
+		mvProjectSlides.push_back(cScrWaitingRoomSlide("ProjectSlide1", "ProjectNarration01", 10));
+		mvProjectSlides.push_back(cScrWaitingRoomSlide("ProjectSlide2", "ProjectNarration02", 14));
+		
+		////////////////
+		// SCANNING
+		mvScanningSlides.push_back(cScrWaitingRoomSlide("ScanningSlide0", "ScanningNarration00", 19));
+		mvScanningSlides.push_back(cScrWaitingRoomSlide("ScanningSlide1", "ScanningNarration01", 12));
+		
+		/////////////////
+		// RESEARCH
+		mvResearchSlides.push_back(cScrWaitingRoomSlide("ResearchSlide0", "ResearchNarration00", 15));
+	}
+	
+	//------------------------------------------------------------
+
+	///////////////////////////////////////
+	/*This function is run 60 times a sec*/
+	float mfTimeOnCurrentSlide;
+	bool mbSleeping;
+	float mfSleepFade;
+	int mlSleepState;
+	bool mbInteracted;
+	
+	void OnUpdate(float afTimeStep)
+	{
+		/////////////////////////////
+		// SLIDE TRANSITION ANIMATION
+		if (mlSlideTransitionState != 0)
+			UpdateSlideMove(afTimeStep);
+		else if (mGeneralState == eTerminalState_SlideShow)
+		{
+			mfTimeOnCurrentSlide += afTimeStep;
+			if (mfTimeOnCurrentSlide > mpCurrentSlides[mlCurrentSlide].mfTimeToAutoAdvance)
+			{
+				if (mlCurrentSlide < mpCurrentSlides.length() - 1)
+					NextSlide();
+				else
+					CloseFile();
+			}
+		}
+			
+		/////////////////////////////
+		// FILE OPEN/CLOSE TRANSITION ANIMATION
+		if (mGeneralState == eTerminalState_ClosingSlideShow ||
+			mGeneralState == eTerminalState_OpeningSlideShow)
+			UpdateFileOpenClose(afTimeStep);
+			
+		/////////////////////////////////////////////////////////////////////
+		// TEMPORARY SOLUTION FOR PLAYER INTERACTION COUNTING AS CLICK
+		if (!mBaseObj.GetProp().IsInteractedWith() && !mbSleeping)
+			mbFirstClickIgnored = false;		
+			
+		///////////////////////////
+		// HANDLE SLEEP
+		if(mlSleepState != 0)
+			UpdateSleepState(afTimeStep);
+			
+		if (!mbInteracted && mBaseObj.GetProp().IsInteractedWith())
+		{
+			mbInteracted = true;
+			WakeUp();
+		}
+		else if (mbInteracted && !mBaseObj.GetProp().IsInteractedWith())
+		{
+			Voice_SkipCurrentLine("Terminal");
+			mbInteracted = false;
+		}
+	}
+	
+	//------------------------------------------------------------
+	
+	void UpdateSlideMove(float afTimeStep)
+	{
+		mfSlideTransitionTimer += afTimeStep;
+		
+		cGuiSet@ pSet = mBaseObj.GetSet();
+		cWidgetImage@ pCurrentSlide = cast<cWidgetImage>(pSet.GetWidgetFromName("CurrentSlide"));
+		cWidgetImage@ pNextSlide = cast<cWidgetImage>(pSet.GetWidgetFromName("NextSlide"));
+		
+		/////////////////////////////
+		// CALCULATE MOVE SPEED
+		float fSpeed = cMath_Min(gfSlideMoveSpeed, gfSlideAcc*mfSlideTransitionTimer);
+		float fSpeedMultiplier = (800.0f  - cMath_Abs(pCurrentSlide.GetLocalPosition().x))/gfSlideSlowDist;
+		fSpeedMultiplier = cMath_Clamp(fSpeedMultiplier, gfSlideMinSpeedMultiplier, 1.0f);
+		
+		/////////////////////////////
+		// CALCULATE NEW POSITION
+		cVector3f vNewPos = pCurrentSlide.GetLocalPosition() + cVector3f(fSpeed, 0, 0) * afTimeStep * fSpeedMultiplier * mlSlideTransitionState;
+		
+		//////////////////////////////////////////////////////////
+		// IF MOVEMENT OVERSHOOTS, TRANSITION IS DONE
+		if ((vNewPos.x < -800 && mlSlideTransitionState == -1) || (vNewPos.x > 800 && mlSlideTransitionState == 1))
+		{
+			//////////////////////////////
+			// DISPLAY NEW SLIDE
+			vNewPos.x = 0;
+			SetSlideNum(mlCurrentSlide - mlSlideTransitionState);
+			
+			StartNarration();
+			
+			///////////////////////////////
+			// RESET TRANSITION VARIABLES
+			mlSlideTransitionState = 0;
+			mfSlideTransitionTimer = 0;
+		}
+		
+		//////////////////
+		// SET POSITIONS
+		pCurrentSlide.SetPosition(vNewPos);
+		pNextSlide.SetPosition(vNewPos + cVector3f(800, 0, 0) * -mlSlideTransitionState);
+	}
+	
+	//------------------------------------------------------------
+	
+	void UpdateFileOpenClose(float afTimeStep)
+	{		
+		cGuiSet@ pSet = mBaseObj.GetSet();
+		
+		//////////////////////////////////////////
+		// IF TRUE IS RETURNED, TRANSITION IS DONE
+		if (UpdateMoveMainMenuButtons(afTimeStep))
+		{
+			//////////////////////////////////////////
+			// PLAY NARRATION IF FILE WAS OPENED
+			if (mGeneralState == eTerminalState_OpeningSlideShow)
+			{
+				StartNarration();
+				mGeneralState = eTerminalState_SlideShow;
+			}
+			else
+			{
+				mfTimeOnCurrentSlide = -1;
+				mGeneralState = eTerminalState_MainMenu;
+			}
+			
+			///////////////////////////////
+			// RESET TRANSITION VARIABLES
+			mfFileOpenCloseTimer = 0;
+		}
+	}
+	
+	//------------------------------------------------------------
+	
+	bool UpdateMoveMainMenuButtons(float afTimeStep)
+	{
+		mfFileOpenCloseTimer += afTimeStep;
+		
+		cGuiSet@ pSet = mBaseObj.GetSet();
+		
+		///////////////////////////////////
+		// GET BUTTONS
+		array<iWidget@> vIcons;
+		vIcons.push_back(pSet.GetWidgetFromName("ProjectCategoryButton"));
+		vIcons.push_back(pSet.GetWidgetFromName("ScanningCategoryButton"));
+		vIcons.push_back(pSet.GetWidgetFromName("ResearchCategoryButton"));
+		
+		bool bDone = true;
+		float fHighestY = -600;
+		
+		///////////////////////////////////
+		// MOVE EACH BUTTON
+		for (int i = 0; i < 3; i++)
+		{
+			iWidget@ pIcon = vIcons[i];
+						
+			/////////////////////////////////////////////////
+			// GET TARGET POSITION AND DIRECTION TOWARDS IT
+			cVector3f vCurrPos = pIcon.GetGlobalPosition();
+			cVector3f vTargetPos = (mGeneralState == eTerminalState_OpeningSlideShow ? cVector3f(vCurrPos.x, -660, vCurrPos.z) : cVector3f(vCurrPos.x, 0, vCurrPos.z));
+			cVector3f vDelta = vTargetPos - vCurrPos;
+			float fYDist = cMath_Abs(vDelta.y);
+			
+			///////////////////////////////////
+			// CALCULATE DELAYED MOVEMENT TIME
+			float fTime = cMath_Max(0.0f, mfFileOpenCloseTimer - gfFileOpenDelayBetweenIcons*i);
+			
+			//////////////////////////
+			// GET MOVEMENT SPEED
+			float fFileOpenSpeed = cMath_Min(gfFileOpenSpeed, gfFileOpenAcc*fTime);
+			float fSpeedMultiplier = fYDist/gfFileOpenSlowDist;
+			fSpeedMultiplier = cMath_Clamp(fSpeedMultiplier, gfFileOpenMinSpeedMultiplier, 1.0f);
+			
+			////////////////////////
+			// GET NEW POSITION
+			cVector3f vNewPos = vCurrPos + cMath_Vector3Normalize(vDelta)*afTimeStep*fFileOpenSpeed * fSpeedMultiplier;
+		
+			///////////////////////////////////////////////////////////////
+			// IF ONE OF THE BUTTONS IS STILL MOVING, TRANSITION IS NOT DONE
+			if (fYDist > 1.0f)
+				bDone = false;
+			else
+				vNewPos = vTargetPos;
+				
+			//////////////////////////////////////
+			// FOUND BUTTON FURTHER DOWN ON SCREEN
+			if (vNewPos.y > fHighestY)
+				fHighestY = vNewPos.y;
+				
+			pIcon.SetGlobalPosition(vNewPos);
+		}
+		
+		///////////////////////////////////////////////////
+		// MOVE HEADER TOGETHER WITH BUTTON FURTHEST DOWN
+		iWidget@ pHeader = pSet.GetWidgetFromName("MenuTop");
+		pHeader.SetGlobalPosition(cVector3f(pHeader.GetGlobalPosition().x, fHighestY, pHeader.GetGlobalPosition().z));
+		
+		return bDone;
+	}
+	
+	void UpdateSleepState(float afTimeStep)
+	{
+		mfSleepFade += afTimeStep * mlSleepState;
+		
+		if(mlSleepState < 0 && mfSleepFade < 0)
+		{
+			GetSet().GetWidgetFromName("SleepScreen").SetColorMul(cColor(0,0,0,0));
+			GetSet().GetWidgetFromName("SleepScreen").SetVisible(false);
+			mlSleepState = 0;
+			mfSleepFade = 0;
+		}
+		else if (mfSleepFade < 1.f)
+		{
+			GetSet().GetWidgetFromName("SleepScreen").SetColorMul(cColor(0, 0, 0, mfSleepFade));
+		}
+	}
+	
+	//------------------------------------------------------------
+	
+	void OnButtonHover(iWidget@ apWidget, cGuiMessageData@ apData)
+	{			
+		cWidgetImage@ pImage = cast<cWidgetImage>(apWidget);
+		
+		//////////////////////////////////////
+		// SET BUTTON IMAGE TO HOVER VERSION
+		pImage.SetImage(mBaseObj.GetImage(apWidget.GetName() + "Hover"));
+	}
+	
+	//------------------------------------------------------------
+	
+	void OnButtonHoverStop(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		if (apWidget.GetName() == msClickedWidget)
+			msClickedWidget = "";
+		cGuiSet@ pSet = mBaseObj.GetSet();
+		cWidgetImage@ pImage = cast<cWidgetImage>(apWidget);
+		
+		//////////////////////////////////////
+		// SET BUTTON IMAGE TO NORMAL VERSION
+		pImage.SetImage(mBaseObj.GetImage(apWidget.GetName()));
+	}
+	
+	//------------------------------------------------------------
+	
+	void OnButtonClicked(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		if (!mbFirstClickIgnored)
+		{
+			//////////////////////////////////////
+			// TEMPORARY SOLUTION, IGNORES FIRST MOUSE CLICK IF ON MAIN MENU
+			// OTHERWISE THE CLICK USED TO INTERACT WITH THE TERMINAL COUNTS AS
+			// A CLICK ON ONE OF THE BUTTONS.
+			mbFirstClickIgnored = true;
+			//return;
+		}
+		
+		msClickedWidget = apWidget.GetName();
+	}
+	
+	//------------------------------------------------------------
+	
+	void OnFileOpen(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		//////////////////////////////////////////////////////////////////////////////////////////////////////
+		// DON'T DO ANYTHING IF MOUSEDOWN WASN'T OVER THIS BUTTON, OR IF ALREADY CLOSING/OPENING A FILE
+		if (msClickedWidget != apWidget.GetName() || mGeneralState != eTerminalState_MainMenu)
+			return;
+			
+		msClickedWidget = "";
+			
+		mGeneralState = eTerminalState_OpeningSlideShow;		
+		mlCurrentSlide = 0;
+		
+		///////////////////////////////
+		// GET CORRECT SLIDES
+		if (apWidget.GetName() == "ProjectCategoryButton")
+			@mpCurrentSlides = mvProjectSlides;
+		else if (apWidget.GetName() == "ScanningCategoryButton")
+			@mpCurrentSlides = mvScanningSlides;
+		else if (apWidget.GetName() == "ResearchCategoryButton")
+			@mpCurrentSlides = mvResearchSlides;
+		
+		///////////////////////////////
+		// MAKE CORRECT SLIDE VISIBLE
+		cGuiSet@ pSet = mBaseObj.GetSet();
+		SetSlideNum(0);
+		pSet.GetWidgetFromName("NextSlide").SetVisible(false);
+	}
+	
+	//------------------------------------------------------------
+	
+	void OnNextSlide(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		/////////////////////////////////////////////////////////////////////////
+		// IGNORE IF MOUSE DOWN WASN'T OVER THIS BUTTON OR TRANSITION IN PROGRESS
+		if (msClickedWidget != apWidget.GetName() || mlSlideTransitionState != 0)
+			return;
+			
+		msClickedWidget = "";
+			
+		NextSlide();
+	}
+	
+	//------------------------------------------------------------
+	
+	void NextSlide()
+	{
+		////////////////////////////////////////
+		// SET CORRECT IMAGE ON THE NEXT SLIDE
+		SetNextSlideNum(mlCurrentSlide + 1);
+		mlSlideTransitionState = -1;
+		
+		cGuiSet@ pSet = mBaseObj.GetSet();
+		pSet.GetWidgetFromName("NextSlide").SetVisible(true);
+		
+		Voice_SkipCurrentLine("Terminal");
+	}
+	
+	//------------------------------------------------------------
+	
+	void OnPrevSlide(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		/////////////////////////////////////////////////////////////////////////
+		// IGNORE IF MOUSE DOWN WASN'T OVER THIS BUTTON OR TRANSITION IN PROGRESS
+		if (msClickedWidget != apWidget.GetName() || mlSlideTransitionState != 0)
+			return;
+			
+		msClickedWidget = "";
+			
+		////////////////////////////////////////
+		// SET CORRECT IMAGE ON THE NEXT SLIDE
+		SetNextSlideNum(mlCurrentSlide - 1);
+		mlSlideTransitionState = 1;
+		
+		cGuiSet@ pSet = mBaseObj.GetSet();
+		pSet.GetWidgetFromName("NextSlide").SetVisible(true);
+		
+		Voice_SkipCurrentLine("Terminal");
+	}
+	
+	//------------------------------------------------------------
+	
+	void SetSlideNum(int aSlideNumber)
+	{		
+		mlCurrentSlide = aSlideNumber;
+		
+		cGuiSet@ pSet = mBaseObj.GetSet();
+		
+		////////////////////////////////////////
+		// SET CORRECT IMAGE ON CURRENT SLIDE
+		cWidgetImage@ pCurrentSlide = cast<cWidgetImage>(pSet.GetWidgetFromName("CurrentSlide"));
+		pCurrentSlide.SetImage(mBaseObj.GetImage(mpCurrentSlides[mlCurrentSlide].msImage));
+		
+		////////////////////////////////////////
+		// ACTIVATE/DEACTIVATE NEXT BUTTON
+		iWidget@ pNextButton = pSet.GetWidgetFromName("SlideNextButton");
+		pNextButton.SetVisible(mlCurrentSlide < mpCurrentSlides.length() - 1);
+		
+		////////////////////////////////////////
+		// ACTIVATE/DEACTIVATE PREV BUTTON
+		iWidget@ pPrevButton = pSet.GetWidgetFromName("SlideBackButton");
+		pPrevButton.SetVisible(mlCurrentSlide > 0);
+			
+		mfTimeOnCurrentSlide = 0;
+	}
+	
+	//------------------------------------------------------------
+	
+	void SetNextSlideNum(int aSlideNumber)
+	{
+		cGuiSet@ pSet = mBaseObj.GetSet();
+		
+		////////////////////////////////////////
+		// SET CORRECT IMAGE ON THE NEXT SLIDE
+		cWidgetImage@ pNextSlide = cast<cWidgetImage>(pSet.GetWidgetFromName("NextSlide"));
+		pNextSlide.SetImage(mBaseObj.GetImage(mpCurrentSlides[aSlideNumber].msImage));
+	}
+	
+	//------------------------------------------------------------
+	
+	void StartNarration()
+	{
+		cScript_SetGlobalVarBool("HeardTerminal", true);
+		if (mbInteracted)
+		{
+			Dialog_Begin();
+				Dialog_AddBranchAndSubject(mpCurrentSlides[mlCurrentSlide].msVoice);
+			Dialog_End();
+		}
+	}
+	
+	//------------------------------------------------------------
+	
+	void OnFileClose(iWidget@ apWidget, cGuiMessageData@ apData)
+	{	
+		CloseFile();
+	}
+	
+	//------------------------------------------------------------
+	
+	void CloseFile()
+	{			
+		///////////////////////////////////
+		// IGNORE IF ALREADY CLOSING
+		if (mGeneralState == eTerminalState_ClosingSlideShow)
+			return;
+			
+		///////////////////////////////////
+		// RESET TRANSITION VARIABLES
+		mGeneralState = eTerminalState_ClosingSlideShow;
+		mfFileOpenCloseTimer = 0;
+		
+		Voice_SkipCurrentLine("Terminal");
+	}
+	
+	//------------------------------------------------------------
+
+	void OnSleepButtonClicked(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		//////////////////////////////////////////////////////////////////////////////////////////////////////
+		// DON'T DO ANYTHING IF MOUSEDOWN WASN'T OVER THIS BUTTON, OR IF ALREADY CLOSING/OPENING A FILE
+		if (msClickedWidget != apWidget.GetName() || mGeneralState != eTerminalState_MainMenu)
+			return;
+			
+		msClickedWidget = "";
+		
+		mbSleeping = true;
+		mlSleepState = 1;
+		GetSet().GetWidgetFromName("SleepScreen").SetVisible(true);
+		
+		mBaseObj.GetProp().SetFocusTerminal(false);
+		Player_ChangeStateToNormal();
+	}
+	
+	//------------------------------------------------------------
+	
+	void WakeUp()
+	{
+		mlSleepState = -1;
+		mbSleeping = false;
+	}
+	
+	//------------------------------------------------------------
+	
+	//////////////////////////////////////
+	// MEMBER VARS
+	//////////////////////////////////////
+	
+	//------------------------------------------------------------
+	
+	///////////////////////////////////////
+	// SLIDES
+	array<cScrWaitingRoomSlide> mvProjectSlides;
+	array<cScrWaitingRoomSlide> mvScanningSlides;
+	array<cScrWaitingRoomSlide> mvResearchSlides;
+	array<cScrWaitingRoomSlide>@ mpCurrentSlides;
+	uint mlCurrentSlide;
+	
+	///////////////////////////////////////
+	// TRANSITION ANIMATION STATES
+	eTerminalState mGeneralState;
+	float mfFileOpenCloseTimer;
+	int mlSlideTransitionState;
+	float mfSlideTransitionTimer;
+	
+	///////////////////////////////////////
+	// INPUT
+	tString msClickedWidget;
+	bool mbFirstClickIgnored;
+	
+}

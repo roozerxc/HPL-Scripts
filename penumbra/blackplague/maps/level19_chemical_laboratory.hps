@@ -1,0 +1,2061 @@
+//////////////////////
+/*CALLBACK FUNCTIONS*/
+
+///////////////////////
+//START AUTOMATIC DOORS
+void EnterOpenDoor(string asParent, string asChild)
+{
+	//First airlock door
+	if(asChild == "opendoor1")
+	{
+		SetJointControllerActive("airlockdoor01_joint1","closed", false);
+		SetJointControllerActive("airlockdoor01_joint2","closed", false);
+	
+		SetJointControllerActive("airlockdoor01_joint1","opened", true);
+		SetJointControllerActive("airlockdoor01_joint2","opened", true);
+	}
+	//Metal door between airlock doors
+	if(asChild == "opendoor2")
+	{
+		if(GetLocalVar("LevelDoorsLocked") == 0)
+		{
+			SetJointControllerActive("securitydoor01_joint1","closed", false);
+			SetJointControllerActive("securitydoor01_joint2","closed", false);
+	
+			SetJointControllerActive("securitydoor01_joint1","opened", true);
+			SetJointControllerActive("securitydoor01_joint2","opened", true);
+		}
+		else
+			PlayGuiSound("door_code_incorrect", 0.8f);
+	}
+	//Second airlock door
+	if(asChild == "opendoor3")
+	{
+		SetJointControllerActive("airlockdoor02_joint1","closed", false);
+		SetJointControllerActive("airlockdoor02_joint2","closed", false);
+	
+		SetJointControllerActive("airlockdoor02_joint1","opened", true);
+		SetJointControllerActive("airlockdoor02_joint2","opened", true);
+	}
+	//Metal door to third room group
+	if(asChild == "opendoor4")
+	{
+		if(GetLocalVar("LevelDoorsLocked") == 0)
+		{
+			SetJointControllerActive("securitydoor02_joint1","closed", false);
+			SetJointControllerActive("securitydoor02_joint2","closed", false);
+	
+			SetJointControllerActive("securitydoor02_joint1","opened", true);
+			SetJointControllerActive("securitydoor02_joint2","opened", true);
+		}
+		else
+			PlayGuiSound("door_code_incorrect", 0.8f);
+	}
+	//Metal door leading to last corridor where player is chased
+	if(asChild == "opendoor5")
+	{
+		if(GetLocalVar("LevelDoorsLocked") == 0)
+		{
+			SetJointControllerActive("securitydoor03_joint1","closed", false);
+			SetJointControllerActive("securitydoor03_joint2","closed", false);
+	
+			SetJointControllerActive("securitydoor03_joint1","opened", true);
+			SetJointControllerActive("securitydoor03_joint2","opened", true);
+		}
+		else
+			PlayGuiSound("door_code_incorrect", 0.8f);
+	}
+	//The very first metal door as you enter the level
+	if(asChild == "opendoor6")
+	{
+		/*Open the door as gas is fixed and door unlocked in level 18
+		 */
+		if(GetLocalVar("SteamDoorLocked") == 0 && GetGlobalVar("19_DoorOpen") == 1)
+		{
+			SetJointControllerActive("securitydoorx01_joint1","closed", false);
+			SetJointControllerActive("securitydoorx01_joint2","closed", false);
+	
+			SetJointControllerActive("securitydoorx01_joint1","opened", true);
+			SetJointControllerActive("securitydoorx01_joint2","opened", true);
+			
+			//SetLampLitChangeCallback("doorpanel01","");
+			
+			CreateLocalVar("doorlockedtodoremove",0);
+			if(GetLocalVar("doorlockedtodoremove")==0)
+			{
+				SetLocalVar("doorlockedtodoremove",1);
+				RemoveNotebookTask("19LockedDoor");
+			}
+		}
+		else
+		{
+			CreateLocalVar("doorlockedtodo",0);
+			if(GetLocalVar("doorlockedtodo")==0)
+			{
+				SetLocalVar("doorlockedtodo",1);
+				AddNotebookTask("19LockedDoor", "PersonalNotes", "19LockedDoor");
+			}	
+		}
+		
+		/*Don't open door as gas is leaking even if door is unlocked from level 18.
+		 */
+		if(GetLocalVar("SteamDoorLocked") == 1 && GetGlobalVar("19_DoorOpen") == 1)
+		{
+			PlayGuiSound("door_code_incorrect", 0.8f);
+			
+			AddSubTitleTrans("19_chemical_laboratory", "EventDoorSteamLocked", 4.5f);
+			
+			
+		}
+		/*Don't open door as gas is leaking and door locked from level 18
+		 */
+		if(GetLocalVar("SteamDoorLocked") == 1 && GetGlobalVar("19_DoorOpen") == 0)
+		{
+			PlayGuiSound("door_code_incorrect", 0.8f);
+			
+			AddSubTitleTrans("19_chemical_laboratory", "EventDoorSteamLockedAndLocked", 4.5f);
+		}
+		
+		/*Don't open door even if gas is fixed as door not unlocked from level 18
+		 */
+		if(GetLocalVar("SteamDoorLocked") == 0 && GetGlobalVar("19_DoorOpen") == 0)
+		{
+			PlayGuiSound("door_code_incorrect", 0.8f);
+			
+			AddSubTitleTrans("19_chemical_laboratory", "EventDoorRemotlyLocked", 4.5f);
+		}	
+	}
+	//Security door for escaping the countdown
+	/*if(asChild == "opendoor7")
+	{
+		SetJointControllerActive("slidingdoor02_joint1","closed", false);
+		SetJointControllerActive("slidingdoor02_joint1","opened", true);
+	}
+	//Last security door for escaping the count down
+	if(asChild == "opendoor8")
+	{
+		SetJointControllerActive("slidingdoor01_joint1","closed", false);
+		SetJointControllerActive("slidingdoor01_joint1","opened", true);
+	}*/
+}
+void LeaveOpenDoor(string asParent, string asChild)
+{
+	if(asChild == "opendoor1")
+	{
+		SetJointControllerActive("airlockdoor01_joint1","opened", false);
+		SetJointControllerActive("airlockdoor01_joint2","opened", false);
+	
+		SetJointControllerActive("airlockdoor01_joint1","closed", true);
+		SetJointControllerActive("airlockdoor01_joint2","closed", true);
+	}
+	if(asChild == "opendoor2")
+	{
+		if(GetLocalVar("LevelDoorsLocked") == 0)
+		{
+			SetJointControllerActive("securitydoor01_joint1","opened", false);
+			SetJointControllerActive("securitydoor01_joint2","opened", false);
+	
+			SetJointControllerActive("securitydoor01_joint1","closed", true);
+			SetJointControllerActive("securitydoor01_joint2","closed", true);
+		}
+	}
+	if(asChild == "opendoor3")
+	{
+		SetJointControllerActive("airlockdoor02_joint1","opened", false);
+		SetJointControllerActive("airlockdoor02_joint2","opened", false);
+	
+		SetJointControllerActive("airlockdoor02_joint1","closed", true);
+		SetJointControllerActive("airlockdoor02_joint2","closed", true);
+	}
+	if(asChild == "opendoor4")
+	{
+		if(GetLocalVar("LevelDoorsLocked") == 0)
+		{
+			SetJointControllerActive("securitydoor02_joint1","opened", false);
+			SetJointControllerActive("securitydoor02_joint2","opened", false);
+		
+			SetJointControllerActive("securitydoor02_joint1","closed", true);
+			SetJointControllerActive("securitydoor02_joint2","closed", true);
+		}
+	}
+	if(asChild == "opendoor5")
+	{
+		if(GetLocalVar("LevelDoorsLocked") == 0)
+		{
+			SetJointControllerActive("securitydoor03_joint1","opened", false);
+			SetJointControllerActive("securitydoor03_joint2","opened", false);
+		
+			SetJointControllerActive("securitydoor03_joint1","closed", true);
+			SetJointControllerActive("securitydoor03_joint2","closed", true);
+		}
+	}
+	if(asChild == "opendoor6")
+	{
+		if(GetLocalVar("SteamDoorLocked") == 0 && GetGlobalVar("19_DoorOpen") == 1)
+		{
+			SetJointControllerActive("securitydoorx01_joint1","opened", false);
+			SetJointControllerActive("securitydoorx01_joint2","opened", false);
+		
+			SetJointControllerActive("securitydoorx01_joint1","closed", true);
+			SetJointControllerActive("securitydoorx01_joint2","closed", true);
+		}
+	}
+	/*
+	if(asChild == "opendoor7")
+	{
+		SetJointControllerActive("slidingdoor02_joint1","opened", false);
+		
+		SetJointControllerActive("slidingdoor02_joint1","closed", true);
+	}
+	if(asChild == "opendoor8")
+	{
+		SetJointControllerActive("slidingdoor01_joint1","opened", false);
+		
+		SetJointControllerActive("slidingdoor01_joint1","closed", true);
+	}*/
+}
+//STOP AUTOMATIC DOORS
+//////////////////////
+
+
+/////////////////////
+//START ENTRANCE DOOR
+/*void DoorPanel01(bool abActive)
+{
+	if(abActive)
+	{
+		SetGameEntityActive("opendoor6", true);
+	}
+	else
+	{
+		SetGameEntityActive("opendoor6", false);
+	}
+}*/
+//STOP ENTRANCE DOOR
+/////////////////////
+
+
+/////////////////////////////
+//START THE SECURITY CAMERAS 
+
+void CameraSpotsPlayer(string asCamera)
+{
+	if(GetLocalVar("CamerSpottedPlayer") == 0)
+		SetLocalVar("CamerSpottedPlayer", 1);
+	
+	DoLockDown("");	
+}
+
+void CameraAlarmOver(string asCamera)
+{
+		
+}
+
+/*If area is active when player is in it begin the lock down event
+ */
+void EnterCamera(string asParent, string asChild)
+{
+	DestroyTimer("cam_rot_left");
+	DestroyTimer("cam_rot_left_area");
+	DestroyTimer("cam_rot_right");
+	DestroyTimer("cam_rot_right_area");
+	
+	/*for(int i=1;i<=5;i++)
+	{
+		SetGameEntityActive("cameraright"+i, false);
+		SetGameEntityActive("cameraleft"+i, false);
+	}*/
+		
+	//CreateTimer(asChild, 0.25f, "RotateCamera",false);	
+} 
+/*Not in use
+ */
+void LeaveCamera(string asParent, string asChild)
+{
+	//SetLocalVar("InArea", 0);
+	
+} 
+/*Lock down trigger by asChild timers in RotateCamera
+ */
+void DoLockDown(string asArea)
+{
+	SetLocalVar("LevelDoorsLocked", 1);
+	SetLocalVar("Lever3a", 0);
+	SetLocalVar("Lever3b", 0);
+	
+	SetLampLit("doorlight2", true,false);
+	SetLampLit("doorlight3", true,false);
+	
+	SetLampLit("leverlight1", true,false);	//Lever 3c
+	SetLampLit("leverlight2", true,false);	//Lever 3b
+	SetLampLit("leverlight3", true,false);	//Lever 2
+	
+	if(asArea == "triggerdoorpuzzle" || asArea == "triggerdoorpuzzle2" )
+		return;
+		
+	if(GetLocalVar("CamerSpottedPlayer") == 1)
+	{
+		AddSubTitleTrans("19_chemical_laboratory", "EventCameraSpotPlayer", 4);
+		
+		SetLocalVar("CamerSpottedPlayer", 2);
+	}
+	
+	PlaySoundEntity("alarm", true);
+	
+	CreateTimer("alarmoff", 10, "AlarmOff",false);	
+}
+void AlarmOff(string asTimer)
+{
+	StopSoundEntity("alarm", true);
+}
+/*The switches to open doors
+ */
+void PullSwitch2(string asName, int alType, int alState)
+{
+	if(alState == 1)
+	{
+		PlayGuiSound("08_done_beep", 1);
+		
+		SetLocalVar("LevelDoorsLocked", 0);
+		
+		SetLampLit("leverlight3", false,false);
+		
+		SetLampLit("doorlight2", false,false);
+		SetLampLit("doorlight3", false,false);
+		
+		CreateLocalVar("clarencenodeath",0);
+		if(GetLocalVar("clarencenodeath")==0)
+		{
+			SetLocalVar("clarencenodeath",1);
+			AddRadioMessage("voice_clarence", "19_05_1","voice_clarence_19_05_1.ogg");
+			AddRadioMessage("voice_clarence", "19_05_2","voice_clarence_19_05_2.ogg");
+		}
+	}
+}
+void PullSwitch3a(string asName, int alType, int alState)
+{
+	if(alState == 1)
+	{
+		SetLocalVar("Lever3a", 1);
+		
+		SetLampLit("leverlight1", false,false);
+		
+		if(GetLocalVar("Lever3b") == 1)
+		{
+			PlayGuiSound("08_done_beep", 1);
+			
+			SetLocalVar("LevelDoorsLocked", 0);
+		
+			SetLampLit("doorlight2", false,false);
+			SetLampLit("doorlight3", false,false);
+		}
+		else
+			PlayGuiSound("gui_bomb_desarm", 1);
+	}
+}
+void PullSwitch3b(string asName, int alType, int alState)
+{
+	if(alState == 1)
+	{
+		SetLocalVar("Lever3b", 1);
+		
+		SetLampLit("leverlight2", false,false);
+		
+		if(GetLocalVar("Lever3a") == 1)
+		{
+			PlayGuiSound("08_done_beep", 1);
+			
+			SetLocalVar("LevelDoorsLocked", 0);
+		
+			SetLampLit("doorlight2", false,false);
+			SetLampLit("doorlight3", false,false);
+		}
+		else
+			PlayGuiSound("gui_bomb_desarm", 1);
+	}
+}
+
+/*Lock down the two areas with camers when entering the first time
+ */
+void TriggerDoorPuzzle(string asParent, string asChild)
+{
+	if(asChild == "triggerdoorpuzzle")
+	{
+		DoLockDown(asChild);
+	
+		//SetSecurityCameraAlerted("camera01", true);
+		
+		for(int i=1; i<=5;++i)
+				SetGameEntityActive("camera0"+i,true);
+				
+		SetLampLit("doorlight1", true,false);
+	
+		SetGameEntityActive("opendoor2", false);
+		
+		SetGameEntityActive("infected01", false);	//This can make infected disapear infront of players eyes
+		
+		AddSubTitleTrans("19_chemical_laboratory", "EventTriggerCamerasPuzzle", 4);
+	
+		RemoveEntityCollideCallback("Enter","Player","triggerdoorpuzzle");
+		
+		FadeInSoundEntity("amb2", 0.5f);
+		
+		AutoSave();
+	}
+	
+	if(asChild == "triggerdoorpuzzle2")
+	{
+		DoLockDown(asChild);
+		
+		//SetSecurityCameraAlerted("camera03", true);
+		
+		SetGameEntityActive("opendoor4", false);
+
+		RemoveEntityCollideCallback("Enter","Player","triggerdoorpuzzle2");
+		
+		AutoSave();
+	}
+}
+
+void RotateCamera(string asTimer)
+{
+	return;
+	/////// SKIP THIS.............
+	/*rotate the cameras right
+	 */
+	if(asTimer == "cam_rot_right")
+	{
+		for(int i=1;i<=5;i++)
+		{
+			SetJointControllerActive("camera0"+i+"_joint1","left", false);
+			SetJointControllerActive("camera0"+i+"_joint1","right", true);
+		}
+		
+		CreateTimer("cam_rot_left", 6, "RotateCamera",false);
+		CreateTimer("cam_rot_left_area", 3, "RotateCamera",false);
+	}
+	/*Rotate the cameras left
+	 */
+	if(asTimer == "cam_rot_left")
+	{
+		for(int i=1;i<=5;i++)
+		{
+			SetJointControllerActive("camera0"+i+"_joint1","right", false);
+			SetJointControllerActive("camera0"+i+"_joint1","left", true);
+		}
+		
+		CreateTimer("cam_rot_right", 6, "RotateCamera",false);
+		CreateTimer("cam_rot_right_area", 3, "RotateCamera",false);
+	}
+	/*Activate the left area for camera detection
+	 */
+	if(asTimer == "cam_rot_left_area")
+	{
+		for(int i=1;i<=5;i++)
+		{
+			SetGameEntityActive("cameraleft"+i, false);
+			SetGameEntityActive("cameraright"+i, true);
+		}
+	}
+	/*Activate the right area for camera detection
+	 */
+	if(asTimer == "cam_rot_right_area")
+	{
+		for(int i=1;i<=5;i++)
+		{
+			SetGameEntityActive("cameraright"+i, false);
+			SetGameEntityActive("cameraleft"+i, true);
+		}
+	}
+	
+	/*When player has been deteced do this depending on what area it was
+	 */
+	if(StringContains(asTimer, "cameraright"))
+	{
+		for(int i=1;i<=5;i++)
+		{
+			SetJointControllerActive("camera0"+i+"_joint1","left", false);
+			SetJointControllerActive("camera0"+i+"_joint1","right", false);
+		}
+		
+		CreateTimer("cam_rot_left", 6, "RotateCamera",false);
+		CreateTimer("cam_rot_left_area", 3, "RotateCamera",false);
+			
+		DoLockDown(asTimer);
+	}
+	
+	/*When player has been deteced do this depending on what area it was
+	 */
+	if(StringContains(asTimer, "cameraleft"))
+	{
+		for(int i=1;i<=5;i++)
+		{
+			SetJointControllerActive("camera0"+i+"_joint1","right", false);
+			SetJointControllerActive("camera0"+i+"_joint1","left", false);
+		}
+		
+		CreateTimer("cam_rot_right", 6, "RotateCamera",false);
+		CreateTimer("cam_rot_right_area", 3, "RotateCamera",false);
+			
+		DoLockDown(asTimer);
+	}
+
+}
+//STOP THE SECURITY CAMERAS
+///////////////////////////
+
+
+/////////////////////////
+//START THE INFECTED CHASE
+
+void TriggerSaveBeforeChase(string asParent, string asChild)
+{
+	RemoveEntityCollideCallback("Enter","Player","savebeforechase");
+	AutoSave();
+}
+
+//---------------------------------------------------
+
+void TriggerInfectedChase(string asParent, string asChild)
+{
+	AddRadioMessage("voice_clarence", "19_06_1","voice_clarence_19_06_1.ogg");
+	AddRadioMessage("voice_clarence", "19_06_2","voice_clarence_19_06_2.ogg");
+	
+	RemoveEntityCollideCallback("Enter","Player","triggerinfectedchase");
+	
+	for(int i=1; i<=5;++i)
+			SetGameEntityActive("camera0"+i,false);
+			
+	CreateTimer("infchase",5,"StartInfectedChase",false);
+	
+	CreateTimer("sounds", 2,"TriggerInfectedChaseSound",false); 
+}
+
+void TriggerInfectedChaseSound(string asTimer)
+{
+	CreateSoundEntity("seen","infected_hunting","infectedchasestart");
+}
+
+//--------------------------------------------------
+
+void StartInfectedChase(string asTimer)
+{
+	CreateSoundEntity("roar","infected_hunt_start","infectedchasestart");
+	
+	SetGameEntityActive("infected02", true);
+	SetGameEntityActive("infected03", true);
+	
+	RemoveEntityCollideCallback("Enter","Player","opendoor5");
+	RemoveEntityCollideCallback("Leave","Player","opendoor5");
+	
+	PlaySoundEntity("alarm", false);
+	
+	//DO SOME SOUND AND OTHER THINGS TO SPICE UP THE CHASE
+	
+	ShowEnemyPlayer("infected02");
+	ShowEnemyPlayer("infected03");	
+	
+	CreateTimer("enemyshow1", 1, "ShowEnemy", false);
+}
+void ShowEnemy(string asTimer)
+{
+	if(asTimer == "enemyshow1")
+	{
+		ShowEnemyPlayer("infected02");
+		ShowEnemyPlayer("infected03");	
+	
+		CreateTimer("enemyshow2", 10, "ShowEnemy", false);
+	}
+	if(asTimer == "enemyshow2")
+	{
+		ShowEnemyPlayer("infected02");
+		ShowEnemyPlayer("infected03");	
+	}
+}
+//--------------------------------------------------
+
+//CreateLocalVar("PlayerInsideChemRoom", 0);
+//AddEntityCollideCallback("Enter","Player","playeronwrongside","EnterPlayerOnWrongSide");
+//AddEntityCollideCallback("Enter","Player","playeronrightside","EnterPlayerOnRightSide");
+
+void EnterPlayerOnWrongSide(string asParent, string asChild)
+{
+	//AddSubTitle("Outside!",1);
+	SetLocalVar("PlayerInsideChemRoom", 0);
+}
+
+void EnterPlayerOnRightSide(string asParent, string asChild)
+{
+	//AddSubTitle("Inside!",1);
+	SetLocalVar("PlayerInsideChemRoom", 1);
+}
+
+void InfectedDoorIsClosed(string asParent, string asChild)
+{
+	//AddSubTitle("Door Closed!",1);
+	//If on the correct side, locke door as it closes.
+	if(GetLocalVar("PlayerInsideChemRoom")==1)
+	{
+		ShowEnemyPlayer("infected02");
+		ShowEnemyPlayer("infected03");
+		
+		RemoveEntityCollideCallback("Enter",asParent,asChild);
+		SetDoorLocked("infectdoor01", true);
+		
+		PlayGuiSound("key_unlock",1);
+		
+		if(GetLocalVar("DoorCheck") == 1)
+			CreateTimer("fall", 0.2f, "DelayFallFix",false);
+	}
+}
+
+void DelayFallFix(string asTimer)
+{
+	AddBodyForce("beam01_beamShape", "world", 0, 0, 60000);
+}
+//--------------------------------------------------
+
+/*Not really the trigger for bangs, only hints about the need to barricade
+ */
+void TriggerInfectedBangs(string asParent, string asChild)
+{
+	SetObjectInteractMode("beam01","Move");	//This is set to static at start to stop player from tipping rack over from outside of room.
+	
+	AddSubTitleTrans("19_chemical_laboratory", "EventDeadEndLastRoom", 5);
+	
+	RemoveEntityCollideCallback("Enter","Player","lockdoor");
+}
+//--------------------------------------------------
+
+void LockLastDoor(string asParent, string asChild)
+{
+	SetDoorLocked("infectdoor01", true);
+	SetDoorLockedProperties("infectdoor01", 
+			"19_chemical_laboratory","LockedLastDoor",
+			"interact_closed_door",
+			true);
+	
+	CreateTimer("bang1", 2.5, "InfectedBangDoor",false);
+	
+	SetSectorProperties("12",0.2,0.2,0.2);
+	
+	SetLampLit("florescent09", false, false);
+	
+	SetGameEntityDescriptionOnceTrans("beam01","","");
+	
+	SetBodyProperty("beam01_beamShape", "Mass", 600);
+	SetObjectInteractMode("beam01","Static");
+	
+	SetEntityHealth("infectdoor01", 100);
+
+	AddBodyForce("beam01_beamShape", "world", 0, 0, 40000);
+	
+	StopSoundEntity("alarm", false);
+	
+	CreateTimer("narrator1", 10, "Narrator", false);
+	CreateTimer("narrator2", 11.2f, "Narrator", false);
+	
+	SetLocalVar("DoorCheck", 1);
+	
+	RemoveEntityCollideCallback("Enter","beam01","lockdoor");
+}
+
+void RackEffects(string asParent, string asChild)
+{
+	CreateSoundEntity("rackeffects", "metal_hatch_large_min", "rackeffects");
+	
+	CreateParticleSystem("rackeffects", "particle_dust_rack_impact.ps", "rackeffects",1,1,1);
+}
+
+//Narrator dialog
+void Narrator(string asTimer)
+{
+	if(asTimer == "narrator1")
+		PlayGuiSound("general_speaker_noise", 1);
+	
+	if(asTimer == "narrator2")
+		PlayGuiSound("voice_narrator_xx_02_1", 1);
+}
+
+void InfectedDoorBreaks(string asEntity)
+{
+	//So the player does not hold on to the beam
+	SetPlayerActive(false);
+	SetPlayerActive(true);
+	
+	SetBodyProperty("beam01_beamShape", "Mass", 600);
+	SetObjectInteractMode("beam01","Static");
+	AddBodyForce("beam01_beamShape", "world", 0, 0, -40000);
+}
+
+//--------------------------------------------------
+
+void InfectedInChemRoom(string asParent, string asChild)
+{
+	SetGameEntityActive(asChild, false);
+	
+	//So the player does not hold on to the beam
+	SetPlayerActive(false);
+	SetPlayerActive(true);
+	
+	SetBodyProperty("beam01_beamShape", "Mass", 600);
+	SetObjectInteractMode("beam01","Static");
+	
+	CreateTimer("instadeath1", 2, "StartInstantDeathEvent", false);
+}
+
+void StartInstantDeathEvent(string asTimer)
+{
+	FadeOut(1.5f);
+	
+	CreateTimer("instadeath1", 1.5f, "InstantDeathEvent1", false);
+}
+
+void InstantDeathEvent1(string asTimer)
+{
+	SetPlayerActive(false);	
+	
+	PlayGuiSound("infected_attack_weapon", 0.8f);
+	CreateTimer("sound1", 0.5f, "SoundsDeath", false);
+	CreateTimer("sound2", 2, "SoundsDeath", false);
+	CreateTimer("sound3", 2.5f, "SoundsDeath", false);
+	CreateTimer("instadeath1", 3, "InstantDeathEvent2", false);
+}
+
+void SoundsDeath(string asTimer)
+{
+	if(asTimer == "sound1")
+		PlayGuiSound("19_smack_head", 1);
+	if(asTimer == "sound2")
+		PlayGuiSound("infected_hunting", 0.8f);
+	if(asTimer == "sound3")
+		GivePlayerDamage(150,"BloodSplash");
+}
+void InstantDeathEvent2(string asTimer)
+{
+	FadeIn(3);
+	SetPlayerActive(true);	
+}
+
+//--------------------------------------------------
+
+void InfectedBangDoor(string asTimer)
+{
+	if(asTimer == "bang1")
+	{
+		StopGameMusic(0.5,0);
+		
+		SetGameEntityActive("infected02", false);
+		SetGameEntityActive("infected03", false);
+		
+		PlaySoundEntity("idle", true);
+		
+		CreateTimer("bang2", 0.5f, "InfectedBangDoor",false);
+	}
+	if(asTimer == "bang2")
+	{
+		if(GetLocalVar("Intensity") == 0)
+		{
+			AddBodyImpulse("infectdoor01_doorShape", "world", 1, 0, 0.5);
+			
+			//CreateParticleSystem("infbangp", "particle_expl_dust_small.ps", "infbangp",1,1,1);
+			
+			CreateTimer("bang2", 7, "InfectedBangDoor",false);
+		}
+		
+		if(GetLocalVar("Intensity") == 1)
+		{
+			AddBodyImpulse("infectdoor01_doorShape", "world", 2.5, 0, 0.5);
+		
+			CreateSoundEntityAt("Entity","infbangs", "infbangs","19_infected_bang_low");
+			
+			StopSoundEntity("idle", true);
+			PlaySoundEntity("angry", true);
+			
+			CreateParticleSystem("infbangp", "particle_door_bang_low.ps", "infbangp",1,1,1);
+			
+			CreateTimer("bang2", 7, "InfectedBangDoor",false);
+		}
+		
+		if(GetLocalVar("Intensity") == 2)
+		{
+			AddBodyImpulse("infectdoor01_doorShape", "world", 5, 0, 0.5);
+			
+			CreateSoundEntityAt("Entity","infbangs", "infbangs","19_infected_bang_med");
+
+			CreateParticleSystem("infbangp", "particle_door_bang_med.ps", "infbangp",1,1,1);
+			
+			CreateTimer("bang2", 5, "InfectedBangDoor",false);
+		}
+		
+		if(GetLocalVar("Intensity") == 3)
+		{
+			AddBodyImpulse("infectdoor01_doorShape", "world", 10, 0, 0.5);
+		
+			CreateSoundEntityAt("Entity","infbangs", "infbangs","19_infected_bang_high");
+
+			CreateParticleSystem("infbangp", "particle_door_bang_high.ps", "infbangp",1,1,1);
+			
+			CreateTimer("bang2", 3, "InfectedBangDoor",false);
+		}
+	}
+}
+
+//--------------------------------------------------
+
+//STOP THE INFECTED CHASE
+/////////////////////////
+
+
+////////////////////////////////////////
+//START THE SUBSTANCE MACHINE AND PICKER
+/*Move the robot arm around
+ */
+ 
+ //--------------------------------------------------------
+int glDepthMovement = 0; 
+float gfDepthVal =0;
+
+int glHoriMovement = 0;
+float gfHoriVal =0;
+
+int glVertMovement = 0;
+float gfVertVal =0;
+
+//--------------------------------------------------------
+void MoveStick(string asName, int alType, int alState)
+{
+	if(asName == "stickdepth")
+	{
+		//robotarm01_joint4
+		glDepthMovement = alState;
+		if(alState == 1)
+		{
+		}
+		if(alState == -1)
+		{
+		}
+		if(alState == 0)
+		{
+		}
+	}
+	if(asName == "stickvertical")
+	{
+		//robotarm01_joint1
+		glVertMovement = alState;
+		if(alState == 1)
+		{
+		}
+		if(alState == -1)
+		{
+		}
+		if(alState == 0)
+		{
+		
+		}
+	}
+	if(asName == "stickhorizontal")
+	{
+		//robotarm01_joint5
+		glHoriMovement = -alState;
+		if(alState == 1)
+		{
+				}
+		if(alState == -1)
+		{
+				}
+		if(alState == 0)
+		{
+		
+		}
+	}
+}
+//--------------------------------------------------------
+
+/*Push the button to open and close the robot claw
+ */
+void CloseClaw(bool abActive)
+{
+	//robotarm01_joint2
+	//robotarm01_joint3
+	if(abActive)
+	{
+		Print("Close claw!\n");
+		//Closed:
+		SetJointProperty("robotarm01_joint2", "MinLimit", -14.5);
+		SetJointProperty("robotarm01_joint2", "MaxLimit", -14);
+		SetJointProperty("robotarm01_joint3", "MinLimit", 14);
+		SetJointProperty("robotarm01_joint3", "MaxLimit", 14.5);
+		
+		PlayGuiSound("19_claw_close", 1);
+		
+		SetLocalVar("GrabCount", 40);
+		CreateTimer("grabsubstance",0.0f,"GrabSubstance",false);
+	}
+	else
+	{
+		//Open
+		SetJointProperty("robotarm01_joint2", "MinLimit", 20);
+		SetJointProperty("robotarm01_joint2", "MaxLimit", 20.5);
+		SetJointProperty("robotarm01_joint3", "MinLimit", -20.5);
+		SetJointProperty("robotarm01_joint3", "MaxLimit", -20);
+		
+		PlayGuiSound("19_claw_open", 1);
+		
+		DestroyTimer("grabsubstance");
+		BreakJoint("robotjoint");
+	}
+}
+//--------------------------------------------------------
+void GrabSubstance(string asTimer)
+{
+	if(GetLocalVar("ArmAtSubstance")==1)
+	{
+		
+		AttachBodiesWithJoint("robotarm01_armShape","substance01","robotjoint");
+	}
+	else
+	{
+		AddLocalVar("GrabCount", -1);
+		if(GetLocalVar("GrabCount") > 0)
+			CreateTimer("grabsubstance",0.02f,"GrabSubstance",false);
+	}
+}
+
+//--------------------------------------------------------
+
+void AttachSubstance(string asParent, string asChild)
+{
+	SetLocalVar("ArmAtSubstance", 1);
+}
+
+void DettachSubstance(string asParent, string asChild)
+{
+	SetLocalVar("ArmAtSubstance", 0);
+}
+
+//--------------------------------------------------------
+void SubstanceIsHome(string asParent, string asChild)
+{
+	SetGameEntityActive("substancehome",false);
+	SetGameEntityActive("substance01", false);
+	
+	SetLocalVar("Intensity", 2);
+	
+	CreateTimer("substance1", 1, "EmptyTheChamber",false);
+	CreateTimer("substance2", 3, "EmptyTheChamber",false);
+	CreateTimer("substance3", 4, "EmptyTheChamber",false);
+	
+	PlayGameMusic("Penumbra_BP_PS6.ogg", 0.8f,1,false, 1);
+}
+
+void SubstanceOnClosedHatch(string asParent, string asChild)
+{
+	RemoveEntityCollideCallback("Enter","shatch01","substance01");
+	
+	AddSubTitleTrans("19_chemical_laboratory", "EventDropSubstanceOnLid",3.5f);		
+}
+
+//--------------------------------------------------------
+
+void EmptyTheChamber(string asTimer)
+{
+	if(asTimer == "substance1")
+	{
+		SetJointControllerActive("shatch01_joint1","opened", false);
+		SetJointControllerActive("shatch01_joint1","closed", true);
+	}
+	if(asTimer == "substance2")
+		CreateSoundEntity("substancehome", "19_sub_trans", "substancehome");
+		
+	if(asTimer == "substance3")
+	{
+		SetGameEntityActive("subcontainer01empty", false);
+		SetGameEntityActive("subcontainer01full", true);
+		
+		CreateSoundEntityAt("Entity","contmachine01", "filler", "19_sub_trans");
+		
+		SetGameEntityActive("slamp02", false);
+		SetGameEntityActive("slamp03", true);
+	}
+}
+
+//--------------------------------------------------------
+/*Pick the empty substance container from floor
+ */
+void PickupEmptySubstanceContainer(string asEntity)
+{
+	SetLocalVar("Intensity", 1);	//Increase infected attempts to get in.
+}
+/*Place the substance container in machine
+ */
+void PlaceSubstanceContainer(string asItem, string asEntity)
+{
+	SetGameEntityActive("slamp01", false);
+	SetGameEntityActive("slamp02", true);
+	
+	SetGameEntityActive("subcontainer01empty", true);
+	
+	SetJointControllerActive("shatch01_joint1","closed", false);
+	SetJointControllerActive("shatch01_joint1","opened", true);
+	
+	PlayGuiSound("20_attach_substance", 0.8f);
+	
+	RemoveItem(asItem);
+	
+	RemoveEntityCollideCallback("Enter","shatch01","substance01");	
+}
+/*Pick up the full substance container
+ */
+void PickupSubstanceContainer(string asEntity)
+{
+	RemoveItem(asEntity);
+	GiveItem("subcontainer_full","items_substance_container_full",-1);
+	
+	SetWheelStuck("valve01",0 );
+	SetLampLit("valvelight", false,true);
+	RemoveEntityCallback("PlayerInteract", "valve01");
+	AddEntityCallback("PlayerInteract", "valve01", "InteractValve");
+	
+	SetLocalVar("Intensity", 3);
+	
+	RemoveNotebookTask("18SubstanceNeeded");
+	
+	AddMessageTrans("19_chemical_laboratory", "EventGotFilledSubstanceContainer");
+	//AddSubTitleTrans("19_chemical_laboratory", "EventGotFilledSubstanceContainer", 4.5f);
+	//AddSubTitleTrans("19_chemical_laboratory", "EventInfectedBreakInSoon", 3.5f);
+	
+	AddNotebookTask("19HaveStrangeSubstance", "PersonalNotes", "19HaveStrangeSubstance");
+	
+	AutoSave();
+	
+	CreateTimer("clarbegs",2.5f,"ClarenceBegs",false);
+}
+
+void ClarenceBegs(string asTimer)
+{
+	AddRadioMessage("voice_clarence", "19_07_1","voice_clarence_19_07_1.ogg");
+}
+	
+
+/*Turn off stabili
+ */
+ void InteractLockedValve(string asEntity)
+ {
+	//PLAY SOME STUCK SOUND
+	
+	AddSubTitleTrans("19_chemical_laboratory", "EventValveStuck", 4.5f);
+ }
+ 
+ void InteractValve(string asEntity)
+ {
+	RemoveEntityCallback("PlayerInteract", "valve01");
+		
+	//AddSubTitleTrans("19_chemical_laboratory", "EventValveTurn", 3.5f);
+ }
+ 
+void PlayerTurnValve(string asName, int alType, int alState)
+{
+	if(alState == 1)
+	{
+		SetWheelStuck("valve01",-1 );
+		
+		PlayGuiSound("12_unlock_valve",1);
+		
+		PlayGuiSound("19_power_down", 0.7f);
+		
+		FadeLight3D("pointLight2",0.8,0.2,0.2,0.4, 4, 2.5f);
+		FadeLight3D("pointLight3",0,0,0,0, 0, 2.5f);
+		
+		PlayGameMusic("Penumbra_BP_D3", 1,0.05f,true, 0);
+		
+		FadeOutSoundEntity("machine1", 0.25f);
+		
+		FadeOutSoundEntity("amb2", 0.25f);
+		
+		CreateTimer("count", 2, "CountDown",false);
+	}
+}
+void CountDown(string asTimer)
+{
+	if(asTimer == "count")
+	{
+		SetGameEntityActive("save01", false);	//So that player does not save at end just beforte it goes booom
+		
+		PlaySoundEntity("rumbleloop", true);
+		
+		AddRadioMessage("voice_narrator", "19_04_1","voice_narrator_19_04_1.ogg");
+		
+		PlaySoundEntity("alarm", false);
+		SetLampFlicker("valvelight",true);
+		
+		SetJointControllerActive("slidingdoor02_joint1","closed", false);
+		SetJointControllerActive("slidingdoor02_joint1","opened", true);
+		SetJointControllerActive("slidingdoor01_joint1","closed", false);
+		SetJointControllerActive("slidingdoor01_joint1","opened", true);
+		
+		CreateTimer("count2", 60, "CountDown",false);
+		
+		//Change the link to a load text. (this could have been done at manyplaces...
+		SetupLinkLoadText("link01", //Link name
+				"level16_infected_corridors.dae", //New map
+				"link04", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"LoadTexts", "19_to_16",
+				"loadscreen_infectedcorridor.jpg");
+				
+	}
+	if(asTimer == "count3")
+	{
+		AddRadioMessage("voice_narrator", "19_04_1","voice_narrator_19_04_1.ogg");
+		CreateTimer("count2", 60, "CountDown",false);
+	}
+	if(asTimer == "count2")
+	{
+		AddRadioMessage("voice_narrator", "19_05_1","voice_narrator_19_05_1.ogg");
+		CreateTimer("count1", 47, "CountDown",false);
+	}
+	if(asTimer == "count1")
+	{
+		switch(GetLocalVar("EndVoice"))
+		{
+		case 14:
+			AddRadioMessage("voice_narrator", "19_06_1","voice_narrator_19_06_1.ogg");
+			break;
+		case 10:
+			AddRadioMessage("voice_narrator", "19_06_2","voice_narrator_19_06_2.ogg");
+			break;
+		case 9:
+			AddRadioMessage("voice_narrator", "19_06_3","voice_narrator_19_06_3.ogg");
+			break;
+		case 8:
+			AddRadioMessage("voice_narrator", "19_06_4","voice_narrator_19_06_4.ogg");
+			break;
+		case 7:
+			AddRadioMessage("voice_narrator", "19_06_5","voice_narrator_19_06_5.ogg");
+			break;
+		case 6:
+			AddRadioMessage("voice_narrator", "19_06_6","voice_narrator_19_06_6.ogg");
+			break;
+		case 5:
+			AddRadioMessage("voice_narrator", "19_06_7","voice_narrator_19_06_7.ogg");
+			break;
+		case 4:
+			AddRadioMessage("voice_narrator", "19_06_8","voice_narrator_19_06_8.ogg");
+			break;
+		case 3:
+			AddRadioMessage("voice_narrator", "19_06_9","voice_narrator_19_06_9.ogg");
+			break;
+		case 2:
+			AddRadioMessage("voice_narrator", "19_06_10","voice_narrator_19_06_10.ogg");
+			break;
+		case 1:
+			AddRadioMessage("voice_narrator", "19_06_11","voice_narrator_19_06_11.ogg");
+			break;
+		case 0:
+			StartScreenShake(0.5, 5,0.1,2);
+		
+			PlayGuiSound("break_large_rock", 1);
+			
+			CreateParticleSystemOnCamera("death","particle_explosion_bomb");
+			
+			SetPlayerHealth(0);
+			break;
+		}
+		
+		CreateTimer("count1", 1, "CountDown",false);
+		
+		AddLocalVar("EndVoice", -1);
+	}
+}
+//STOP THE SUBSTANCE MACHINE AND PICKER
+////////////////////////////////////////
+
+
+////////////////////
+//START THE TERMINAL
+void UseTerminal(bool abActive)
+{
+	if(abActive)
+	{
+		//CreateLocalVar("HaveBeenInGui",0);
+		//if(GetLocalVar("HaveBeenInGui")==0)
+		//{
+			//SetLocalVar("HaveBeenInGui",1);
+			OpenScreenGui("19_terminal_gui.gui");	
+		//}
+		//else
+		//{		
+		//	AddSubTitleTrans("19_chemical_laboratory", "EventComputerNotWork",3.5f);
+		//	SetLampLit("terminal01",false,false);
+		//}
+		
+	}
+	else
+	{
+
+	}
+}
+//STOP THE TERMINAL
+////////////////////
+
+
+////////////////////
+//START THE GAS LEAK
+void BreakingPipe(string asEntity)
+{
+	SetGameEntityActive("pipestick", false);
+	
+	DestroyTimer("delay1");
+	
+	KillParticleSystem("leak1");
+	KillParticleSystem("leak2");
+	
+	SetLocalVar("PipeRemoved", 1);
+	
+	CreateTimer("delay1", 1, "DelayPipeStick",false);
+}
+void DelayPipeStick(string asTimer)
+{
+	SetGameEntityActive("pipestick", true);
+}
+void BreakingPlate(string asEntity)
+{
+	SetGameEntityActive("pipestick", false);
+	
+	DestroyTimer("delay1");
+	
+	SetLocalVar("LidRemoved", 1);
+	
+	CreateTimer("delay1", 1, "DelayPipeStick",false);
+}
+void AttachPipe(string asArea, string asBody)
+{
+	if(StringContains(asBody, "pipeturn01"))
+	{
+		if(GetLocalVar("LidRemoved") == 1 && GetLocalVar("PipeRemoved") == 1)
+		{
+			AllowAttachment();
+		
+			KillParticleSystem("leak3");
+			KillParticleSystem("leak4");
+		
+			for(int i=1;i<=4;i++)
+				KillParticleSystem("gas"+i);
+		
+			SetLampFlicker("doorlightx1", false);
+			SetLampLit("doorlightx1", true,false);	//Light red as door not unlocked from L18
+			
+			if(GetGlobalVar("19_DoorOpen") == 1)
+				SetLampLit("doorlightx1", false,false);	//light green as door unlocked from L18
+			
+			SetGameEntityActive("checkgas", false);
+			SetGameEntityActive("descgas", false);
+			
+			CreateTimer("delayentity", 0.25, "DelayEntity",false);
+		
+			CreateTimer("stopgas", 3, "StopGasDamage",false);
+			
+			FadeOutSoundEntity("gassound", 1);
+			
+			SetLocalVar("SteamDoorLocked", 0);
+		}
+		if(GetLocalVar("LidRemoved") == 0 && GetLocalVar("PipeRemoved") == 1)
+		{
+			AddSubTitleTrans("19_chemical_laboratory", "EventLidInPlace", 4.5f);
+		}
+		else
+		{
+			//NULL
+		}
+	}
+}
+void DelayEntity(string asTimer)
+{
+	SetGameEntityActive("pipeturn01", false);
+	SetGameEntityActive("pipeturn02", true);
+}
+void StopGasDamage(string asTimer)
+{
+	SetGameEntityActive("gasdamage", false);
+	SetLocalVar("GasActive",0);
+	DestroyTimer("gasdamage");
+	
+	SetLocalVar("GasMaskOn", 2);
+}
+
+//--------------------------------------------------
+
+void EnterGasDamage(string asParent, string asChild)
+{
+	SetLocalVar("PlayerInGas",1);
+}
+
+void LeaveGasDamage(string asParent, string asChild)
+{
+	SetLocalVar("PlayerInGas",0);
+}
+
+//--------------------------------------------------
+void GasDamageUpdate(string asTimer)
+{
+	if(GetPlayerHealth() <=0) return;
+	
+	CreateTimer("gasdamage",1,"GasDamageUpdate",false);
+	
+	if(GetPlayerHasGasMask()==true) return;
+	if(GetLocalVar("PlayerInGas")==0) return;
+	if(GetLocalVar("GasActive")==0) return;
+	
+	
+	GivePlayerDamage(25, "Poison");
+	PlayGuiSound("player_cough",1);	
+}
+
+//--------------------------------------------------
+/*void DuringGas(string asParent, string asChild)
+{
+	if(GetPlayerHasGasMask() != true)
+		SetGameEntityActive("gasdamage", true);
+		
+	if(GetPlayerHasGasMask() == true)
+		SetGameEntityActive("gasdamage", false);
+}*/
+//STOP THE GAS LEAK
+///////////////////
+
+
+////////////////////////////////////////////////
+//START CLARENCE WARNING PLAYER AND SECTION ONE
+void EnterPlayerGoesLeft(string asParent, string asChild)
+{
+	SetGameEntityActive("infected01", true); //Wait to start infected until u are very close
+	
+	//StopAllRadioMessages(1);
+	
+	//AddRadioMessage("voice_clarence", "19_03_1","voice_clarence_19_03_1.ogg");
+		
+	SetGameEntityActive("playergoesright",false);
+	SetGameEntityActive("playergoesleft",false);
+}
+
+void EnterPlayerGoesRight(string asParent, string asChild)
+{
+	SetGameEntityActive("infected01", true);//Wait to start infected until u are very close
+	
+	SetGameEntityActive("playergoesright",false);
+	SetGameEntityActive("playergoesleft",false);
+}
+
+
+void ClarenceWarning(string asParent, string asChild)
+{
+	if(asChild == "clarencewarn")
+	{
+		AddRadioMessage("voice_clarence", "19_02_1","voice_clarence_19_02_1.ogg");
+		//AddRadioMessage("voice_clarence", "19_02_2","voice_clarence_19_02_2.ogg");
+		AddRadioMessage("voice_clarence", "19_02_3","voice_clarence_19_02_3.ogg");
+		//AddRadioMessage("voice_clarence", "19_02_4","voice_clarence_19_02_4.ogg");
+		
+		SetLocalVar("LevelDoorsLocked", 1);
+		SetLampLit("doorlight1", true,false);
+		
+		RemoveEntityCollideCallback("Enter","Player","clarencewarn");
+		
+		AutoSave();
+	}
+	
+	if(asChild == "clarencewarn2")
+	{
+		StopAllRadioMessages(1);
+		
+		AddRadioMessage("voice_clarence", "19_04_1","voice_clarence_19_04_1.ogg");
+		AddRadioMessage("voice_clarence", "19_04_2","voice_clarence_19_04_2.ogg");
+		
+		RemoveEntityCollideCallback("Enter","Player","clarencewarn2");
+	}
+}
+void PullSwitch1(string asName, int alType, int alState)
+{
+	if(alState == 1)
+	{
+		ShowEnemyPlayer("infected01");
+		
+		PlayGuiSound("08_done_beep", 1);
+		
+		SetLocalVar("LevelDoorsLocked", 0);
+		SetLampLit("doorlight1", false,false);
+		SetLampLit("leverlight4", false,false);	//Lever 1
+		
+		RemoveEntityCollideCallback("Enter","Player","clarencewarn2");
+	}
+}
+void InfectedHuntPlayer(string asEntity)
+{
+	AddEnemyPatrolNode("infected01","g33",-1,"SwingClawsStill_01");
+	AddEnemyPatrolNode("infected01","g3",3,"");
+}
+void InfectedCloseDoor(string asParent, string asChild)
+{
+	SetLocalVar("LevelDoorsLocked", 1);
+	SetLampLit("doorlight1", true,false);
+	SetLampLit("leverlight4", true,false);
+	
+	
+	CreateTimer("restartinfected", 1, "RestartInfected", false);
+}
+void RestartInfected(string asTimer)
+{
+	ClearEnemyPatrolNodes("infected01");
+	AddEnemyPatrolNode("infected01","g3",3,"");
+	AddEnemyPatrolNode("infected01","g32",3,"");
+	AddEnemyPatrolNode("infected01","g20",3,"");
+	AddEnemyPatrolNode("infected01","g23",3,"");
+}
+
+
+void InfectedCloseDoor2(string asParent, string asChild)
+{
+	SetLocalVar("LevelDoorsLocked", 1);
+	SetLampLit("doorlight1", true,false);
+	SetLampLit("leverlight4", true,false);
+	
+	SetJointControllerActive("securitydoor01_joint1","closed", true);
+	SetJointControllerActive("securitydoor01_joint2","closed", true);
+	
+	SetJointControllerActive("securitydoor01_joint1","opened", false);
+	SetJointControllerActive("securitydoor01_joint2","opened", false);
+}
+
+//STOP CLARENCE WARNING PLAYER
+/////////////////////////////
+
+
+////////////////////////////////////////////////
+//START CLARENCE COMMENTS MISC
+
+void ClarenceCommentsOnGas(string asTimer)
+{
+	AddRadioMessage("voice_clarence", "19_01_1","voice_clarence_19_01_1.ogg");
+	AddRadioMessage("voice_clarence", "19_01_2","voice_clarence_19_01_2.ogg");
+}
+
+
+//STOP CLARENCE COMMENTS MISC
+////////////////////////////////////////////////
+
+
+////////////////////////////////////////////////
+//START ESCAPE FROM LEVEL
+
+void EnterStartEscape(string asParent, string asChild)
+{
+	RemoveEntityCollideCallback("Enter","Player","startescape");
+	
+	SetJointControllerActive("slidingdoor02_joint1","closed", true);
+	SetJointControllerActive("slidingdoor02_joint1","opened", false);
+	
+	PlayGameMusic("penumbra_BP_W1.ogg",1,0.2f,true,0);
+	
+	CreateTimer("steam01", 1,"StartSteam", false);
+	CreateTimer("steam02", 3,"StartSteam", false);
+	CreateTimer("steam03", 1,"StartSteam", false);
+	CreateTimer("steam04", 3,"StartSteam", false);
+	CreateTimer("steam05", 2.5,"StartSteam", false);
+	
+	StartScreenShake(0.05, 3, 0.2,0.2);
+	SetAmbientColor(0.05f,0.05f,0.05f); 
+	CreateSoundEntity("escaperumble","horror_rumble",asChild);
+	FadeInSoundEntity("escaperumble",2);
+	
+	StartPlayerFearFilter(0.2f);
+	
+	CreateTimer("breath",2,"BreathEscape",false);
+	
+	CreateTimer("",2,"StopFirstEscapeRumble",false);
+}
+
+void BreathEscape(string asTimer)
+{
+	PlayGuiSound("player_scare_mid", 0.7f);
+	CreateTimer("breath",2,"BreathEscape",false);
+}
+
+//---------------------------------------------------
+
+void StopFirstEscapeRumble(string asTimer)
+{
+	FadeOutSoundEntity("escaperumble",1);
+}
+void StopBreath(string asParent, string asChild)
+{
+	StopPlayerFearFilter();
+	DestroyTimer("breath");
+}
+
+//---------------------------------------------------
+
+void StartSteam(string asTimer)
+{
+	float fDuration = 3;
+	CreateParticleSystem(asTimer, "particle_chemical_steam", asTimer,1,1,1);
+	SetGameEntityActive(asTimer+"damage", true);
+	
+	//Print("Start "+asTimer+"\n");
+	
+	CreateSoundEntity(asTimer,"19_steam",asTimer);
+	FadeInSoundEntity(asTimer,2);
+	
+	if(asTimer=="steam01") 	fDuration = 2;
+	if(asTimer=="steam02") 	fDuration = 3;
+	if(asTimer=="steam03") 	fDuration = 2;
+	if(asTimer=="steam04") 	fDuration = 2;
+	if(asTimer=="steam05") 	fDuration = 3;
+	
+	CreateTimer(asTimer, fDuration,"StopSteam", false);
+}
+
+void StopSteam(string asTimer)
+{
+	float fWait = 3;
+	KillParticleSystem(asTimer);
+	SetGameEntityActive(asTimer+"damage", false);
+	FadeOutSoundEntity(asTimer,2);	
+	
+	//Print("Stop "+asTimer+"\n");
+	
+	
+	if(asTimer=="steam01") 	fWait = 3;
+	if(asTimer=="steam02") 	fWait = 2.5f;
+	if(asTimer=="steam03") 	fWait = 3;
+	if(asTimer=="steam04") 	fWait = 2.5f;
+	if(asTimer=="steam05") 	fWait = 2.5f;
+	
+	
+	CreateTimer(asTimer, fWait,"StartSteam", false);
+}
+
+//---------------------------------------------------
+
+void EnterStartSteam(string asParent, string asChild)
+{
+	RemoveEntityCollideCallback("Enter",asParent,asChild);
+	
+	if(GetLocalVar("SteamWheelTurned")==0)
+	{
+		CreateParticleSystem("steam06", "particle_chemical_steam", "steam06",1,1,1);
+		SetGameEntityActive("steam06damage", true);
+		
+		PlayGuiSound("21_4_unlock_door", 1);
+		
+		CreateSoundEntity("steam06","19_steam","steam06");
+		FadeInSoundEntity("steam06",2);
+		
+		SetWheelStuck("valve02",0);
+	}
+	
+	
+	StartScreenShake(0.07, 3, 0.2,0.2);
+	SetAmbientColor(0.05f,0.05f,0.05f); 
+	CreateSoundEntity("escaperumble","horror_rumble",asChild);
+	FadeInSoundEntity("escaperumble",2);
+	
+	CreateTimer("",2,"StopFirstEscapeRumble",false);
+}
+
+void PlayerTurnSteamValve(string asName, int alType, int alState)
+{
+	if(alState != 1) return;
+	
+	SetWheelStuck("valve02",1);
+	
+	PlayGuiSound("12_unlock_valve", 0.7f);
+	
+	KillParticleSystem("steam06");
+	SetGameEntityActive("steam06damage", false);
+	FadeOutSoundEntity("steam06",2);
+	
+	SetLocalVar("SteamWheelTurned", 1);
+	
+	//AddSubTitle("Turned valve!",2);		
+}
+
+void EnterStartExpl(string asParent, string asChild)
+{
+	int lNum = GetGameEntityVar(asChild,"num");
+	
+	RemoveEntityCollideCallback("Enter",asParent,asChild);
+	
+	CreateParticleSystem("explosion"+IntToString(lNum), "particle_explosion_bomb", "explosionarea0"+IntToString(lNum),1,1,1);
+	
+	CreateSoundEntity("expl1","explosion_barrel","explosionarea0"+IntToString(lNum));
+	CreateSoundEntity("expl2","break_large_rock","explosionarea0"+IntToString(lNum));
+	
+	StartScreenShake(0.22, 1.9, 0.1,0.2);
+	
+	SetGameEntityActive("explosionarea0"+IntToString(lNum),true);
+	
+	CreateTimer(asChild, 0.5f, "ShowExplosionRubble",false);
+}
+
+void ShowExplosionRubble(string asTimer)
+{
+	int lNum = GetGameEntityVar(asTimer,"num");
+	
+	SetGameEntityActive("explosionarea0"+lNum,false);
+	
+	SetGameEntityActive("cavein0"+lNum,true);
+}
+
+//---------------------------------------------------
+
+//START ESCAPE FROM LEVEL
+////////////////////////////////////////////////
+
+
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{	
+	//TEMP
+	//GiveItem("subcontainer01","items_substance_container",-1);
+	//GiveItem("gasmask","item_gask_mask.ent",-1);
+	
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset012_Hallway.snv", 0.01f);
+	LinkSoundEnvToSector("1", "soundenvs/EnvPreset037_Factory_MediumRoom.snv", 0.01f,8);
+	LinkSoundEnvToSector("2", "soundenvs/EnvPreset043_Factory_SmallRoom.snv", 0.01f,8);
+	LinkSoundEnvToSector("13", "soundenvs/EnvPreset104_DustyRoom.snv", 0.01f,10);
+	LinkSoundEnvToSector("14", "soundenvs/EnvPreset038_Factory_LongPassage.snv", 0.01f,8);
+	LinkSoundEnvToSector("15", "soundenvs/EnvPreset038_Factory_LongPassage.snv", 0.01f,8);
+	LinkSoundEnvToSector("12", "soundenvs/EnvPreset036_Factory_ShortPassage.snv", 0.01f,8);
+	
+	
+	//---- LEVEL INIT -----------------------------------------------------
+	SetFogActive(true);			//true eller false. Om det ska vara fog i banan
+	SetFogCulling(true);			//true eller false. Culling är en optimering som gör att saker som är helt täckta av fog inte renderas.
+	SetFogProperties(20, 			//The distance at which fog start
+					 30,  			//The distance at which fog has reach max intensity
+					 0.15,0.18,0.15 //Color of fog (r,g,b)
+									//Setting this to color of the skybox
+					);
+	
+	SetMapGameNameTrans("SaveNames", "level19_chemical_laboratory");
+		
+	SetAmbientColor(0.12,0.12,0.12); //Röd, Grön och Blå som kan ha värde 0.0 till 1.0, 0 är helt mörkt.
+	
+	float fAmb = 0.3f;
+	SetSectorProperties("6",fAmb,fAmb,fAmb);
+	SetSectorProperties("7",fAmb,fAmb,fAmb);
+	SetSectorProperties("8",fAmb,fAmb,fAmb);
+	SetSectorProperties("9",fAmb,fAmb,fAmb);
+	SetSectorProperties("10",fAmb,fAmb,fAmb);
+	SetSectorProperties("11",fAmb,fAmb,fAmb);
+	
+	//SetLight3DOnlyAffectInSector("florescent016_pointLight1",false);
+	SetLight3DOnlyAffectInSector("elight014_light1", false);
+	SetLight3DOnlyAffectInSector("florescent010_pointLight1", false);
+	
+	//--- AUDIO INIT ------------------------------------
+	StopSoundEntity("amb2", true);
+	StopSoundEntity("angry", true);
+	StopSoundEntity("idle", true);
+	StopSoundEntity("rumbleloop", true);
+	
+	
+	//---- AREA INIT --------------------------------------------------
+	SetupLink(	"link01", //Link name
+				"level16_infected_corridors.dae", //New map
+				"link04", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"loadscreen_infectedcorridor.jpg");
+				
+	for(int i=1;i<=8;i++)
+	{
+		AddEntityCollideCallback("Enter","Player","opendoor"+i,"EnterOpenDoor");
+		AddEntityCollideCallback("Leave","Player","opendoor"+i,"LeaveOpenDoor");
+	}
+	
+	for(int i=1;i<=8;i++)
+	{
+		for(int ix=1;ix<=3;ix++)
+		{
+			AddEntityCollideCallback("Enter","infected0"+ix,"opendoor"+i,"EnterOpenDoor");
+			AddEntityCollideCallback("Leave","infected0"+ix,"opendoor"+i,"LeaveOpenDoor");
+		}
+	}
+	
+	/*for(int i=1;i<=5;i++)
+	{
+		AddEntityCollideCallback("Enter","Player","cameraright"+i,"EnterCamera");
+		AddEntityCollideCallback("Leave","Player","cameraright"+i,"LeaveCamera");
+		AddEntityCollideCallback("Enter","Player","cameraleft"+i,"EnterCamera");
+		AddEntityCollideCallback("Leave","Player","cameraleft"+i,"LeaveCamera");	
+	}*/
+	
+	AddEntityCollideCallback("Enter","Player","stopbreath","StopBreath");
+	
+	AddEntityCollideCallback("Enter","beam01","rackeffects","RackEffects");
+	
+	AddEntityCollideCallback("Enter","beam01","lockdoor","LockLastDoor");
+	
+	AddEntityCollideCallback("Enter","robotarm01","substance01","AttachSubstance");
+	AddEntityCollideCallback("Leave","robotarm01","substance01","DettachSubstance");
+	
+	AddEntityCollideCallback("Enter","substancehome","substance01","SubstanceIsHome");
+	AddEntityCollideCallback("Enter","shatch01","substance01","SubstanceOnClosedHatch");
+	
+	AddEntityCollideCallback("Enter","Player","startescape","EnterStartEscape");
+	AddEntityCollideCallback("Enter","Player","startsteam","EnterStartSteam");
+	
+	AddEntityCollideCallback("Enter","Player","clarencewarn","ClarenceWarning");
+	AddEntityCollideCallback("Enter","Player","clarencewarn2","ClarenceWarning");
+	
+	AddEntityCollideCallback("Enter","infected01","infectedclose","InfectedCloseDoor");
+	AddEntityCollideCallback("Enter","infected01","opendoor2","InfectedCloseDoor2");
+	
+	AddEntityCollideCallback("Enter","Player","triggerdoorpuzzle","TriggerDoorPuzzle");
+	AddEntityCollideCallback("Enter","Player","triggerdoorpuzzle2","TriggerDoorPuzzle");
+	AddEntityCollideCallback("Enter","Player","triggerinfectedchase", "TriggerInfectedChase");
+	AddEntityCollideCallback("Enter","Player","lockdoor", "TriggerInfectedBangs");
+	AddEntityCollideCallback("Enter","Player","savebeforechase", "TriggerSaveBeforeChase");
+	
+		AddEntityCollideCallback("Enter","Player","playergoesright","EnterPlayerGoesRight");
+	AddEntityCollideCallback("Enter","Player","playergoesleft","EnterPlayerGoesLeft");
+	
+	SetupStickArea( "pipestick", false,
+		true, true,
+		false, 0.2f,
+		"unlock_metal_hatch", "",
+		"particle_insert_rod.ps", "",
+		"AttachPipe", "");
+	
+	//SetupDamageArea("gasdamage", 10, 1, 1, false, true,"poison","player_cough");
+	
+	for(int i=1; i<=5;++i)
+	{
+		SetupDamageArea("steam0"+IntToString(i)+"damage",8,4,1,false,false,"BloodSplash","");
+		SetGameEntityActive("steam0"+IntToString(i)+"damage", false);
+	}
+	SetupDamageArea("steam06damage",40,3,1,false,false,"BloodSplash","");
+	SetGameEntityActive("steam06damage", false);
+	
+	//Gas damage
+	AddEntityCollideCallback("Enter","Player","gasdamage","EnterGasDamage");
+	AddEntityCollideCallback("Leave","Player","gasdamage","LeaveGasDamage");
+	
+	CreateTimer("gasdamage",1,"GasDamageUpdate",false);
+	
+		
+	//Barricade door from infected
+	AddEntityCollideCallback("Enter","Player","playeronwrongside","EnterPlayerOnWrongSide");
+	AddEntityCollideCallback("Enter","Player","playeronrightside","EnterPlayerOnRightSide");
+	
+	AddEntityCollideCallback("Enter","doorclosed","infectdoor01","InfectedDoorIsClosed");
+	
+	AddEntityCallback("OnBreak","infectdoor01", "InfectedDoorBreaks");
+	
+	
+	//Explosion area
+	for(int i=1; i<= 3; i++)
+	{
+		AddEntityCollideCallback("Enter","Player","startexpl0"+i,"EnterStartExpl");
+		CreateGameEntityVar("startexpl0"+i,"num",i);
+		
+		SetupDamageArea("explosionarea0"+i,50,1,1,true,true,"bloodsplash","");
+		SetGameEntityActive("explosionarea0"+i,false);
+		
+		SetGameEntityActive("cavein0"+i,false);
+	}
+	
+	//Insta death
+	AddEntityCollideCallback("Enter","infected02","playeronrightside","InfectedInChemRoom");
+	AddEntityCollideCallback("Enter","infected03","playeronrightside","InfectedInChemRoom");
+		
+	
+	//---- AUDIO INIT -------------------------------------------------
+	StopSoundEntity("alarm", false);
+	
+	
+	//---- ENTITY INIT ----------------------------------------------------
+	for(int i=1;i<=3;i++)
+	{
+		SetLampLit("doorlight"+i, false,false);
+	}
+	
+	SetObjectInteractMode("beam01","Static");
+	
+	SetLampLit("button01", false,false);
+	SetLampLit("terminal01", false,false);
+	//SetLampLit("doorpanel01", false,false);
+	
+	//SetLampLitChangeCallback("doorpanel01","DoorPanel01");
+	SetLampLitChangeCallback("button01","CloseClaw");
+	SetLampLitChangeCallback("terminal01","UseTerminal");
+	
+	AddUseCallback("subcontainer01", "contmachine01", "PlaceSubstanceContainer");
+	
+	AddPickupCallback("subcontainer01", "PickupEmptySubstanceContainer");
+	AddPickupCallback("subcontainer01full", "PickupSubstanceContainer");
+
+	AddEntityCallback("OnBreak", "pipe01", "BreakingPipe");
+	AddEntityCallback("OnBreak", "pplate01", "BreakingPlate");
+	AddEntityCallback("PlayerInteract", "valve01", "InteractLockedValve");
+	
+	SetLeverCallback("eleclever01","Enter", "PullSwitch1");
+	SetLeverCallback("eleclever02","Enter", "PullSwitch2");
+	SetLeverCallback("eleclever03","Enter", "PullSwitch3a");
+	SetLeverCallback("eleclever04","Enter", "PullSwitch3b");
+	SetLeverCallback("stickdepth","Enter", "MoveStick");
+	SetLeverCallback("stickvertical","Enter", "MoveStick");	
+	SetLeverCallback("stickhorizontal","Enter", "MoveStick");
+	
+	SetWheelCallback("valve01","Enter", "PlayerTurnValve");
+	SetWheelStuck("valve01",-1 );
+	
+	//SetWheelStuck("valve02",-1 );
+	SetWheelCallback("valve02","Enter", "PlayerTurnSteamValve");
+	
+	SetInfectedWeapon("infected01", "weapon_fireaxe.dae",0, -30,0,0, 0,0,0);
+	SetInfectedWeapon("infected02", "weapon_fireaxe.dae",0, -30,0,0, 0,0,0);
+	SetInfectedWeapon("infected03", "weapon_crowbar.dae",0, -30,0,0, 0,0,0);
+	
+	
+	//SetGameEntityActive("opendoor6", false);
+		SetGameEntityActive("doorpanel01", false);
+	SetGameEntityActive("slamp02", false);
+	SetGameEntityActive("slamp03", false);
+	SetGameEntityActive("subcontainer01empty", false);
+	SetGameEntityActive("subcontainer01full", false);
+	SetGameEntityActive("pipestick", false);
+	SetGameEntityActive("pipeturn02", false);
+	
+	SetGameEntityActive("infected01", false);
+	
+	SetGameEntityActive("infected02", false);
+	SetGameEntityActive("infected03", false);
+	
+	SetEnemyHuntCallback("infected01", "InfectedHuntPlayer");
+	
+	
+	//Reduce lights in camera sections
+	SetLampLit("florescent01",false,false);
+	SetLampLit("florescent02",false,false);
+	SetLampLit("florescent03",false,false);
+	SetLampLit("florescent017",false,false);
+	
+	SetLampLit("florescent019",false,false);
+	SetLampLit("florescent06",false,false);
+	SetLampLit("florescent014",false,false);
+	SetLampLit("florescent015",false,false);
+	SetLampLit("florescent07",false,false);
+	SetLampLit("florescent08",false,false);
+	SetLampLit("florescent013",false,false);
+	
+	//Camera setup
+	SetupSecurityCamera("camera01",-40, 40, 3, 3, 0.5f, 
+			"CameraSpotsPlayer","CameraAlarmOver");
+	
+	SetupSecurityCamera("camera02",-40, 40, 3, 3, 0.5f, 
+			"CameraSpotsPlayer","CameraAlarmOver");
+	
+	SetupSecurityCamera("camera03",-40, 40, 3, 3, 0.5f, 
+			"CameraSpotsPlayer","CameraAlarmOver");
+	
+	SetupSecurityCamera("camera04",-40, 40, 3, 3, 0.5f, 
+			"CameraSpotsPlayer","CameraAlarmOver");
+			
+	SetupSecurityCamera("camera05",-40, 40, 3, 3, 0.5f, 
+			"CameraSpotsPlayer","CameraAlarmOver");
+	
+	for(int i=1; i<=5;++i)
+			SetGameEntityActive("camera0"+i,false);
+			
+	
+	//---- JOINT INIT ----------------------------------
+	SetJointProperty("robotarm01_joint1", "MinLimit", 0.05);
+	SetJointProperty("robotarm01_joint1", "MaxLimit", 0.07);
+	
+	SetJointProperty("robotarm01_joint5", "MinLimit", -0.03);
+	SetJointProperty("robotarm01_joint5", "MaxLimit", 0.03);
+	
+	SetJointProperty("robotarm01_joint2", "MinLimit", 20);
+	SetJointProperty("robotarm01_joint2", "MaxLimit", 20.5);
+	SetJointProperty("robotarm01_joint3", "MinLimit", -20.5);
+	SetJointProperty("robotarm01_joint3", "MaxLimit", -20);
+	//Closed:
+	/*SetJointProperty("robotarm01_joint2", "MinLimit", -20.5);
+	SetJointProperty("robotarm01_joint2", "MaxLimit", -20);
+	SetJointProperty("robotarm01_joint3", "MinLimit", 20);
+	SetJointProperty("robotarm01_joint3", "MaxLimit", 20.5);*/
+	
+		
+	
+	//---- TEXT INIT ----------------------------------
+	SetGameEntityDescriptionOnceTrans("slidingdoor02","19_chemical_laboratory","DescSecurityDoor");
+	SetGameEntityDescriptionOnceTrans("slidingdoor01","19_chemical_laboratory","DescSecurityDoorEntrance");
+	SetGameEntityDescriptionOnceTrans("beam01","19_chemical_laboratory","DescLargeBeam");
+	SetGameEntityDescriptionOnceTrans("stickdepth","19_chemical_laboratory","DescRobotDepth");
+	SetGameEntityDescriptionOnceTrans("stickhorizontal","19_chemical_laboratory","DescRobotHorizontal");
+	SetGameEntityDescriptionOnceTrans("stickvertical","19_chemical_laboratory","DescRobotVertical");
+	SetGameEntityDescriptionOnceTrans("button01","19_chemical_laboratory","DescRobotGrip");
+	SetGameEntityDescriptionOnceTrans("contmachine01","19_chemical_laboratory","DescContainerMachine");
+	SetGameEntityDescriptionOnceTrans("terminal01","19_chemical_laboratory","DescTerminal01");
+	SetGameEntityDescriptionOnceTrans("pipeturn01","19_chemical_laboratory","DescPipeTurn");
+	SetGameEntityDescriptionOnceTrans("pipe01","19_chemical_laboratory","DescLeakingPipe");
+	SetGameEntityDescriptionOnceTrans("pipestuck02","19_chemical_laboratory","DescStaticPipeTurn");
+	SetGameEntityDescriptionOnceTrans("descgas","19_chemical_laboratory","DescGasLeak");
+	SetGameEntityDescriptionOnceTrans("descjunk","19_chemical_laboratory","DescJunk");
+	SetGameEntityDescriptionOnceTrans("pplate01","19_chemical_laboratory","DescPipePlate");
+	SetGameEntityDescriptionOnceTrans("descvalvesign","19_chemical_laboratory","DescValveSign");
+	for(int i=1;i<=5;i++)
+		SetGameEntityDescriptionOnceTrans("camera0"+i,"19_chemical_laboratory","DescCamera");
+	SetGameEntityDescriptionOnceTrans("eleclever01","19_chemical_laboratory","DescLever01");
+	SetGameEntityDescriptionOnceTrans("eleclever02","19_chemical_laboratory","DescLever01");
+	SetGameEntityDescriptionOnceTrans("eleclever03","19_chemical_laboratory","DescLever03");
+	SetGameEntityDescriptionOnceTrans("eleclever04","19_chemical_laboratory","DescLever04");	
+	for(int i=1;i<=4;i++)
+		SetGameEntityDescriptionOnceTrans("desctube"+i,"19_chemical_laboratory","DescTubes");
+	for(int i=1;i<=3;i++)
+		SetGameEntityDescriptionOnceTrans("device"+i,"19_chemical_laboratory","DescTubeDevices");
+	SetGameEntityDescriptionOnceTrans("desctubeLR","19_chemical_laboratory","DescTubesLastRoom");
+	SetGameEntityDescriptionOnceTrans("descwalltubes","19_chemical_laboratory","DescTubeDevicesLastRoom");
+	//SetGameEntityDescriptionOnceTrans("handwash","19_chemical_laboratory","DescSink");
+	
+	
+	//---- TIMER INIT ------------------------------------------
+	//CreateTimer("cam_rot_right", 4, "RotateCamera",false);
+	//CreateTimer("cam_rot_right_area", 1, "RotateCamera",false);
+	
+	
+	//---- VARIABLE INIT -----------------------------------
+	CreateLocalVar("SteamDoorLocked", 1);
+	CreateLocalVar("LevelDoorsLocked", 0);
+	CreateLocalVar("InArea", 0);
+	CreateLocalVar("LidRemoved", 0);
+	CreateLocalVar("PipeRemoved", 0);
+	CreateLocalVar("Lever3a", 0);
+	CreateLocalVar("Lever3b", 0);
+	CreateLocalVar("Intensity", 0);
+	CreateLocalVar("EndVoice", 14);
+	CreateLocalVar("CamerSpottedPlayer", 0);
+	
+	CreateLocalVar("ArmAtSubstance", 0);
+	CreateLocalVar("GrabCount", 0);
+	
+	CreateLocalVar("RobotVert", 0);
+	CreateLocalVar("RobotHori", 0);
+	CreateLocalVar("RobotDepth", 0);
+	
+	CreateLocalVar("PlayerInGas", 0);
+	CreateLocalVar("GasActive", 1);
+	
+	CreateLocalVar("SteamWheelTurned", 0);
+	
+	CreateLocalVar("DoorCheck", 0); //I think this will make the rack fall over only if the door is not locked 
+	
+	CreateLocalVar("PlayerInsideChemRoom", 0);
+	
+	AutoSave();
+	
+	CreateTimer("clarongas",4,"ClarenceCommentsOnGas",false);
+	
+	
+	//Debug
+	//SetGlobalVar("19_DoorOpen", 1);
+	//for(int i=1; i<=5;++i) SetGameEntityActive("camera0"+i,true);
+	//DestroyTimer("clarongas");
+	
+}
+
+
+float gfRobotLengthLimitAdd = 0.025f;
+bool gbStartedMap = false;
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	PlayGameMusic("Penumbra_BP_A13", 0.8f,0.3f,true, 0);
+	
+	/*disable the door panel and make the door auto open if gas is fixed and door unlocked from level 18
+	 */
+	if(GetLocalVar("SteamDoorLocked") == 0 && GetGlobalVar("19_DoorOpen") == 1)
+	{
+		SetLampLit("doorlightx1", false,false);
+		//SetGameEntityActive("opendoor6", true);
+		//SetLampLitChangeCallback("doorpanel01","");
+		AutoSave();
+	}
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{
+	if(gbStartedMap == false)
+	{
+		gfDepthVal = GetJointProperty("robotarm01_joint4", "MinLimit") + gfRobotLengthLimitAdd;
+		gfHoriVal = GetJointProperty("robotarm01_joint5", "MinLimit") + gfRobotLengthLimitAdd;
+		gfVertVal = GetJointProperty("robotarm01_joint1", "MinLimit") + gfRobotLengthLimitAdd;
+		
+		gbStartedMap = true;
+	}
+	
+	
+	/////////////////////////////////////
+	// Depth (towards/away from screen) Robot movement
+	switch(glDepthMovement)
+	{
+		case 1:  	gfDepthVal += 0.004f; 
+				if(gfDepthVal > 0.8f) gfDepthVal = 0.9f;
+				break;
+		case -1: 	gfDepthVal -= 0.004f; 
+				if(gfDepthVal < -1.1f) gfDepthVal = -1.2f;
+				break;
+	}
+	SetJointProperty("robotarm01_joint4", "MinLimit", gfDepthVal - gfRobotLengthLimitAdd);
+	SetJointProperty("robotarm01_joint4", "MaxLimit", gfDepthVal + gfRobotLengthLimitAdd);
+	
+	/////////////////////////////////////
+	// Horisontal (sideways) Robot movement
+	switch(glHoriMovement)
+	{
+		case 1:  	gfHoriVal += 0.004f; 
+				if(gfHoriVal > 0.95f) gfHoriVal = 0.95f;
+				break;
+		case -1: 	gfHoriVal -= 0.004f; 
+				if(gfHoriVal < -0.95f) gfHoriVal = -0.95f;
+				break;
+	}
+	SetJointProperty("robotarm01_joint5", "MinLimit", gfHoriVal - gfRobotLengthLimitAdd);
+	SetJointProperty("robotarm01_joint5", "MaxLimit", gfHoriVal + gfRobotLengthLimitAdd);
+	
+	/////////////////////////////////////
+	// Vertical (rope up/down) Robot movement
+	switch(glVertMovement)
+	{
+		case 1: 	gfVertVal += 0.003f; 
+				if(gfVertVal > 1) gfVertVal = 1;
+				break;
+		case -1: 	gfVertVal -= 0.003f; 
+				if(gfVertVal < -0.3f) gfVertVal = -0.3f;
+				break;
+	}
+	SetJointProperty("robotarm01_joint1", "MinLimit", gfVertVal - gfRobotLengthLimitAdd);
+	SetJointProperty("robotarm01_joint1", "MaxLimit", gfVertVal + gfRobotLengthLimitAdd);
+		
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+}
+
+
+
+

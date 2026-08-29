@@ -1,0 +1,75 @@
+#include "interfaces/GuiSet_Interface.hps"
+
+//-----------------------------------------------
+
+class cScrGuiSet : iScrGuiSetBase
+{
+	//------------------------------------------------------------
+
+	///////////////////////////////////////
+	/*This function is run once, when gui is loaded*/
+	/* (This means all callbacks etc should be done here)*/
+	void OnLoad()
+	{
+		///////////////////
+		//Buttons
+		for(int i=1; i<=8; ++i)
+		{
+			AddCallback("Button"+i,eGuiMessage_ButtonPressed,"OnPressButton");
+			AddCallback("Button"+i,eGuiMessage_MouseEnter,"OnMouseOver");
+		}
+	}
+
+	///////////////////////////////////////
+	/*This function is run when gui is started*/
+	void OnStart()
+	{
+	}
+
+	///////////////////////////////////////
+	/*This function is run 60 times a sec*/
+	void OnUpdate()
+	{	
+		cGuiSet@ pSet = mBaseObj.GetSet();
+		
+		iWidget@ pWidget = pSet.GetFocusedWidget();
+		
+		if(pWidget != null)
+		{
+			cVector3f vPos = pWidget.GetGlobalPosition();
+			vPos.x += 30.0 * 1.0f / 60.0f;
+			pWidget.SetGlobalPosition(vPos);
+		}
+	}
+
+	///////////////////////////////////////
+	/*This function is run when gui exits*/
+	void OnExit()
+	{
+	
+	}
+	
+	void OnMouseOver(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		cVector3f vPos = apWidget.GetGlobalPosition();
+		
+		float fRot = cMath_RandRectf(0.0f, 6.3f);
+		
+		vPos.x += cMath_Cos(fRot) * 150;
+		vPos.y += cMath_Sin(fRot) * 60;
+		
+		apWidget.SetGlobalPosition(vPos);
+	}
+	
+	void OnPressButton(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		bool visible = false;
+		cWidgetButton@ pButton = cast<cWidgetButton>(apWidget);
+		pButton.SetText(cString_To16Char(""+apData.mlVal));
+	}
+	
+	void OnExit(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		Exit();
+	}
+}

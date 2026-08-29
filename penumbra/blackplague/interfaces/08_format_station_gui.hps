@@ -1,0 +1,317 @@
+
+bool[] gvAddedPrograms(10);
+int[] gvProgramList(10);
+int glProgramNum=0;
+int glCardNum =-1;
+
+//------------------------------------------------------------
+
+void CompileCompleted(int alButton)
+{
+	CloseScreenGui();	
+	
+	PlayGuiSound("gui_button_ok", 1);
+}
+
+//------------------------------------------------------------
+
+void PressCompile(string asName, string asMessage, int alVal)
+{
+	bool bFail = true;
+	////////////////////////
+	//Interface Card
+	// Needs: Boot Sector, CMD Interface, File Streamer and Admin Tools.
+	if(glCardNum == 1)
+	{
+		if( 	glProgramNum == 4 &&
+			gvAddedPrograms[0] &&
+			gvAddedPrograms[6] &&
+			gvAddedPrograms[8] &&
+			gvAddedPrograms[9])
+		{
+			bFail = false;
+			SetLocalVar("card_formatted1",1);
+		}
+	}
+	////////////////////////
+	//Boot Card
+	// Needs: Boot Sector, Disk Info Setup, Hardware locator
+	else if(glCardNum == 2)
+	{
+		if( 	glProgramNum == 3 &&
+			gvAddedPrograms[0] &&
+			gvAddedPrograms[1] &&
+			gvAddedPrograms[2])
+		{
+			bFail = false;
+			SetLocalVar("card_formatted2",1);
+		}
+	}
+	////////////////////////
+	//Network Card
+	// Needs: Boot Sector, Socket Protocol, Firewall, Antivirus and Net Locator
+	else if(glCardNum == 3)
+	{
+		if( 	glProgramNum == 5 &&
+			gvAddedPrograms[0] &&
+			gvAddedPrograms[3] &&
+			gvAddedPrograms[4] &&
+			gvAddedPrograms[5] &&
+			gvAddedPrograms[7])
+		{
+			bFail = false;
+			SetLocalVar("card_formatted3",1);	
+		}
+	}
+	
+	
+	
+	
+	//Compilation failed
+	if(bFail)
+	{
+		PlayGuiSound("08_format_fail", 1);
+		
+		CreateGuiPopUpTrans(	"GUI","Error",
+					"GUI","CompileFailed",
+					"GUI","OK",
+					"", "",
+					"OKSound");
+	}
+	else
+	{
+		//Success Message
+		CreateGuiPopUpTrans(	"GUI","Success",
+					"GUI","CompileSuccess",
+					"GUI","OK",
+					"", "",
+					"CompileCompleted");
+		
+		//Effects			
+		SetLampLit("cardformat01", false, false);
+		PlayGuiSound("08_card_formated", 1);
+		//CreateSoundEntityAt("Entity","cardformat01", "cardformated","08_card_formated");
+	
+		//Allow removing the card
+		SetupStickArea( "formatstick", true,
+			true, true,
+			false, 0.3f,
+			"08_card_in", "08_card_out",
+			"ps a", "ps d",
+			"AttachCardToFormat", "RemoveCardFromFormat");
+					
+	}
+}
+
+//------------------------------------------------------------
+
+void PressTransfer(string asName, string asMessage, int alVal)
+{
+	int lSelected = GetWidgetInt("SourceList","SelectedItem");
+	
+	//Print("transfer.."+ IntToString(lSelected)+"\n");	
+		
+	if(lSelected < 0) return;
+	
+	//Check so the program has not been added.
+	if(gvAddedPrograms[lSelected]){
+		 return;
+	}
+	
+	gvAddedPrograms[lSelected] = true;
+	
+	gvProgramList[glProgramNum] = lSelected;
+	glProgramNum++;
+	
+	//Print("Program: "+glProgramNum+"\n");
+	
+	lSelected++;
+		
+	if(lSelected < 10)
+		AddWidgetItemTrans("DestList","GUI","FormatProgram0"+IntToString(lSelected));
+	else
+		AddWidgetItemTrans("DestList","GUI","FormatProgram"+IntToString(lSelected));
+		
+	PlayGuiSound("08_transfer_left", 1);
+}		
+
+//------------------------------------------------------------
+
+void PressDelete(string asName, string asMessage, int alVal)
+{
+	int lSelected = GetWidgetInt("DestList","SelectedItem");
+	if(lSelected < 0) return;
+	
+	//Program is not used any more.
+	gvAddedPrograms[gvProgramList[lSelected]] = false;
+	
+	//Update used program list.
+	glProgramNum--;
+	for(int i=lSelected; i< glProgramNum; ++i)
+	{
+		gvProgramList[i] = gvProgramList[i+1];
+	}
+	
+	Print("Programs: "+IntToString(glProgramNum)+"\n");
+	Print("Programs: "+IntToString(lSelected)+"\n");
+	
+	RemoveWidgetItem("DestList", lSelected);
+	
+	lSelected--;
+	if(lSelected < 0 && glProgramNum>0) lSelected =0; 
+	SetWidgetInt("DestList","SelectedItem",lSelected);
+	
+	PlayGuiSound("08_transfer_right", 1);
+}
+
+//------------------------------------------------------------
+
+void PressCloseTerminal(string asName, string asMessage, int alVal)
+{
+	CloseScreenGui();	
+}
+
+//------------------------------------------------------------
+
+void PressSelectionSource(string asName, string asMessage, int alVal)
+{
+	PlayGuiSound("gui_bomb_click", 0.5f);
+}
+
+void PressSelectionDest(string asName, string asMessage, int alVal)
+{
+	PlayGuiSound("gui_bomb_click", 0.5f);
+}
+
+//------------------------------------------------------------
+
+
+//MISC SOUND
+void OKSound(int alButton)
+{
+	PlayGuiSound("gui_button_ok", 1);
+}
+
+
+///////////////////////////////////////
+/*This function is run once, when gui is loaded*/
+/* (This means all callbacks etc should be done here)*/
+void OnLoad()
+{
+	PlayGuiSound("gui_login", 0.8f);
+	
+	SetWidgetCallback("CloseTerminal","ButtonPressed","PressCloseTerminal");
+	
+	
+	///////////////////
+	// Init Card inserted
+	bool bAlreadyFormated = false;
+	int lCardInFormat = GetLocalVar("WhatCardInFormat");
+	//Interface
+	if(lCardInFormat==1)
+	{
+		SetWidgetStringTrans("DestWindow","Text","GUI","Card_Interface");
+		glCardNum =1;
+		if(GetLocalVar("card_formatted1")==1) bAlreadyFormated=true;
+	}
+	//Boot
+	else if(lCardInFormat==2)  //Check local var
+	{
+		SetWidgetStringTrans("DestWindow","Text","GUI","Card_Boot");
+		glCardNum =2;
+		if(GetLocalVar("card_formatted2")==1) bAlreadyFormated=true;
+	}
+	//Network
+	else if(lCardInFormat==3)  //Check local var
+	{
+		SetWidgetStringTrans("DestWindow","Text","GUI","Card_Network");
+		glCardNum =3;
+		if(GetLocalVar("card_formatted3")==1) bAlreadyFormated=true;
+	}
+	else
+	{
+		SetWidgetBool("DestWindow","Visible",false);
+		SetWidgetBool("DestWindow","Enabled",false);
+		
+		CreateGuiPopUpTrans(	"GUI","Error",
+					"GUI","NoCardPresent",
+					"GUI","OK",
+					"", "",
+					"OKSound");
+					
+		SetWidgetBool("Transfer","Enabled",false);
+	}
+	
+	/////////////////////////
+	//Already compiled inserted (if this can happen?)
+	if(bAlreadyFormated)  //Check local var
+	{
+		SetWidgetBool("DestWindow","Visible",false);
+		SetWidgetBool("DestWindow","Enabled",false);
+		
+		CreateGuiPopUpTrans(	"GUI","Error",
+					"GUI","AlreadyFormatted",
+					"GUI","OK",
+					"", "",
+					"CompileCompleted");
+					
+		SetWidgetBool("Transfer","Enabled",false);
+	}	
+	
+	
+	///////////////////
+	// Init programs
+	AddWidgetItemTrans("SourceList","GUI","FormatProgram01");
+	AddWidgetItemTrans("SourceList","GUI","FormatProgram02");
+	AddWidgetItemTrans("SourceList","GUI","FormatProgram03");
+	AddWidgetItemTrans("SourceList","GUI","FormatProgram04");
+	AddWidgetItemTrans("SourceList","GUI","FormatProgram05");
+	AddWidgetItemTrans("SourceList","GUI","FormatProgram06");
+	AddWidgetItemTrans("SourceList","GUI","FormatProgram07");
+	AddWidgetItemTrans("SourceList","GUI","FormatProgram08");
+	AddWidgetItemTrans("SourceList","GUI","FormatProgram09");
+	AddWidgetItemTrans("SourceList","GUI","FormatProgram10");
+	
+	
+	///////////////////
+	// Buttons
+	SetWidgetCallback("Transfer","ButtonPressed","PressTransfer");
+	SetWidgetCallback("Compile","ButtonPressed","PressCompile");
+	SetWidgetCallback("Delete","ButtonPressed","PressDelete");
+	
+	//JENS: Here the callbacks are declared, You can get see the list of callbacks in ChangeLog at line 266.
+	SetWidgetCallback("SourceList","MouseDown","PressSelectionSource");
+	SetWidgetCallback("DestList","MouseDown","PressSelectionDest");
+	
+	
+	//////////////////
+	///Misc init
+	for(int i=0; i<10; ++i)
+	{
+		gvAddedPrograms[i] = false;
+		gvProgramList[i] = -1;	
+	}
+	
+}
+
+///////////////////////////////////////
+/*This function is run when gui is started*/
+void OnStart()
+{
+	
+}
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+
+}
+
+///////////////////////////////////////
+/*This function is run when gui exits*/
+void OnExit()
+{
+	PlayGuiSound("gui_logout", 0.5f);
+	SetLampLit("terminal02", false, true);
+}

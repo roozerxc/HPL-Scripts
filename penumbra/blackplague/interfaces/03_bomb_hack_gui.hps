@@ -1,0 +1,160 @@
+int[] gvButtonState = {0,1,0,1,	0,1,0,1};
+
+//------------------------------------------------------------
+void OnPressButton1(string asName, string asMessage, int alVal){ PushButton(0);}
+void OnPressButton2(string asName, string asMessage, int alVal){ PushButton(1);}
+void OnPressButton3(string asName, string asMessage, int alVal){ PushButton(2);}
+void OnPressButton4(string asName, string asMessage, int alVal){ PushButton(3);}
+void OnPressButton5(string asName, string asMessage, int alVal){ PushButton(4);}
+void OnPressButton6(string asName, string asMessage, int alVal){ PushButton(5);}
+void OnPressButton7(string asName, string asMessage, int alVal){ PushButton(6);}
+void OnPressButton8(string asName, string asMessage, int alVal){ PushButton(7);}
+
+
+void ToggleState(int alNum)
+{
+	gvButtonState[alNum] = gvButtonState[alNum]==1 ? 0 : 1;
+}
+
+void CheckAllClear()
+{
+	int lCount = 0;
+	for(int i=0;i<8; ++i) 
+	{
+		if(gvButtonState[i] == 1) lCount++;
+	}
+	
+	if(lCount == 8)
+	{
+		PlayGuiSound("gui_bomb_desarm",0.7f);
+		
+		SetGameEntityActive("laserbeams", false);
+		
+		SetGameEntityDescriptionOnceTrans("descbomb1","","");
+		SetGameEntityDescriptionOnceTrans("descbomb2","","");
+	
+		FadeOutSoundEntity("lasers1", 2);
+		FadeOutSoundEntity("lasers2", 2);
+
+		DestroyBeam("beam01");
+		DestroyBeam("beam02");
+		
+		RemoveEntityCallback("PlayerInteract","descbomb2");
+		RemoveEntityCallback("PlayerInteract","descbomb1");
+		
+		FadeLight3D("pointLight5",0,0,0,0,3.5,1);
+		
+		CloseScreenGui();	
+		
+	}	
+}
+
+void PushButton(int alNum)
+{
+	ToggleState(alNum);	
+	
+	PlayGuiSound("gui_bomb_click",0.6f);
+	
+	if(gvButtonState[alNum]==1)
+	{
+		if(alNum % 2==0)
+		{
+			alNum++; if(alNum >=8) alNum =0;
+			ToggleState(alNum);
+		}
+		else 
+		{
+			alNum--; if(alNum <0) alNum =7;
+			ToggleState(alNum);
+		}
+	}
+	else
+	{
+		alNum +=2; if(alNum >=8) alNum =0;
+		ToggleState(alNum);
+		alNum +=2; if(alNum >=8) alNum =0;
+		ToggleState(alNum);
+	}
+	
+	UpdateAllStates();
+	
+	CheckAllClear();
+}
+
+//------------------------------------------------------------
+
+void UpdateAllStates()
+{
+	for(int i=0;i<8; ++i) 
+	{
+		SetButtonState(i, gvButtonState[i]);
+	}
+}
+
+void SetButtonState(int alButton,int alState)
+{
+	int lNum = alButton+1;
+	if(alState==1)
+	{
+		SetWidgetString("Button"+lNum, "Text","---");
+		SetWidgetString("Button"+lNum, "Font","NormalGreen");
+	}
+	else
+	{
+		SetWidgetString("Button"+lNum, "Text","-|-");
+		SetWidgetString("Button"+lNum, "Font","NormalRed");
+	}
+		
+}
+
+//------------------------------------------------------------
+
+void CloseMainWindow(string asName, string asMessage, int alVal)
+{
+	PlayGuiSound("gui_bomb_click",0.6f);
+	
+	CloseScreenGui();
+}
+
+//------------------------------------------------------------
+
+///////////////////////////////////////
+/*This function is run once, when gui is loaded*/
+/* (This means all callbacks etc should be done here)*/
+void OnLoad()
+{
+	UpdateAllStates();
+	
+	
+	///////////////////
+	//Buttons
+	for(int i=1; i<=8; ++i)
+	{
+		SetWidgetCallback("Button"+i,"ButtonPressed","OnPressButton"+i);
+	}
+		
+	
+	SetWidgetCallback("CloseMainWindow","ButtonPressed","CloseMainWindow");
+		
+}
+
+///////////////////////////////////////
+/*This function is run when gui is started*/
+void OnStart()
+{
+	
+}
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+
+}
+
+///////////////////////////////////////
+/*This function is run when gui exits*/
+void OnExit()
+{
+	
+}

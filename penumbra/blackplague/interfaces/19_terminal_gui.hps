@@ -1,0 +1,209 @@
+int glQuestionNum =0;
+int glCount=0;
+int glCurrentChar =0;
+
+void AnswerQuestion(int alButton)
+{
+	int lNext =0;
+	
+	switch(glQuestionNum)
+	{
+	case 1:	
+		if(alButton==0)	lNext = 3;
+		else		lNext = 2;
+		break;
+	case 2:	
+		lNext =1;
+		break;
+	case 3:	
+		if(alButton==0)	lNext = 4;
+		else		lNext = 2;
+		break;
+	
+	case 4:	
+		if(alButton==0)	lNext = 5;
+		else		lNext = 2;
+		break;
+	case 5:	
+		if(alButton==0)	lNext = 2;
+		else		lNext = 6;
+		break;				
+	case 6:	
+		if(alButton==0)	lNext = 2;
+		else		lNext = 7;
+		break;				
+	case 7:	
+		if(alButton==0)	lNext = 8;
+		else		lNext = 2;
+		break;
+	case 8:	
+		lNext =1;
+		break;				
+	}
+	
+	lNext--;	
+	StartQuestion(lNext);
+}
+
+//-------------------------------------------
+
+void StartQuestion(int alNum)
+{
+	alNum++;
+	glQuestionNum = alNum;
+	
+	
+	if(alNum == 2)
+	{
+		AddWidgetItemTrans("CommandBox", "GUI", "AnswerSorry");
+	}
+	else if(alNum == 6)
+	{
+		AddWidgetItemTrans("CommandBox", "GUI", "AnswerFigurative");
+		AddWidgetItemTrans("CommandBox", "GUI", "AnswerLiteral");
+	}
+	else if(alNum == 8)
+	{
+		AddWidgetItemTrans("CommandBox", "GUI", "AnswerReturn");
+	}
+	else
+	{
+		AddWidgetItemTrans("CommandBox", "GUI", "AnswerYes");
+		AddWidgetItemTrans("CommandBox", "GUI", "AnswerNo");
+	}
+	
+	glCurrentChar =0;
+	SetWidgetInt("DiagnosticsText","MaxTextLength",glCurrentChar); 
+	
+	
+	SetWidgetStringTrans("DiagnosticsText","Text","GUI","Question0"+alNum);	
+}
+
+//-------------------------------------------
+
+void ClickReportImage(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("ReportWindow","Visible",true);
+	SetWidgetBool("ReportWindow","Enabled",true);
+	SetAttentionWidget("ReportWindow");
+	
+	StartQuestion(0);
+	
+	PlayGuiSound("gui_open_icon", 0.4f);
+}
+
+void CloseReportWindow(string asName, string asMessage, int alVal)
+{
+	SetWidgetInt("CommandBox", "SelectedItem", -1);
+	SetWidgetStringTrans("CommandBox", "Text", "GUI","Select Command");
+	
+	RemoveWidgetItem("CommandBox", 0);
+	RemoveWidgetItem("CommandBox", 0);
+	
+	glCurrentChar =0;
+	SetWidgetInt("DiagnosticsText","MaxTextLength",glCurrentChar); 
+	
+	
+	SetWidgetBool("ReportWindow","Visible",false);
+	SetWidgetBool("ReportWindow","Enabled",false);
+	SetAttentionWidget("");	
+	
+	PlayGuiSound("gui_close_icon", 0.4f);
+}
+
+void OpenCurrentCommand(string asName, string asMessage, int alVal)
+{
+	int lSelected = GetWidgetInt("CommandBox","SelectedItem");
+	
+	if(lSelected < 0)
+		PlayGuiSound("gui_popup_open", 0.9f);
+}
+void SelectCurrentCommand(string asName, string asMessage, int alVal)
+{
+	PlayGuiSound("gui_popup_select", 0.5f);
+}
+void RunCurrentCommand(string asName, string asMessage, int alVal)
+{	
+	int lSelected = GetWidgetInt("CommandBox","SelectedItem");
+	
+	if(lSelected <0)
+	{
+		PlayGuiSound("gui_button_off",0.8f);
+		return;
+	}
+	if(lSelected >=0)
+	{
+		PlayGuiSound("gui_button_on",0.8f);
+	}
+	SetWidgetInt("CommandBox", "SelectedItem", -1);
+	SetWidgetStringTrans("CommandBox", "Text", "GUI","Select Command");
+	
+	RemoveWidgetItem("CommandBox", 0);
+	RemoveWidgetItem("CommandBox", 0);
+	
+	AnswerQuestion(lSelected);
+}
+
+
+//-------------------------------------------
+void PressCloseTerminal(string asName, string asMessage, int alVal)
+{
+	CloseScreenGui();	
+}
+
+//------------------------------------------------------------
+
+
+///////////////////////////////////////
+/*This function is run once, when gui is loaded*/
+/* (This means all callbacks etc should be done here)*/
+void OnLoad()
+{
+	PlayGuiSound("gui_login", 0.8f);
+	
+	SetWidgetCallback("CloseTerminal","ButtonPressed","PressCloseTerminal");
+	
+	///////////////////
+	//Icons
+	SetWidgetCallback("ReportImage","MouseDoubleClick","ClickReportImage");
+	
+	
+	///////////////////
+	//Report Window
+	SetWidgetCallback("CloseReportWindow","ButtonPressed","CloseReportWindow");
+	
+	SetWidgetCallback("RunCommand","ButtonPressed","RunCurrentCommand");
+	SetWidgetCallback("CommandBox","MouseDown","SelectCurrentCommand");
+	SetWidgetCallback("CommandBox","MouseUp","OpenCurrentCommand");
+}
+
+///////////////////////////////////////
+/*This function is run when gui is started*/
+void OnStart()
+{
+	
+}
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+	if(glCurrentChar > 1000) return;
+	
+	glCount++;
+	if(glCount == 2)
+	{
+		glCount =0;
+		glCurrentChar++;
+		SetWidgetInt("DiagnosticsText","MaxTextLength",glCurrentChar);
+				
+	}
+}
+
+///////////////////////////////////////
+/*This function is run when gui exits*/
+void OnExit()
+{
+	PlayGuiSound("gui_logout", 0.5f);
+	SetLampLit("terminal01", false, false);
+}

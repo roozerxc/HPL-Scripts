@@ -1,0 +1,3129 @@
+
+
+///////////////////////////
+// START BREAK PADLOCK
+
+void PadLockBroken(string asEntity)
+{
+	SetDoorLocked("kdoor01", false);	
+	
+	SetGameEntityDescriptionOnceTrans("kdoor01","","");
+	SetGameEntityDescriptionOnceTrans("padlock","","");
+	
+	AutoSave();
+}
+
+// STOP BREAK PADLOCK
+///////////////////////////
+
+///////////////////////////
+// START OPEN FIRE DOOR
+
+void PressFireDoorButton(string asEntity)
+{
+	if(GetLocalVar("DoorButtonEnabeld") == 1)
+	{
+		ChangeJointController("firedoor01_joint01","opened");
+		
+		if(GetLocalVar("FirstButtonSave") == 0)
+		{
+			SetLocalVar("FirstButtonSave", 1);
+			
+			AutoSave();
+		}
+	}
+	else
+		AddSubTitleTrans("level09", "EventNoDoorPower", 3);
+		
+	PlayGuiSound("key_turn_back", 0.7f);
+}
+
+// STOP OPEN FIRE DOOR
+///////////////////////////
+
+
+///////////////////////////
+// START BREAK VENT
+
+void PlayerBreaksVent(string asParent, string asChild)
+{
+	RemoveEntityCollideCallback("Enter",asParent, asChild);
+	
+	StartScreenShake(0.05, 0.5,1,0.5);
+	
+	PlayGuiSound("interact_metal_creak", 1);
+	
+	CreateTimer("break", 0.5f, "BreakVent", false);
+	CreateTimer("break2", 1, "BreakVent", false);
+	CreateTimer("break3", 1.25f, "BreakVent", false);
+	CreateTimer("break4", 1.6f, "BreakVent", false);
+	CreateTimer("break5", 2, "BreakVent", false);
+	
+	SetGameEntityDescriptionOnceTrans("firedoor01","","");
+}
+void BreakVent(string asTimer)
+{
+	if(asTimer == "break")
+	{
+		PlayGuiSound("02_vent_break", 1);
+	
+		SetEntityHealth("vent01", 0);
+	
+		AddBodyImpulse("vent01_broken_polySurfaceShape48","world",2,5,-10);
+		
+		CreateParticleSystemOnCamera("dustandstuff","particle_expl_dust_exp");
+	}
+	else if(asTimer == "break2")
+	{
+		CreateSoundEntity("splash1", "imp_water_med", "splash1");
+		
+		AddBodyImpulse("vent01_broken_polySurfaceShape48","world",2,5,-10);
+		
+		CreateParticleSystem("splash1", "particle_imp_water_low", "splash1", 1, 1, 1);
+	}
+	else if(asTimer == "break3")
+	{
+		CreateSoundEntity("splash1", "imp_water_med", "splash2");
+		CreateParticleSystem("splash1", "particle_imp_water_med", "splash2", 1, 1, 1);
+	}
+	else if(asTimer == "break4")
+	{
+		CreateSoundEntity("splash1", "imp_water_high", "splash3");
+		CreateParticleSystem("splash1", "particle_imp_water_med", "splash3", 1, 1, 1);
+	}
+	else
+	{
+		CreateSoundEntity("splash1", "imp_water_low", "splash4");
+		CreateParticleSystem("splash1", "particle_imp_water_low", "splash4", 1, 1, 1);
+		
+		SetBodyProperty("vent01_broken_polySurfaceShape46", "Mass", 0);
+		//SetBodyProperty("vent01_broken_polySurfaceShape48", "Mass", 0);
+	}
+}
+// STOP BREAK VENT
+///////////////////////////
+
+///////////////////////////
+// START PLAYER IN ELECTRIC WATER
+int glCount;
+void PlayerInElectricWater(string asParent, string asChild)
+{
+	glCount++;
+
+	if(glCount % 30 == 0)
+	{
+		if(GetLocalVar("FirstEnter") == 1)
+		{
+			GivePlayerDamage(5, "Ice");
+			SetGameEntityActive(asChild, false);
+			CreateTimer(asChild, 0.25f, "WaterBackOn", false);
+		}
+		else
+			GivePlayerDamage(10+(GetLocalVar("FirstEnter")*5), "Ice");
+		
+		PlayGuiSound("exp05_blow_fuse", 0.5f);
+		PlayGuiSound("level06_drown", 0.6f);
+		
+		//CreateParticleSystemOnCamera("elecplayer","particle_elec_water_death");
+		
+		AddLocalVar("FirstEnter", 1);
+	}
+
+	if(GetPlayerHealth() <= 0)
+		SetGameEntityActive(asChild, false);
+}
+void WaterBackOn(string asTimer)
+{
+	SetGameEntityActive(asTimer, true);
+}
+void PlayerLeaveElectricWater(string asParent, string asChild)
+{
+	SetLocalVar("FirstEnter", 1);
+}
+void AttachFuse(string asArea, string asBody)
+{
+	if(StringContains(asBody, "fusex01"))
+	{
+		AllowAttachment();
+		
+		if(asArea == "fuse1")
+		{
+			SetLampLit("florescent05", true, true);
+			SetLampLit("florescent06", true, true);
+
+			FadeInSoundEntity("buzz2", 1);
+			FadeInSoundEntity("buzz3", 1);
+			
+			FadeInSoundEntity("elec1", 1);
+			FadeInSoundEntity("elec2", 1);
+			
+			SetLight3DFlickerActive("fspark1",true);	
+			SetLight3DFlickerActive("fspark2",true);		
+		
+			SetLight3DFlickerActive("waterspark1",true);	
+			SetLight3DVisible("waterspark1",true);
+			
+			SetGameEntityDescriptionOnceTrans("descwater2","level09","DescWater02");
+			
+			AddEntityCollideCallback("During","Player","water01", "PlayerInElectricWater");
+			AddEntityCollideCallback("Enter","nitrobarrel01","descwater2", "BlowBarrelInFire");
+		}
+		else if(asArea == "fuse2")
+		{
+			SetLampLit("florescent04", true, true);
+			SetLampLit("sodamachine01", true, true);
+			
+			FadeInSoundEntity("vmachine2", 1);
+			FadeInSoundEntity("buzz4", 1);
+		}
+		else
+		{
+			SetLampLit("sodamachine02", true, true);
+			SetLampLit("machineroomlamp012", true, true);
+			SetLampLit("doorlight01", true, true);
+			
+			FadeInSoundEntity("vmachine1", 1);
+			
+			SetLocalVar("DoorButtonEnabeld", 1);
+		}
+	}
+}
+void DettachFuse(string asArea, string asBody)
+{
+	if(asArea == "fuse1")
+	{
+		SetLampLit("florescent05", false, false);
+		SetLampLit("florescent06", false, false);
+		
+		FadeOutSoundEntity("buzz2", 1);
+		FadeOutSoundEntity("buzz3", 1);
+		FadeOutSoundEntity("elec1", 1);
+		FadeOutSoundEntity("elec2", 1);
+			
+		SetLight3DFlickerActive("fspark1",false);	
+		SetLight3DFlickerActive("fspark2",false);	
+		
+		SetLight3DFlickerActive("waterspark1",false);	
+		SetLight3DVisible("waterspark1",false);
+		
+		SetGameEntityDescriptionOnceTrans("descwater2","","");
+		RemoveEntityCollideCallback("During","Player","water01");
+		RemoveEntityCollideCallback("Enter","nitrobarrel01","descwater2");
+	}
+	else if(asArea == "fuse2")
+	{
+		SetLampLit("florescent04", false, true);
+		SetLampLit("sodamachine01", false, true);
+		
+		FadeOutSoundEntity("vmachine2", 1);
+		FadeOutSoundEntity("buzz4", 1);
+	}
+	else
+	{
+		SetLampLit("sodamachine02", false, false);
+		SetLampLit("machineroomlamp012", false, false);
+		SetLampLit("doorlight01", false, false);
+		
+		FadeOutSoundEntity("vmachine1", 1);
+		
+		SetLocalVar("DoorButtonEnabeld", 0);
+	}
+	
+	if(GetLocalVar("FirstTimer") == 0)
+	{
+		SetLocalVar("FirstTimer",1);
+		AutoSave();
+	}
+}
+
+
+// STOP PLAYER IN ELECTRIC WATER
+///////////////////////////
+
+
+///////////////////////////
+// START INSERT CIRCUIT CARDS
+
+int glCardSlots = 16;
+int glCardNum = 6;
+
+int[] glCorrectSlots = {4,5,9,13,14,15};
+
+/*string[] stringLights = 			{"lightcardslot0","lightcardslot1","lightcardslot2","lightcardslot3",
+						 "lightcardslot4","lightcardslot5","lightcardslot6","lightcardslot7",
+						 "lightcardslot8","lightcardslot9","lightcardslot10","lightcardslot11",
+						 "lightcardslot12","lightcardslot13","lightcardslot14","lightcardslot15"};
+*/						 
+//----------------------------------
+
+void CheckIfCardsAreCorrect()
+{
+	int lCorrectCount =0;
+	
+	for(int i=0; i<glCardNum; ++i)
+	{
+		lCorrectCount += GetLocalVar("cardslot"+glCorrectSlots[i]+"attached");
+	}
+	
+	if(lCorrectCount == 6)
+	{
+		PlayGameMusic("penumbra_requiem_PS4", 1,0.5f,false, 5);
+		
+		SetGameEntityDescriptionOnceTrans("board01","","");
+			
+		SetLocalVar("circuitsdone", 1);
+		
+		StartScreenShake(0.005f, 1,0.5f,1);
+		PlayGuiSound("08_done_beep", 1);
+		PlayGuiSound("exp09_power_fluc1", 1);
+			
+		FadeLight3D("florescent08_pointLight1",0,0,0,0,0,2);
+		//FadeLight3D("florescent010_pointLight1",0,0,0,0,0,2);
+		
+		CreateTimer("backon", 1.7, "LightsBackOn", false);
+		CreateTimer("backon2", 4, "LightsBackOnSave", false);
+		
+		PlaySoundEntity("buzz10", false);
+		PlaySoundEntity("hum4", false);
+		SetLampLit("florescent09", true, false);
+			
+		if(GetLocalVar("cablecount") == 2)
+			FadeLight3D("platformlight",1,0,0,0,0.1,0.1);
+		
+		for(int i=0; i<2; ++i)
+		for(int j=0; j<2; ++j)
+		{
+				SetupStickArea("cablehole"+i+""+j, 	//Name of the area
+				true, 			//If it is possible to detach the object
+				true, true,		//If the body should 1) moved 2)rotaed into place.
+				false,			//If the centre must be in the area
+				0.2f,			//Time for setting pose, 0 = instant.
+				"exp05_attach_battery",
+				"exp05_attach_fuse",			//Attach and Detach Sound
+				"particle_spark_burst_small",
+				"particle_spark_burst_small", 		//Attach and Detach particle system
+				"AttachCable"+i,
+				"DettachCable");
+		}
+			
+		///////////////////////////
+		//Make all of the cards stuck
+		CreateTimer("delaystuck", 0.25f, "DelayStuck", false);
+		
+		for(int i=0; i<glCardSlots; ++i)
+		{
+			/*SetupStickArea("cardslot"+i, 		//Name of the area
+					false, 			//If it is possible to detach the object
+					true, true,		//If the body should 1) moved 2)rotaed into place.
+					false,			//If the centre must be in the area
+					0.2f,			//Time for setting pose, 0 = instant.
+					"exp05_attach_battery",
+					"exp05_attach_fuse",			//Attach and Detach Sound
+					"particle_spark_burst_small",
+					"particle_spark_burst_small", 		//Attach and Detach particle system
+					"AttachCard",
+					"DettachCard");*/
+
+			//SetGameEntityActive("cardslot"+i, false);
+
+			for(int j=0; j<glCardNum; ++j)
+			{
+				RemoveEntityCollideCallback("Enter","ccard"+j, "cardslot"+i);
+				RemoveEntityCollideCallback("Leave","ccard"+j, "cardslot"+i);
+			}
+		}
+	}
+}
+void DelayStuck(string asTimer)
+{
+	for(int i=0; i<glCardSlots; ++i)
+		SetGameEntityActive("cardslot"+i, false);
+		
+	for(int j=0; j<glCardNum; ++j)
+		 SetObjectInteractMode("ccard"+j,"Static");
+}
+void LightsBackOn(string asTimer)
+{
+	FadeLight3D("florescent08_pointLight1",0.942,0.907,0.737,1,5,2);
+	//FadeLight3D("florescent010_pointLight1",0.942,0.907,0.737,1,5,2);
+
+	AddSubTitleTrans("level09", "EventPowerTransfered", 5);
+}
+void LightsBackOnSave(string asTimer)
+{
+	AutoSave();
+}
+//----------------------------------
+
+void AttachCard(string asArea, string asBody)
+{
+	if(StringContains(asBody, "ccard")==false) return;
+	if(GetLocalVar(asArea+"inareacount")>0) return;
+	
+	AllowAttachment();
+	
+	SetLocalVar(asArea+"attached", 1);
+	
+	CheckIfCardsAreCorrect();
+	
+	CheckLightsToLight();
+}
+
+void DettachCard(string asArea, string asBody)
+{
+	SetLocalVar(asArea+"attached", 0);
+	
+	//AddSubTitle("Detach!",2);
+	CheckLightsToLight();
+}
+
+//---------------------------------------------------
+
+bool IsCorrectSlot(int alIdx)
+{
+	for(int i=0; i<glCardNum; ++i)
+	{
+		if(glCorrectSlots[i] == alIdx) return true;
+	}
+	
+	return false;	
+}
+
+void CheckLightsToLight()
+{
+	/////////////////////
+	//Check if all attached cards are correct, if so lit there lights
+	int lAttachedNum=0;
+	int lCorrectNum =0;
+	for(int i=0; i<16; ++i)
+	{
+		if(GetLocalVar("cardslot"+i+"attached")==1) 
+		{
+			lAttachedNum++;
+			if(IsCorrectSlot(i)) lCorrectNum++;
+		}
+	}
+	
+	bool bLightsLit = lAttachedNum> 0 && lAttachedNum==lCorrectNum;
+	
+	//AddSubTitle("Attached: "+lAttachedNum+" correct: "+lCorrectNum+" LightsLit: "+(bLightsLit?1:0), 2);	
+	
+	for(int i=0; i<16; ++i)
+	{	
+		if(bLightsLit)
+		{
+			if(GetLocalVar("cardslot"+i+"attached")==1) 
+			{
+				SetCardSlotLightsLit(i,true);	
+			}
+			else
+			{
+				SetCardSlotLightsLit(i,false);
+			}
+		}
+		else
+		{
+			SetCardSlotLightsLit(i,false);	
+		}
+	}
+}
+
+void SetCardSlotLightsLit(int alNum,bool abX)
+{
+	if(abX)	FadeLight3D("lightcardslot"+alNum,1,0,0,0,0.1f,0.1f);
+	else	FadeLight3D("lightcardslot"+alNum,0,0,0,0,0,0.1f);
+}
+
+//---------------------------------------------------
+
+	
+/*Kanske vara svårare
+ */	
+/*void DoLights(string asArea, bool abActive)
+{
+	if(abActive)
+	{
+		
+		
+		
+		for(int i=0;i<=5;i++)
+			if("light"+asArea == "lightcardslot"+glCorrectSlots[i])
+				stringLights[glCorrectSlots[i]] = "";
+				
+		for(int i=0;i<=15;i++)
+			FadeLight3D(stringLights[i],0,0,0,0,0,0);
+		
+		FadeLight3D("light"+asArea,1,0,0,0,0.1f,0.1f);
+	}
+	else
+	{
+		FadeLight3D("light"+asArea,0,0,0,0,0,0.1f);
+		
+		for(int i=0;i<=5;i++)
+			if("light"+asArea == "lightcardslot"+glCorrectSlots[i])
+				stringLights[glCorrectSlots[i]] = "light"+asArea;
+	}
+}*/
+//----------------------------------
+
+void CardEnterSlot(string asParent, string asChild)
+{
+	AddLocalVar(asChild+"inareacount", 1);	
+}
+
+void CardLeaveSlot(string asParent, string asChild)
+{
+	AddLocalVar(asChild+"inareacount", -1);	
+}
+
+//----------------------------------
+
+void InitCircuitCards()
+{
+	for(int i=0;i<=15;i++)
+	{
+		AttachBillboardToLight3D("cbb"+i, "lightcardslot"+i,true);
+		FadeLight3D("lightcardslot"+i,0,0,0,0,0,0);
+	}
+	
+	for(int i=0; i<glCardSlots; ++i)
+	{
+		CreateLocalVar("cardslot"+i+"inareacount", 0);
+		CreateLocalVar("cardslot"+i+"attached", 0);
+		
+		SetupStickArea("cardslot"+i, 		//Name of the area
+				true, 			//If it is possible to detach the object
+				true, true,		//If the body should 1) moved 2)rotaed into place.
+				false,			//If the centre must be in the area
+				0.2f,			//Time for setting pose, 0 = instant.
+				"08_card_in",
+				"08_card_out",			//Attach and Detach Sound
+				"",
+				"", 		//Attach and Detach particle system
+				"AttachCard",
+				"DettachCard");
+		
+				
+		/*for(int j=0; j<glCardNum; ++j)
+		{
+			AddEntityCollideCallback("Enter","ccard"+j, "cardslot"+i, "CardEnterSlot");
+			AddEntityCollideCallback("Leave","ccard"+j, "cardslot"+i, "CardLeaveSlot");
+		}*/
+	}
+	
+}
+
+
+// STOP INSERT CIRCUIT CARDS
+///////////////////////////
+
+
+///////////////////////////
+// START PLUGIN CABLE
+
+//------------------------------------
+
+void AttachCable0(string asArea, string asBody)
+{
+	if(asBody == "contact01_joint1")
+	{
+		AllowAttachment();
+		
+		if(asArea == "cablehole00")
+			SetGameEntityActive("cablehole10", false);
+		else
+			SetGameEntityActive("cablehole11", false);
+
+		AddLocalVar("cablecount", 1);
+	}
+	
+	if(GetLocalVar("cablecount") == 2 && GetLocalVar("circuitsdone") == 1)
+		FadeLight3D("platformlight",1,0,0,0,0.1,0.1);
+}
+
+void AttachCable1(string asArea, string asBody)
+{
+	if(asBody == "contact01_joint7")
+	{
+		AllowAttachment();
+		
+		if(asArea == "cablehole10")
+			SetGameEntityActive("cablehole00", false);
+		else
+			SetGameEntityActive("cablehole01", false);
+
+		AddLocalVar("cablecount", 1);
+	}
+	
+	if(GetLocalVar("cablecount") == 2 && GetLocalVar("circuitsdone") == 1)
+		FadeLight3D("platformlight",1,0,0,0,0.1,0.1);
+}
+
+//------------------------------------
+
+void DettachCable(string asArea, string asBody)
+{
+	AddLocalVar("cablecount", -1);
+	
+	if(asArea == "cablehole00")
+		SetGameEntityActive("cablehole10", true);
+	else if(asArea == "cablehole01")
+		SetGameEntityActive("cablehole11", true);
+	else if(asArea == "cablehole10")
+		SetGameEntityActive("cablehole00", true);
+	else
+		SetGameEntityActive("cablehole01", true);
+	
+	if(GetLocalVar("circuitsdone") == 1)
+		FadeLight3D("platformlight",0,0,0,0,0,0.1);
+}
+
+
+//------------------------------------
+
+void InitCablePlugin()
+{
+	CreateLocalVar("cablecount", 0);
+	
+	for(int i=0; i<2; ++i)
+	for(int j=0; j<2; ++j)
+	{
+		//Print("TEST: area: "+"cablehole"+i+""+j+" calback: "+"AttachCable"+i+"\n");
+		SetupStickArea("cablehole"+i+""+j, 	//Name of the area
+				true, 			//If it is possible to detach the object
+				true, true,		//If the body should 1) moved 2)rotaed into place.
+				false,			//If the centre must be in the area
+				0.2f,			//Time for setting pose, 0 = instant.
+				"door_metal_open",
+				"door_metal_open",			//Attach and Detach Sound
+				"",
+				"", 		//Attach and Detach particle system
+				"AttachCable"+i,
+				"DettachCable");
+		
+	}
+	
+}
+
+
+// STOP PLUGIN CABLE
+///////////////////////////
+
+
+///////////////////////////
+// START MOVING BRDIGE
+
+//------------------------------------
+
+void BridgeMoveEnd(string asEntityName)
+{
+	int lDir = GetLocalVar(asEntityName+"dir");
+	lDir = lDir==1 ? 0 : 1;
+	SetLocalVar(asEntityName+"dir", lDir);
+	
+	if(lDir==0)	MoveEntityToArea(asEntityName, asEntityName+"right", 1, 0.8f, 0.5f, "BridgeMoveEnd");		
+	else		MoveEntityToArea(asEntityName, asEntityName+"left", 1, 0.8f, 0.5f, "BridgeMoveEnd");	
+
+	if(GetLocalVar("InCavern") == 1)
+		StartScreenShake(0.005f, 0.5,0.5f,0.5f);
+	
+	StopSoundEntity(asEntityName+"_engine", true);	
+	
+	CreateTimer(asEntityName, 1, "BridgeSound", false);
+}
+void  BridgeSound(string asEntityName)
+{
+	PlaySoundEntity(asEntityName+"_engine", true);	
+}
+void StartBridgeMovement()
+{
+	CreateLocalVar("bridge01dir", 0);
+	CreateLocalVar("bridge02dir", 1);
+	
+	for(int i=1; i<=2; ++i)
+	{
+		BridgeMoveEnd("bridge0"+i);
+	}	
+	
+}
+
+//------------------------------------
+
+void PressTunnelButton(string asEntity)
+{
+	PlayGuiSound("key_turn_back", 0.7f);
+	
+	if(GetLocalVar("cablecount") < 2)
+	{
+		AddSubTitleTrans("level09", "EventNoPowerConnected", 4);
+		return;
+	}
+	if(GetLocalVar("circuitsdone") == 0)
+	{
+		AddSubTitleTrans("level09", "EventNoPowerToRoom", 4);
+		return;
+	}
+	
+	PlayGameMusic("penumbra_requiem_PS3", 1,0.5f,false, 5);
+	
+	FadeLight3D("platformlight",0,1,0,0,0.1,0.1);
+	
+	RemoveEntityCallback("PlayerInteract","button01");
+	
+	StartBridgeMovement();
+	
+	
+	//Make the cable stuck.
+	for(int i=0; i<2; ++i)
+	for(int j=0; j<2; ++j)
+	{
+		SetupStickArea("cablehole"+i+""+j, 	//Name of the area
+				false, 			//If it is possible to detach the object
+				true, true,		//If the body should 1) moved 2)rotaed into place.
+				false,			//If the centre must be in the area
+				0.2f,			//Time for setting pose, 0 = instant.
+				"exp05_attach_battery",
+				"exp05_attach_fuse",			//Attach and Detach Sound
+				"particle_spark_burst_small",
+				"particle_spark_burst_small", 		//Attach and Detach particle system
+				"AttachCable"+i,
+				"DettachCable");
+	}
+	
+	AutoSave();
+}
+
+
+//------------------------------------
+
+// STOP MOVING BRDIGE
+///////////////////////////
+
+
+///////////////////////////
+// START ATTACH AND EXPLODE BARREL
+
+
+//------------------------------------
+
+void StartRopeOnFire(string asTimer)
+{
+	if(GetLocalVar("WhatEndOfRope") == 1)
+	{
+		if(asTimer != "t8")
+		{
+			SetParticleSystemActive("rope01_fire"+GetLocalVar("iRopeFire1"), true);
+			PlaySoundEntity("rope01_sfire"+GetLocalVar("iRopeFire1"), false);
+			
+			AddLocalVar("iRopeFire1",1);
+			
+			CreateTimer("t"+GetLocalVar("iRopeFire1"), 1.0f, "StartRopeOnFire", false);
+		}
+	}
+	else
+	{
+		if(asTimer != "t0")
+		{
+			SetParticleSystemActive("rope01_fire"+GetLocalVar("iRopeFire7"), true);
+			PlaySoundEntity("rope01_sfire"+GetLocalVar("iRopeFire7"), false);
+			
+			AddLocalVar("iRopeFire7", -1);
+			
+			CreateTimer("t"+GetLocalVar("iRopeFire7"), 1.0f, "StartRopeOnFire", false);
+		}
+	}
+	
+	if(asTimer == "t0" || asTimer == "t8" )
+	{
+		if(GetLocalVar("ropeplacement") ==-1) return;
+		
+		SetParticleSystemActive("nitrobarrel01_fire", true);
+		PlaySoundEntity("nitrobarrel01_sfire", false);
+		
+		CreateTimer("boom", 1.0f, "StartRopeOnFire", false);
+	}
+	
+	if(asTimer == "boom")
+	{
+		SetLocalVar("ropeonfire", 1);
+	
+		CheckIfExplosionOccurs();
+	}
+}
+
+void CheckIfRopeStartBurning()
+{
+	//Checks
+	if(GetLocalVar("ropeinoil") == 0) return;
+	if(GetLocalVar("oilonfire") == 0) return;
+
+	//RemoveEntityCollideCallback("Enter","rope01","oilpool");
+	//RemoveEntityCollideCallback("Leave","rope01","oilpool");
+	
+	AddEntityCollideCallback("During","Player","rope01", "GiveFireDamage");
+	
+	SetLocalVar("BurnPlayer", 1);
+	
+	CreateTimer("tx", 1.0f, "StartRopeOnFire", false);
+}
+
+void GiveFireDamage(string asParent, string asChild)
+{
+	if(flareCount % 60 == 0)
+	{
+		PlayGuiSound("player_burn", 0.5f);
+		GivePlayerDamage(3, "BloodSplash");
+	}
+}
+void GiveFireDamageInteract(string asEntity)
+{
+	if(GetLocalVar("BurnPlayer") == 1)
+	{
+		PlayGuiSound("player_burn", 0.5f);
+		GivePlayerDamage(3, "BloodSplash");
+	}
+	else
+	{
+		SetDoorLocked("infectdoor05", true);
+	
+		CreateTimer(asEntity, 0.5f, "UnLockDoorFromRope",false);
+	}
+}
+void UnLockDoorFromRope(string asTimer)
+{
+	SetDoorLocked("infectdoor05", false);
+}
+//------------------------------------
+
+
+void CheckIfExplosionOccurs()
+{
+	if(GetLocalVar("ropeonfire") ==0) return;
+	if(GetLocalVar("ropeplacement") ==-1) return;
+	
+	CreateParticleSystem("fuseeffect6", "particle_stonedust_trans", "fuseeffect6",1,1,1);
+	
+	//CreateSoundEntity("fuseeffect6","explosion_barrel_wood","fuseeffect6"); Done in entity instead
+	
+	StartScreenShake(0.04f, 0.7f,0,0);
+	
+	SetGameEntityActive("explosion", true);
+	
+	for(int i=1;i<=4;i++)
+	{
+		SetGameEntityActive("rock0"+i, true);
+		AddBodyImpulse("rock0"+i,"world",0.1,0.1,0.1);
+	}
+		
+	CreateTimer("death1", 0.3f, "DeathTimer01",false);
+	CreateTimer("death2", 2, "DeathTimer02",false);
+}
+void DeathTimer01(string asTimer)
+{
+	PlayGameMusic("penumbra_requiem_PS2", 1,0.5f,false, 5);
+	
+	if(GetGlobalVar("KeyOne") == 9 && GetGlobalVar("KeyTwo") == 9)
+		CreateTimer("eminiss1", 5.0f, "StartEminiss", false);
+	else
+		SetLocalVar("RubbelCleared", 1);
+		
+	SetGameEntityActive("rope01", false);		
+	SetGameEntityActive("nitrobarrel01", false);
+	SetGameEntityActive("oilpool", false);
+	SetGameEntityActive("attachropeoil", false);
+	SetMeshActive("pPlane30_noshadow_nocollide", false);
+	
+	SetEntityHealth("rubble01", 0);
+	
+	KillParticleSystem("oilfire");
+	SetLight3DVisible("pointLight3",false);
+	FadeOutSoundEntity("oilpoolfire", 10);
+	
+	SetGameEntityActive("firedamage", false);
+	SetGameEntityActive("explosion", false);
+	
+	StopSoundEntity("nitrobarrel01_sfire", false);
+	StopSoundEntity("rope01_sfire5", false);
+	StopSoundEntity("rope01_sfire3", false);
+	
+	for(int i=1;i<=7;i++)
+		KillParticleSystem("rope01_fire"+i);
+		
+	KillParticleSystem("nitrobarrel01_fire");
+}
+void DeathTimer02(string asTimer)
+{
+	AutoSave();
+}
+//------------------------------------
+
+void AttachRope(string asArea, string asBody)
+{
+	if(StringContains(asBody, "joint1") || StringContains(asBody, "joint7"))
+	{
+		int lNum = GetLocalVar(asArea+"num");
+	
+		if(GetLocalVar("nitroplacement") != lNum) return;
+	
+		AllowAttachment();
+	
+		SetLocalVar("ropeplacement", lNum);
+	
+		if(GetLocalVar("iRopeFire1") == 8 || GetLocalVar("iRopeFire7") == 0)
+			CreateTimer("boom", 1.0f, "StartRopeOnFire", false);
+
+		CheckIfExplosionOccurs();	
+	}
+}
+
+void DettachRope(string asArea, string asBody)
+{
+	SetLocalVar("ropeplacement", -1);	
+}
+
+void AttachRopeOil(string asArea, string asBody)
+{
+	/*if(StringContains(asBody, "joint1") || StringContains(asBody, "joint7"))
+	{
+		AllowAttachment();
+	
+		AddSubTitleTrans("level09", "EventRopeInOil", 4);
+	}*/
+}
+
+//------------------------------------
+
+void AttachBarrel(string asArea, string asBody)
+{
+	if(asBody != "nitrobarrel01") return;
+	
+	AllowAttachment();
+	
+	int lNum = GetLocalVar(asArea+"num");
+	
+	SetLocalVar("nitroplacement", lNum);	
+	
+	if(GetLocalVar("FirstTimer2") == 0)
+	{
+		SetLocalVar("FirstTimer2",1);
+		AutoSave();
+	}
+}
+
+void DettachBarrel(string asArea, string asBody)
+{
+	SetLocalVar("nitroplacement", -1);
+	
+	//If rope is attached, it is no longer.
+	int lRopeNum = GetLocalVar("ropeplacement");
+	if(lRopeNum != -1)
+	{
+		DetachBodyFromStickArea("attachrope" + lRopeNum);
+	}	
+}
+
+//------------------------------------
+
+void RopeEnterOil(string asParent, string asChild)
+{
+	CreateSoundEntity("oilpool", "imp_water_low", "oilpool");
+		
+	SetLocalVar("ropeinoil", 1);
+	
+	CheckIfRopeStartBurning();
+}
+
+void RopeLeaveOil(string asParent, string asChild)
+{
+	CreateSoundEntity("oilpool", "imp_organic_med", "oilpool");
+	
+	SetLocalVar("ropeinoil", 0);
+	
+	SetLocalVar("iRopeFire1", 1);
+	SetLocalVar("iRopeFire7", 7);
+	
+	SetParticleSystemActive("nitrobarrel01_fire", false);
+	StopSoundEntity("nitrobarrel01_sfire", false);
+		
+	DestroyTimer("boom");
+	DestroyTimer("tx");
+		
+	RemoveEntityCollideCallback("During","Player","rope01");
+	
+	SetLocalVar("BurnPlayer", 0);
+	
+	for(int i=0;i<=8;i++)
+	{
+		DestroyTimer("t"+i);
+		
+		CreateTimer("e"+i, 0.2f+RandFloat(0.0f,0.8f), "StopRopeFire", false);
+	}
+}
+void StopRopeFire(string asTimer)
+{
+	SetParticleSystemActive("rope01_fir"+asTimer, false);
+	StopSoundEntity("rope01_s"+"fir"+asTimer, false);
+}
+//------------------------------------
+
+void InteractWithOil(string asEntity)
+{
+	//RemoveEntityCallback("PlayerInteract", "oilpool");
+	
+	if(GetLocalVar("oilonfire") == 0)
+		AddSubTitleTrans("level09", "EventTouchOil", 3);
+	else
+	{
+		PlayGuiSound("player_burn", 0.8f);
+		GivePlayerDamage(10, "BloodSplash");
+	}
+}
+
+void StartOilFire()
+{
+	CreateParticleSystem("oilfire", "particle_fire03_large", "oilpool",1,1,1); 
+	
+	FadeInSoundEntity("oilpoolfire", 1);
+	
+	SetLight3DVisible("pointLight3",true);
+	
+	CreateTimer("firedelay", 0.3, "FireDelay",false);
+	
+	SetLocalVar("oilonfire", 1);
+	
+	SetGameEntityActive("firedamage", true);
+	
+	SetGameEntityDescriptionOnceTrans("oilpool","","");
+	
+	AddEntityCollideCallback("Enter","nitrobarrel01","blowbarrel", "BlowBarrelInFire");
+	
+	CheckIfRopeStartBurning();
+}
+void FireDelay(string asTimer)
+{
+	CheckIfExplosionOccurs();
+	
+	SetLight3DFlicker("pointLight3",
+                          0.92,0.52, 0.13,0.2,
+                          4.92,
+                          0.05, 0.3,
+                          "","",
+                          0.05, 0.3,
+                          "","",
+                          true,
+                          0.1, 0.5);
+	SetLight3DFlickerActive("pointLight3", true);
+}
+//------------------------------------
+
+int glNitroAttachNum = 4;
+
+void InitNitroBarrel()
+{
+	CreateLocalVar("nitroplacement", -1);
+	CreateLocalVar("ropeplacement", -1);
+	
+	CreateLocalVar("ropeinoil", 0);
+	CreateLocalVar("oilonfire", 0);
+	CreateLocalVar("ropeonfire", 0);
+	
+	for(int i=0; i<glNitroAttachNum; ++i)
+	{
+		CreateLocalVar("placenitro"+i+"num", i);
+		CreateLocalVar("attachrope"+i+"num", i);
+			
+		SetupStickArea("placenitro"+i, 		//Name of the area
+				true, 			//If it is possible to detach the object
+				true, true,		//If the body should 1) moved 2)rotaed into place.
+				true,			//If the centre must be in the area
+				0.5f,			//Time for setting pose, 0 = instant.
+				"01_lid_stuck",
+				"",			//Attach and Detach Sound
+				"",
+				"", 		//Attach and Detach particle system
+				"AttachBarrel",
+				"DettachBarrel");
+				
+		//No rotating so it is simpler! else rope might get wicked.		
+		SetupStickArea("attachrope"+i, 		//Name of the area
+				true, 			//If it is possible to detach the object
+				true, false,		//If the body should 1) moved 2)rotaed into place.
+				false,			//If the centre must be in the area
+				0.2f,			//Time for setting pose, 0 = instant.
+				"exp09_rope",
+				"",			//Attach and Detach Sound
+				"",
+				"", 		//Attach and Detach particle system
+				"AttachRope",
+				"DettachRope");
+		
+	}
+	
+	SetupStickArea("attachropeoil", 		//Name of the area
+				false, 			//If it is possible to detach the object
+				true, false,		//If the body should 1) moved 2)rotaed into place.
+				false,			//If the centre must be in the area
+				0.2f,			//Time for setting pose, 0 = instant.
+				"",
+				"",			//Attach and Detach Sound
+				"",
+				"", 		//Attach and Detach particle system
+				"AttachRopeOil",
+				"");
+	
+	
+	AddEntityCallback("PlayerInteract", "oilpool", "InteractWithOil");
+	
+	AddEntityCollideCallback("Enter","rope01","oilpool", "RopeEnterOil");
+	AddEntityCollideCallback("Leave","rope01","oilpool", "RopeLeaveOil");
+}
+
+void BlowBarrelInFire(string asParent, string asChild)
+{
+	if(asChild == "blowbarrel")
+	{
+		SetParticleSystemActive("nitrobarrel01_fire", true);
+		PlaySoundEntity("nitrobarrel01_sfire", false);
+	}
+	
+	CreateTimer("uhoh1", 0.8f, "JustASecondOrTwoLeftToLiveOhMy",false);
+	CreateTimer("uhoh2", 0.85f, "JustASecondOrTwoLeftToLiveOhMy",false);
+	CreateTimer("uhoh3", 0.95f, "JustASecondOrTwoLeftToLiveOhMy",false);
+}
+
+void JustASecondOrTwoLeftToLiveOhMy(string asTimer)
+{
+	if(asTimer == "uhoh1")
+	{
+		SetEntityHealth("nitrobarrel01", 0);
+	}
+	else if(asTimer == "uhoh2")
+	{
+		KillParticleSystem("nitrobarrel01_fire");
+		StopSoundEntity("nitrobarrel01_sfire", false);
+		
+		PlayGuiSound("explosion_tnt", 1);
+		StartScreenShake(0.04f, 1,0,0);
+	}
+	else
+	{
+		SetPlayerHealth(0);
+		CreateParticleSystemOnCamera("deathplayer", "particle_explosion_bomb");
+	}
+}
+//--- lever to turn on fire
+void PullLever(string asName, int alType, int alState)
+{
+	if(alState == 1)
+	{
+		CreateParticleSystem("elecsparks", "particle_spark_fire_bursts.ps", "elecsparks",1,1,1);
+  	
+		CreateSoundEntity("elecsparks","05_electric_failure", "elecsparks");
+		
+		CreateLightFlashAtArea("elecsparks",1,1,0.9,0.8,1,0.2f,1.8f); //radius,r,g,b,a,in,ut
+			
+		SetLeverCallback("lever01","", "");
+		SetLeverStuck("lever01", 1);
+		
+		CreateTimer("elecbackon", 1, "ElecBackOn01",false);
+	}
+}
+void ElecBackOn01(string asTimer)
+{
+	if(GetLocalVar("oilonfire") == 0)
+		StartOilFire();
+	
+	KillParticleSystem("elecsparks");
+	
+	FadeOutSoundEntity("elecsparks", 2);
+	
+	SetLeverCallback("lever01","Enter", "PullLever");
+	SetLeverStuck("lever01", 0);
+}
+
+//------------------------------------
+
+
+// STOP ATTACH AND EXPLODE BARREL
+///////////////////////////
+
+
+///////////////
+//START STORY//
+void StartEminiss(string asTimer)
+{
+	AddRadioMessage("voice_eminiss", "eminiss.09.01.01","voice_eminiss_09_01_01.ogg");
+	AddRadioMessage("voice_eminiss", "eminiss.09.01.02","voice_eminiss_09_01_02.ogg");
+	SetRadioOnEndCallback("Narrator");
+}
+void Narrator()
+{
+	PlayGuiSound("general_speaker_noise", 1);
+	AddRadioMessage("voice_narrator", "narrator.09.01.01","voice_narrator_09_01_01.ogg");
+	AddRadioMessage("voice_eminiss", "eminiss.09.01.03","voice_eminiss_09_01_03.ogg");
+}
+void StartRedEnd(string asTimer)
+{	
+	if(asTimer == "red1")
+	{
+		SetSectorPortalActive("1", 1, false);
+		SetSectorPortalActive("1", 2, false);
+		SetSectorPortalActive("4", 1, false);
+		SetSectorPortalActive("4", 2, false);
+		SetSectorPortalActive("4", 3, false);
+		SetSectorPortalActive("5", 1, false);
+		SetSectorPortalActive("6", 1, false);
+		SetSectorPortalActive("6", 2, false);
+		SetSectorPortalActive("7", 1, false);
+		
+		//CreateSoundEntity("slamdoor","exp09_slam_door", "slamdoor");
+	
+		//SetDoorLocked("mrdoor01", true);
+		FadeOutSoundEntity("amb1", 1);
+		FadeOutSoundEntity("sfan4", 1);
+		FadeOutSoundEntity("sfan5", 1);
+		FadeOutSoundEntity("sfan1", 1);
+		FadeOutSoundEntity("sfan2", 1);
+		FadeOutSoundEntity("sfan3", 1);
+		
+		SetWideScreenActive(true);
+		SetPlayerActive(false);
+		StartPlayerLookAt("redsounds2", 0.2,0.2);
+		
+		SetGameEntityActive("ring01", false);
+		SetGameEntityActive("popen01", false);
+		SetGameEntityActive("statickey1", false);
+		SetGameEntityActive("statickey2", false);
+		SetGameEntityActive("statickey3", false);
+		
+		KillParticleSystem("exitlevel");
+		
+		PlayGameMusic("Penumbra_EP1_C7", 0.7f,0.5f,false, 5);
+		StopGameMusic(0.5f,0);
+		
+		CreateTimer("breathend", 2,"StartRedEnd", false);
+	}
+	else if(asTimer == "breathend")
+	{	
+		PlayGuiSound("player_scare_low", 0.4f);
+		CreateTimer("breathend", 4,"StartRedEnd", false);
+	}
+	else if(asTimer == "red1.1")
+	{	
+		AddRadioMessageAtPos("voice_red", "red.09.01.01","voice_red_09_01_01.ogg", "redsounds2",5, 25);
+		AddRadioMessageAtPos("voice_red", "red.09.01.02","voice_red_09_01_02.ogg", "redsounds2",5, 25);
+		AddRadioMessageAtPos("voice_red", "red.09.01.03","voice_red_09_01_03.ogg", "redsounds2",5, 25);
+		AddRadioMessageAtPos("voice_red", "red.09.01.04","voice_red_09_01_04.ogg", "redsounds2",5, 25);
+		AddRadioMessageAtPos("voice_red", "red.09.01.05","voice_red_09_01_05.ogg", "redsounds2",5, 25);
+		SetRadioOnEndCallback("RedTheQuizMasterIsReadyForYourLove");
+	}
+	else if(asTimer == "red1.2")
+	{	
+		SetWideScreenActive(false);
+		SetPlayerActive(true);
+		StopPlayerLookAt();
+		SetFlashlightDisabled(false);
+		
+		AutoSave();
+	}
+	else if(asTimer == "red2.1")
+		CreateSoundEntity("redfinal", "exp09_open", "redfinal");
+	else
+	{
+		FadeOut(3.5);
+		
+		SaveEffectOnArea("enterfurnace");
+		
+		DestroyTimer("breathend");
+		
+		CreateSoundEntity("redsounds2", "exp09_climbinto", "redsounds2");
+		
+		CreateTimer("end0", 3.5f,"StartRedEndSek", false);
+		CreateTimer("end1", 5,"StartRedEndSek", false);
+		CreateTimer("end2", 9,"StartRedEndSek", false);
+		CreateTimer("end3", 12,"StartRedEndSek", false);
+		CreateTimer("end4", 20,"StartRedEndSek", false);
+		CreateTimer("end5", 24,"StartRedEndSek", false);
+	}
+}
+void RedTheQuizMasterIsReadyForYourLove()
+{
+	if(GetLocalVar("WaitingForRed") == 1)
+	{
+		SetWideScreenActive(false);
+		
+		SetLampLit("buttonfurn", true, false);
+		
+		TurnOffGlowStick();
+		SetFlashlightDisabled(true);
+		DropFlare();
+		
+		StartPlayerLookAt("redsounds2", 1,1);
+	
+		PlayGameMusic("penumbra_requiem_C1", 0.8,0.04f,false, 5);
+	
+		DestroyTimer("idle1");
+		DestroyTimer("idle2");
+		
+		CreateTimer("red2.1", 0.4f,"StartRedEnd", false);
+		CreateTimer("red2", 0.5f,"StartRedEnd", false);
+	}
+	else	
+		SetLocalVar("RedDone", 1);
+}
+void StartRedEndSek(string asTimer)
+{
+	if(asTimer == "end0")
+		FadeOutSoundEntity("redsounds2", 1);
+	else if(asTimer == "end1")
+	{
+		TeleportPlayerToArea("teleport2");
+		
+		SetSectorPortalActive("1", 1, false);
+		SetSectorPortalActive("1", 2, false);
+		
+		SetGameEntityActive("rock01", false);
+		SetGameEntityActive("rock02", false);
+		SetGameEntityActive("rock03", false);
+		SetGameEntityActive("rock04", false);
+
+		SetMeshActive("polySurface1857", false);
+		SetMeshActive("polySurface2424", false);
+		SetMeshActive("polySurface2425", false);
+		SetMeshActive("polySurface1858", false);
+		SetMeshActive("polySurface2423", false);
+		SetMeshActive("polySurface2422", false);
+		SetMeshActive("polySurface192", false);
+		SetMeshActive("noshadow_woodstair01", false);
+		SetMeshActive("noshadow_woodfence01", false);
+		SetMeshActive("polySurface190", false);
+		SetMeshActive("polySurface191", false);
+		SetMeshActive("noshadow_nocollide_stones01", false);
+		SetMeshActive("Box12", false);
+		SetMeshActive("noshadow_Cylinder03", false);
+		SetMeshActive("noshadow_Cylinder04", false);
+		SetMeshActive("noshadow_Cylinder02", false);
+		SetMeshActive("polySurface98", false);
+		SetMeshActive("polySurface96", false);
+		SetMeshActive("pSphere37", false);
+		SetMeshActive("pSphere38", false);
+		SetMeshActive("Box13", false);
+		
+		SetAmbientColor(0,0,0); 
+		SetSkyboxColor(0,0,0,1);
+	
+		SetFogProperties(0, 		//The distance at which fog start
+			1,  		//The distance at which fog has reach max intensity
+			0,0,0   	//Color of fog (r,g,b)
+					//Setting this to color of the skybox
+			);
+			
+		StartPlayerLookAt("lookend", 5,5);
+		FadeIn(2);
+		AddRadioMessage("voice_red", "red.09.02.01","voice_red_09_02_01.ogg");
+		SetPlayerActive(false);
+	}
+	else if(asTimer == "end2")
+	{
+		CreateParticleSystemOnCamera("fireplayer","particle_fire_lvl9");
+		PlayGuiSound("interact_paraffin_burn_start", 0.8f);
+		FadeInSoundEntity("endfire", 0.3f);
+		
+	}
+	else if(asTimer == "end3")
+	{
+		CreateSoundEntity("lookend", "exp09_climbinto", "lookend");
+		//CreateSoundEntity("redsounds2", "voice_red_09_03_01", "redsounds2");
+		AddRadioMessage("", "","voice_red_09_03_01.ogg");
+		PlayGuiSound("voice_philip_09_01_01", 1);
+	}
+	else if(asTimer == "end4")
+	{
+		FadeOut(3.5);
+		FadeOutSoundEntity("endfire", 0.4f);
+		//FadeOutSoundEntity("redsounds2", 0.4f);
+		StopAllRadioMessages(0.4f);
+		FadeOutSoundEntity("lookend", 0.4f);
+	}
+	else if(asTimer == "end5")
+	{
+		ChangeMap(	"level10.dae", //New map
+					"link01", //Positon on new map
+					"","", //Stop and end sound.
+					0 , 0.5f,//Fade out and in time (seconds).
+					"", "", //Load text (cat and entry)
+					"black"); 
+	}
+}
+void InteractFurnace(bool abActive)
+{
+	if(GetLocalVar("RedDone") == 1)
+	{
+		StopAllRadioMessages(4);
+
+		SetPlayerActive(false);
+
+		TurnOffGlowStick();
+		SetFlashlightDisabled(true);
+		DropFlare();
+		
+		StartPlayerLookAt("redsounds2", 1,1);
+	
+		PlayGameMusic("penumbra_requiem_C1", 0.8,0.04f,false, 5);
+	
+		CreateTimer("red2.1", 0.4f,"StartRedEnd", false);
+		CreateTimer("red2", 0.5f,"StartRedEnd", false);
+	}
+	else
+	{
+		SetPlayerActive(false);
+		SetWideScreenActive(true);
+
+		StartPlayerLookAt("enterfurnace", 0.1,0.1);
+		
+		CreateTimer("idle1", 0.4f,"IdleLook", false);
+
+		SetLampLit("buttonfurn", false, false);
+		
+		SetLocalVar("WaitingForRed",1); 
+	}
+}
+void IdleLook(string asTimer)
+{
+	if(asTimer == "idle1")
+	{
+		StartPlayerLookAt("enterfurnace1", 0.05,0.05);
+		CreateTimer("idle2",10,"IdleLook", false);
+	}
+	else
+	{
+		StartPlayerLookAt("enterfurnace", 0.05,0.05);
+		CreateTimer("idle1",10,"IdleLook", false);
+	}
+	
+}
+//STOP STORY//
+///////////////
+
+
+///////////////////////////
+//START AMB SOUND & MISC//
+void StartWaterAmb(string asParent, string asChild)
+{
+	FadeInSoundEntity("ambwater", 1);
+}
+void StartCaveAmb(string asParent, string asChild)
+{
+	SetLocalVar("InCavern",1); 
+	FadeInSoundEntity("ambcave", 1);
+}
+void StartComputerAmb(string asParent, string asChild)
+{
+	FadeInSoundEntity("ambcomputer", 1);
+	
+	if(GetLocalVar("FirstEnter") == 0)
+	{
+		for(int i=0; i<glCardSlots; ++i)
+		{
+			SetGameEntityActive("cardslot"+i, true);
+
+			for(int j=0; j<glCardNum; ++j)
+			{
+				AddEntityCollideCallback("Enter","ccard"+j, "cardslot"+i, "CardEnterSlot");
+				AddEntityCollideCallback("Leave","ccard"+j, "cardslot"+i, "CardLeaveSlot");
+			}
+		}
+		
+		SetLocalVar("FirstEnter", 1);
+	}
+}
+void StopWaterAmb(string asParent, string asChild)
+{
+	FadeOutSoundEntity("ambwater", 1);
+}
+void StopCaveAmb(string asParent, string asChild)
+{
+	SetLocalVar("InCavern",0); 
+	FadeOutSoundEntity("ambcave", 1);
+}
+void StopComputerAmb(string asParent, string asChild)
+{
+	FadeOutSoundEntity("ambcomputer", 1);
+}
+void ComputerOn(bool bOn)
+{
+	if(bOn)
+	{
+		AddSubTitleTrans("level09", "EventComputer", 3);
+		
+		SetLampLit("terminal01", false, false);
+		SetLampLit("terminal02", false, false);
+		SetLampLit("terminal03", false, false);
+		SetLampLit("terminal04", false, false);
+	}
+}
+void InteractSodaMachine(string asEntity)
+{
+	CreateTimer(asEntity, 0.3f, "SodaMessage01",false);
+	
+	CreateSoundEntityAt("Entity",asEntity,"sodabutton","02_vend_machine_button");
+		
+	RemoveEntityCallback("PlayerInteract",asEntity);
+}		
+void SodaMessage01(string asTimer)
+{
+	AddSubTitleTrans("level09", "EventTouchSodaMachine", 3.5f);
+	
+	AddEntityCallback("PlayerInteract",asTimer,"InteractSodaMachine");
+}
+void ElectricPanelOn(bool bOn)
+{
+	if(bOn)
+	{
+		AddSubTitleTrans("level06", "EventElecPanel", 2);
+		
+		SetLampLit("elpanel01", false, false);
+	}
+}
+void DoCardScare(string asParent, string asChild)
+{
+	TeleportEntityToArea(asParent, "teleportcard",
+						true, false,
+						0, 0, 0);
+						
+	PlayGuiSound("09_pitch", 0.7f);
+	
+	StartScreenShake(0.3, 0,0.1f,0.1f);
+	
+	CreateParticleSystem("teleportcard", "particle_spark_spawn", "teleportcard", 1, 1, 1);
+	
+	CreateLightFlashAtArea("teleportcard", 5,1,0,1, 1,0.05,1);	
+}
+void DoCaveScare(string asParent, string asChild)
+{
+	if(asParent != "Player")
+		TeleportEntityToArea(asParent, "dumpme",
+						true, true,
+						0, 0, 0);
+	else
+		TeleportPlayerToArea("dumpme");
+		
+	PlayGuiSound("09_pitch", 0.7f);
+	
+	StartScreenShake(0.3, 0,0.1f,0.1f);
+	
+	CreateParticleSystem("dumpme", "particle_spark_spawn", "dumpme", 1, 1, 1);
+	
+	CreateLightFlashAtArea("dumpme", 5,1,0,1, 1,0.05,1);	
+}
+void UnlockDoor(string asParent, string asChild)
+{
+	SetGameEntityActive(asChild, false);
+	SetDoorLocked("infectdoor02", false);
+	
+	AutoSave();
+}
+void RemoveText(string asParent, string asChild)
+{
+	SetGameEntityActive(asChild, false);
+	SetDoorLockedProperties("infectdoor02", 
+				"","",
+				"interact_closed_door",
+				true);
+}
+void MoveVent(string asEntity)
+{
+	PlayGuiSound("01_lid_remove", 0.7f);
+	
+	SetGameEntityDescriptionOnceTrans(asEntity,"","");
+	
+	RemoveEntityCallback("PlayerInteract", asEntity);
+}
+
+void InteractRedInciDoor(string asEntity)
+{
+	if(GetLocalVar("RedDone") == 1)
+	{
+		PlayGuiSound("key_unlock", 0.6f);
+		PlayGuiSound("wood_hatch_squeak", 0.8f);
+		
+		FadeOut(1);
+		
+		CreateTimer("alterend1", 2.3, "AlternateEnding",false);
+		CreateTimer("alterend2", 2.5f, "AlternateEnding",false);
+		
+		SetPlayerActive(false);
+		
+		StopGameMusic(0.5f,0);
+		
+		return;
+	}
+	else
+	{
+		PlayGuiSound("interact_closed_door", 1);
+		AddSubTitleTrans("level02", "LockedDoor", 2);
+	}
+	
+	RemoveEntityCallback("PlayerInteract", "mrdoor01area");
+	
+	CreateTimer(asEntity, 0.5f, "InteractLockedDoorBackOn2",false);
+}
+void InteractLockedDoorBackOn2(string asTimer)
+{
+	AddEntityCallback("PlayerInteract", "mrdoor01area", "InteractRedInciDoor");
+}
+
+void AlternateEnding(string asTimer)
+{
+	if(asTimer == "alterend1")
+	{
+		PlayGuiSound("exp09_slam_door", 0.5f);
+		
+		TurnOffGlowStick();
+		SetFlashlightDisabled(true);
+		DropFlare();
+		
+		RemoveItem("collectable01");
+	}
+	else if(asTimer == "alterend2")
+	{
+		ChangeMap(	"level11.dae", //New map
+					"link01", //Positon on new map
+					"","", //Stop and end sound.
+					0 , 0.5f,//Fade out and in time (seconds).
+					"", "", //Load text (cat and entry)
+					"black"); 
+	}
+}
+
+void InteractOldEndDoor(string asEntity)
+{
+	PlayGuiSound("interact_locked_metal_door", 1);
+	AddSubTitleTrans("level02", "LockedDoor", 2);
+	
+	RemoveEntityCallback("PlayerInteract", "doorendmodel");
+	
+	CreateTimer(asEntity, 0.5f, "InteractLockedDoorBackOn",false);
+}
+void InteractLockedDoorBackOn(string asTimer)
+{
+	AddEntityCallback("PlayerInteract", "doorendmodel", "InteractOldEndDoor");
+}
+//STOP AMB SOUND & MISC//
+/////////////////////////
+
+void EnterOptimize(string asParent, string asChild)
+{
+	if(asChild == "ostart1")
+	{
+		SetSectorPortalActive("08", 1, false);
+	
+		SetLight3DVisible("propeller_light_spotLight5", false);
+		SetLight3DVisible("pointLight1", false);
+		SetLight3DVisible("pointLight2", false);
+		SetLight3DVisible("propeller_light_spotLight5", false);
+		
+		SetGameEntityActive("packing04", false);
+		SetGameEntityActive("packing05", false);
+		SetGameEntityActive("packing06", false);
+		SetGameEntityActive("propellerlarge02", false);
+		SetGameEntityActive("propellerlarge03", false);
+		SetGameEntityActive("lever01", false);
+		SetGameEntityActive("rubble01", false);
+		SetGameEntityActive("furnace01", false);
+		SetGameEntityActive("lamp01", false);
+		SetGameEntityActive("lamp02", false);
+		SetGameEntityActive("smallpropeller", false);
+		SetGameEntityActive("smallpropeller1", false);
+		SetGameEntityActive("smallpropeller2", false);
+		SetGameEntityActive("smallpropeller3", false);
+		SetGameEntityActive("smallpropeller4", false);
+		SetGameEntityActive("mrchair01", false);
+		SetGameEntityActive("metalshelf1", false);
+		SetGameEntityActive("lamp03", false);
+		SetGameEntityActive("madrass01", false);
+		SetGameEntityActive("wardrobe01", false);
+		SetGameEntityActive("desklamp01", false);
+		SetGameEntityActive("mrdesk01", false);
+		SetGameEntityActive("speaker05", false);
+		SetGameEntityActive("doorendmodel", false);
+		SetGameEntityActive("mrchair02", false);
+		SetGameEntityActive("speaker04", false);
+	}
+	else if(asChild == "ostart2")
+	{
+		SetSectorPortalActive("02", 3, false);
+		SetSectorPortalActive("0203", 2, false);
+		SetSectorPortalActive("04", 1, false);
+		SetSectorPortalActive("04", 4, false);
+		SetSectorPortalActive("04", 5, false);
+		
+		SetMeshActive("polySurface2151", false);
+		SetMeshActive("polySurface2150_noshadow", false);
+		SetMeshActive("polySurface663", false);
+		SetMeshActive("polySurface659", false);
+		SetMeshActive("pCube275", false);
+		SetMeshActive("pCube36", false);
+
+		SetGameEntityActive("officedesk07", false);
+		SetGameEntityActive("officechair02", false);
+		SetGameEntityActive("terminal04", false);
+		SetGameEntityActive("radiator07", false);
+		SetGameEntityActive("filecabinet01", false);
+		SetGameEntityActive("officedesk02", false);
+		SetGameEntityActive("officedesk01", false);
+		SetGameEntityActive("officechair06", false);
+		SetGameEntityActive("officechair01", false);
+		SetGameEntityActive("fusebox02", false);
+		SetGameEntityActive("armoury02", false);
+		SetGameEntityActive("officedesk04", false);
+		SetGameEntityActive("officechair03", false);
+		SetGameEntityActive("infectdoor06", false);
+		SetGameEntityActive("infectdoor02", false);
+		SetGameEntityActive("infectdoor03", false);
+		SetGameEntityActive("officedesk05", false);
+		SetGameEntityActive("officedesk06", false);
+		SetGameEntityActive("officechair05", false);
+		SetGameEntityActive("officechair04", false);
+	}
+	else if(asChild == "ostart3")
+	{
+		SetSectorPortalActive("04", 1, false);
+		SetSectorPortalActive("04", 2, false);
+		SetSectorPortalActive("04", 3, false);
+		SetSectorPortalActive("042", 1, false);
+		
+		SetGameEntityActive("officedesk04", false);
+		SetGameEntityActive("officechair03", false);
+		SetGameEntityActive("armoury02", false);
+		SetGameEntityActive("officedesk07", false);
+		SetGameEntityActive("officechair02", false);
+		SetGameEntityActive("terminal04", false);
+		SetGameEntityActive("radiator07", false);
+		SetGameEntityActive("filecabinet01", false);
+		SetGameEntityActive("officedesk02", false);
+		SetGameEntityActive("officedesk01", false);
+		SetGameEntityActive("officechair06", false);
+		SetGameEntityActive("officechair01", false);
+		SetGameEntityActive("fusebox02", false);
+	}
+	else if(asChild == "ostart4")
+	{
+		SetSectorPortalActive("04", 1, false);
+		SetSectorPortalActive("04", 4, false);
+		SetSectorPortalActive("04", 5, false);
+
+		SetMeshActive("polySurface526", false);
+		SetMeshActive("polySurfaceShape514", false);
+		SetMeshActive("polySurface527", false);
+		SetMeshActive("polySurface2145", false);
+		SetMeshActive("polySurface2144", false);
+		
+		SetGameEntityActive("florescent01", false);
+		SetGameEntityActive("florescent02", false);
+		SetGameEntityActive("junk19", false);
+		SetGameEntityActive("junk20", false);
+		
+		SetGameEntityActive("armoury02", false);
+		SetGameEntityActive("officedesk04", false);
+		SetGameEntityActive("officechair03", false);
+		SetGameEntityActive("infectdoor06", false);
+		SetGameEntityActive("infectdoor02", false);
+		SetGameEntityActive("infectdoor03", false);
+		SetGameEntityActive("officedesk05", false);
+		SetGameEntityActive("officedesk06", false);
+		SetGameEntityActive("officechair05", false);
+		SetGameEntityActive("officechair04", false);
+	}
+	else if(asChild == "ostart5")
+	{
+		SetSectorPortalActive("01", 1, false);
+		SetSectorPortalActive("02", 1, false);
+		
+		SetGameEntityActive("florescent07", false);
+		SetGameEntityActive("electronics01", false);
+		SetGameEntityActive("speaker01", false);
+		SetGameEntityActive("machineroomlamp07", false);
+		
+		SetGameEntityActive("armoury02", false);
+		SetGameEntityActive("officedesk04", false);
+		SetGameEntityActive("officechair03", false);
+		SetGameEntityActive("infectdoor06", false);
+		SetGameEntityActive("infectdoor02", false);
+		SetGameEntityActive("infectdoor03", false);
+		SetGameEntityActive("officedesk05", false);
+		SetGameEntityActive("officedesk06", false);
+		SetGameEntityActive("officechair05", false);
+		SetGameEntityActive("officechair04", false);
+		
+		SetMeshActive("level04_generator_generator01", false);
+		SetMeshActive("polySurface2157", false);
+		SetMeshActive("polySurface2156_noshadow", false);
+		SetMeshActive("IronGate_noshadow", false);
+		SetMeshActive("polySurface2153_noshadow", false);
+		SetMeshActive("polySurface2152_noshadow", false);
+		SetMeshActive("polySurface2154_noshadow", false);
+		SetMeshActive("polySurface2155_noshadow", false);
+		SetMeshActive("nocollide_noshadow_polySurface2161", false);
+		SetMeshActive("nocollide_noshadow_polySurface2160", false);
+	}
+	else if(asChild == "ostart6")
+	{
+		SetSectorPortalActive("01", 2, false);
+		SetSectorPortalActive("02", 1, false);
+		SetSectorPortalActive("02", 1, false);
+		SetSectorPortalActive("03", 1, false);
+		SetSectorPortalActive("05", 2, false);
+		SetSectorPortalActive("06", 2, false);
+		
+		SetGameEntityActive("officechair02", false);
+		SetGameEntityActive("officedesk07", false);
+		SetGameEntityActive("florescent06", false);
+		SetGameEntityActive("florescent05", false);
+		SetGameEntityActive("machineroomlamp08", false);
+		SetGameEntityActive("door01", false);
+		SetGameEntityActive("fusebox02", false);
+		SetGameEntityActive("officedesk01", false);
+		SetGameEntityActive("officechair04", false);
+		SetGameEntityActive("officedesk02", false);
+		SetGameEntityActive("officechair01", false);
+		SetGameEntityActive("florescent04", false);
+	}
+	else if(asChild == "omiddle1")
+	{
+		SetSectorPortalActive("04", 2, false);
+		SetSectorPortalActive("04", 3, false);
+		SetSectorPortalActive("043", 1, false);
+		SetSectorPortalActive("043", 2, false);
+		SetSectorPortalActive("09", 1, false);
+	}
+	else if(asChild == "oend1")
+	{
+		SetSectorPortalActive("08", 2, false);
+		SetSectorPortalActive("08", 3, false);
+
+		for(int i=0;i<=15;i++)
+			SetLight3DVisible("lightcardslot"+i, false);
+			
+		SetGameEntityActive("junk23", false);
+		SetGameEntityActive("crate02", false);
+		SetGameEntityActive("crate03", false);
+		SetGameEntityActive("crate04", false);
+		SetGameEntityActive("electronics01", false);
+		SetGameEntityActive("machineroomlamp07", false);
+		SetGameEntityActive("speaker01", false);
+		SetGameEntityActive("kdoor01", false);
+		SetGameEntityActive("machineroomlamp06", false);
+		SetGameEntityActive("florescent06", false);
+		SetGameEntityActive("speaker03", false);
+		SetGameEntityActive("sprinkler01", false);
+		SetGameEntityActive("sprinkler02", false);
+		SetGameEntityActive("sprinkler03", false);
+		SetGameEntityActive("sprinkler04", false);
+		SetGameEntityActive("packing03", false);
+		SetGameEntityActive("terminal04", false);
+		SetGameEntityActive("officedesk07", false);
+		SetGameEntityActive("radiator07", false);
+		SetGameEntityActive("officechair02", false);
+		SetGameEntityActive("machineroomlamp08", false);
+		SetGameEntityActive("florescent05", false);
+		SetGameEntityActive("door01", false);
+		SetGameEntityActive("radiator02", false);
+		SetGameEntityActive("fusebox02", false);
+		SetGameEntityActive("filecabinet02", false);
+		SetGameEntityActive("filecabinet01", false);
+		SetGameEntityActive("officechair06", false);
+		SetGameEntityActive("officedesk02", false);
+		SetGameEntityActive("officedesk01", false);
+		SetGameEntityActive("thinshelf02", false);
+		SetGameEntityActive("sodamachine02", false);
+		SetGameEntityActive("sodamachine01", false);
+		SetGameEntityActive("packing07", false);
+		SetGameEntityActive("packing08", false);
+		SetGameEntityActive("infectdoor02", false);
+		SetGameEntityActive("infectdoor06", false);
+		SetGameEntityActive("officedesk04", false);
+		SetGameEntityActive("officechair03", false);
+		SetGameEntityActive("terminal02", false);
+		SetGameEntityActive("florescent09", false);
+		SetGameEntityActive("machineroomlamp09", false);
+		SetGameEntityActive("armoury02", false);
+		SetGameEntityActive("florescent010", false);
+		SetGameEntityActive("desklamp01", false);
+		SetGameEntityActive("radiator04", false);
+		SetGameEntityActive("speaker02", false);
+		SetGameEntityActive("radiator09", false);
+		SetGameEntityActive("officechair05", false);
+		SetGameEntityActive("officechair04", false);
+		SetGameEntityActive("officedesk05", false);
+		SetGameEntityActive("officedesk06", false);
+		SetGameEntityActive("radiator03", false);
+		SetGameEntityActive("junk3", false);
+		SetGameEntityActive("machineroomlamp017", false);
+		SetGameEntityActive("florescent03", false);
+		SetGameEntityActive("florescent08", false);
+		SetGameEntityActive("radiator05", false);
+		SetGameEntityActive("board01", false);
+		
+		for(int i=0;i<=5;i++)
+			SetGameEntityActive("ccard0"+i, false);
+	}
+	else if(asChild == "oend2")
+	{
+		SetSectorPortalActive("1", 1, false);
+
+		SetMeshActive("bookshelf06", false);
+		SetMeshActive("bookshelf03", false);
+		SetMeshActive("bookshelf04", false);
+		SetMeshActive("bookshelf05", false);
+		SetMeshActive("noshadow_polySurface49", false);
+		SetMeshActive("noshadow_polySurface48", false);
+		SetMeshActive("noshadow_polySurface51", false);
+		SetMeshActive("noshadow_polySurface56", false);
+		SetMeshActive("noshadow_polySurface57", false);
+		SetMeshActive("noshadow_polySurface58", false);
+		SetMeshActive("noshadow_polySurface59", false);
+		SetMeshActive("noshadow_polySurface108", false);
+		SetMeshActive("noshadow_polySurface109", false);
+		SetMeshActive("noshadow_polySurface110", false);
+		SetMeshActive("noshadow_polySurface111", false);
+		SetMeshActive("noshadow_polySurface112", false);
+		SetMeshActive("noshadow_polySurface113", false);
+		SetMeshActive("noshadow_nocollide_books3", false);
+		SetMeshActive("noshadow_nocollide_sack3", false);
+		SetMeshActive("noshadow_books2", false);
+		SetMeshActive("noshadow_polySurface115", false);
+		SetMeshActive("noshadow_nocollide_books7", false);
+		SetMeshActive("noshadow_nocollide_books8", false);
+		SetMeshActive("noshadow_polySurfaceShape117", false);
+		SetMeshActive("noshadow_polySurface118", false);
+		SetMeshActive("noshadow_nocollide_sack1", false);
+		SetMeshActive("noshadow_books1", false);
+		SetMeshActive("polySurface66", false);
+		SetMeshActive("noshadow_polySurface76", false);
+		SetMeshActive("noshadow_cage", false);
+		SetMeshActive("noshadow_cageframe", false);
+		SetMeshActive("noshadow_nocollide_books6", false);
+		SetMeshActive("polySurface100", false);
+		SetMeshActive("polySurface103", false);
+		SetMeshActive("pCube93", false);
+		SetMeshActive("pTorus1", false);
+		SetMeshActive("polySurface1853_noshadow_nocollide", false);
+		SetMeshActive("polySurface1856_noshadow_nocollide", false);
+		SetMeshActive("polySurface19", false);
+		SetMeshActive("pCube4", false);
+		SetMeshActive("noshadow_sack", false);
+		SetMeshActive("noshadow_sak02", false);
+		SetMeshActive("pCube3", false);
+		SetMeshActive("polySurface2074_noshadow_nocollide", false);
+		SetMeshActive("polySurface2073", false);
+		SetMeshActive("noshadow_bag", false);
+		SetMeshActive("noshadow_bag1", false);
+		SetMeshActive("polySurface18", false);
+
+		SetGameEntityActive("metalshelf1", false);
+		SetGameEntityActive("mrdesk01", false);
+		SetGameEntityActive("desklamp01", false);
+		SetGameEntityActive("lamp03", false);
+		SetGameEntityActive("wardrobe01", false);
+		SetGameEntityActive("mrdoor04", false);
+		SetGameEntityActive("propellerlarge02", false);
+		SetGameEntityActive("propellerlarge03", false);
+		SetGameEntityActive("furnace01", false);
+		SetGameEntityActive("lamp02", false);
+		SetGameEntityActive("smallpropeller1", false);
+		SetGameEntityActive("smallpropeller", false);
+	
+		SetLight3DVisible("propeller_light_spotLight5", false);
+		SetLight3DVisible("pointLight1", false);
+		SetLight3DVisible("pointLight2", false);
+	}
+	else if(asChild == "oend3")
+	{
+		SetLight3DVisible("pointLight2", false);
+		
+		SetGameEntityActive("propellerlarge03", false);
+		SetGameEntityActive("furnace01", false);
+		SetGameEntityActive("lamp02", false);
+		SetGameEntityActive("smallpropeller1", false);
+		SetGameEntityActive("smallpropeller", false);
+		
+		SetMeshActive("polySurface19", false);
+		SetMeshActive("pCube4", false);
+		SetMeshActive("noshadow_sack", false);
+		SetMeshActive("noshadow_sak02", false);
+		SetMeshActive("pCube3", false);
+		SetMeshActive("polySurface2074_noshadow_nocollide", false);
+		SetMeshActive("polySurface2073", false);
+		SetMeshActive("noshadow_bag", false);
+		SetMeshActive("noshadow_bag1", false);
+		SetMeshActive("polySurface18", false);
+		SetMeshActive("polySurface1857", false);
+		SetMeshActive("polySurface2425", false);
+		SetMeshActive("polySurface2424", false);
+		SetMeshActive("Line16_noshadow", false);
+		SetMeshActive("polySurface1858", false);
+		SetMeshActive("polySurface2423", false);
+		SetMeshActive("polySurface2422", false);
+		SetMeshActive("noshadow_woodstair01", false);
+		SetMeshActive("polySurface190", false);
+		SetMeshActive("polySurface191", false);
+		SetMeshActive("noshadow_nocollide_stones01", false);
+		SetMeshActive("Box12", false);
+		SetMeshActive("noshadow_Cylinder04", false);
+		SetMeshActive("noshadow_Cylinder02", false);
+		SetMeshActive("noshadow_Cylinder03", false);
+		SetMeshActive("polySurface98", false);
+		SetMeshActive("polySurface96", false);
+		SetMeshActive("pSphere37", false);
+		SetMeshActive("pSphere38", false);
+		SetMeshActive("Line15_noshadow", false);
+	}
+	else if(asChild == "oend4")
+	{
+		SetGameEntityActive("metalshelf1", false);
+		SetGameEntityActive("mrdesk01", false);
+		SetGameEntityActive("desklamp01", false);
+		SetGameEntityActive("lamp03", false);
+		SetGameEntityActive("wardrobe01", false);
+		SetGameEntityActive("mrdoor04", false);
+		
+		SetMeshActive("bookshelf06", false);
+		SetMeshActive("bookshelf03", false);
+		SetMeshActive("bookshelf04", false);
+		SetMeshActive("bookshelf05", false);
+		SetMeshActive("noshadow_polySurface49", false);
+		SetMeshActive("noshadow_polySurface48", false);
+		SetMeshActive("noshadow_polySurface51", false);
+		SetMeshActive("noshadow_polySurface56", false);
+		SetMeshActive("noshadow_polySurface57", false);
+		SetMeshActive("noshadow_polySurface58", false);
+		SetMeshActive("noshadow_polySurface59", false);
+		SetMeshActive("noshadow_polySurface108", false);
+		SetMeshActive("noshadow_polySurface109", false);
+		SetMeshActive("noshadow_polySurface110", false);
+		SetMeshActive("noshadow_polySurface111", false);
+		SetMeshActive("noshadow_polySurface112", false);
+		SetMeshActive("noshadow_polySurface113", false);
+		SetMeshActive("noshadow_nocollide_books3", false);
+		SetMeshActive("noshadow_nocollide_sack3", false);
+		SetMeshActive("noshadow_books2", false);
+		SetMeshActive("noshadow_polySurface115", false);
+		SetMeshActive("noshadow_nocollide_books7", false);
+		SetMeshActive("noshadow_nocollide_books8", false);
+		SetMeshActive("noshadow_polySurfaceShape117", false);
+		SetMeshActive("noshadow_polySurface118", false);
+		SetMeshActive("noshadow_nocollide_sack1", false);
+		SetMeshActive("noshadow_books1", false);
+		SetMeshActive("polySurface66", false);
+		SetMeshActive("noshadow_polySurface76", false);
+		SetMeshActive("noshadow_cage", false);
+		SetMeshActive("noshadow_cageframe", false);
+		SetMeshActive("noshadow_nocollide_books6", false);
+		SetMeshActive("polySurface100", false);
+		SetMeshActive("polySurface103", false);
+		SetMeshActive("pCube93", false);
+		SetMeshActive("pTorus1", false);
+		SetMeshActive("polySurface1853_noshadow_nocollide", false);
+		SetMeshActive("polySurface1856_noshadow_nocollide", false);
+		
+		SetMeshActive("polySurface1857", false);
+		SetMeshActive("polySurface2425", false);
+		SetMeshActive("polySurface2424", false);
+		SetMeshActive("Line16_noshadow", false);
+		SetMeshActive("polySurface1858", false);
+		SetMeshActive("polySurface2423", false);
+		SetMeshActive("polySurface2422", false);
+		SetMeshActive("noshadow_woodstair01", false);
+		SetMeshActive("polySurface190", false);
+		SetMeshActive("polySurface191", false);
+		SetMeshActive("noshadow_nocollide_stones01", false);
+		SetMeshActive("Box12", false);
+		SetMeshActive("noshadow_Cylinder04", false);
+		SetMeshActive("noshadow_Cylinder02", false);
+		SetMeshActive("noshadow_Cylinder03", false);
+		SetMeshActive("polySurface98", false);
+		SetMeshActive("polySurface96", false);
+		SetMeshActive("pSphere37", false);
+		SetMeshActive("pSphere38", false);
+		SetMeshActive("Line15_noshadow", false);
+	}
+	else if(asChild == "oend5")
+	{
+		SetGameEntityActive("metalshelf1", false);
+		SetGameEntityActive("propellerlarge03", false);
+		SetGameEntityActive("furnace01", false);
+		SetGameEntityActive("smallpropeller1", false);
+		SetGameEntityActive("smallpropeller", false);
+		
+		SetLight3DVisible("pointLight2", false);
+		
+		SetMeshActive("polySurface19", false);
+		SetMeshActive("pCube4", false);
+		SetMeshActive("noshadow_sack", false);
+		SetMeshActive("polySurface2074_noshadow_nocollide", false);
+		SetMeshActive("polySurface2073", false);
+		SetMeshActive("noshadow_bag", false);
+		SetMeshActive("polySurface18", false);
+		
+		SetMeshActive("noshadow_nocollide_sack3", false);
+		SetMeshActive("polySurface65", false);
+		SetMeshActive("polySurface66", false);
+		SetMeshActive("noshadow_polySurface76", false);
+		SetMeshActive("noshadow_cage", false);
+		SetMeshActive("noshadow_cageframe", false);
+		SetMeshActive("noshadow_nocollide_books6", false);
+		SetMeshActive("polySurface100", false);
+		SetMeshActive("polySurface103", false);
+		SetMeshActive("pCube93", false);
+		SetMeshActive("pTorus1", false);
+		SetMeshActive("polySurface1853_noshadow_nocollide", false);
+		SetMeshActive("polySurface1856_noshadow_nocollide", false);
+	}
+}
+void LeaveOptimize(string asParent, string asChild)
+{
+if(asChild == "ostart1")
+	{
+		SetSectorPortalActive("08", 1, true);
+	
+		SetLight3DVisible("propeller_light_spotLight5", true);
+		SetLight3DVisible("pointLight1", true);
+		SetLight3DVisible("pointLight2", true);
+		SetLight3DVisible("propeller_light_spotLight5", true);
+		
+		SetGameEntityActive("packing04", true);
+		SetGameEntityActive("packing05", true);
+		SetGameEntityActive("packing06", true);
+		SetGameEntityActive("propellerlarge02", true);
+		SetGameEntityActive("propellerlarge03", true);
+		SetGameEntityActive("lever01", true);
+		SetGameEntityActive("rubble01", true);
+		SetGameEntityActive("furnace01", true);
+		SetGameEntityActive("lamp01", true);
+		SetGameEntityActive("lamp02", true);
+		SetGameEntityActive("smallpropeller", true);
+		SetGameEntityActive("smallpropeller1", true);
+		SetGameEntityActive("smallpropeller2", true);
+		SetGameEntityActive("smallpropeller3", true);
+		SetGameEntityActive("smallpropeller4", true);
+		SetGameEntityActive("mrchair01", true);
+		SetGameEntityActive("metalshelf1", true);
+		SetGameEntityActive("lamp03", true);
+		SetGameEntityActive("madrass01", true);
+		SetGameEntityActive("wardrobe01", true);
+		SetGameEntityActive("desklamp01", true);
+		SetGameEntityActive("mrdesk01", true);
+		SetGameEntityActive("speaker05", true);
+		SetGameEntityActive("doorendmodel", true);
+		SetGameEntityActive("mrchair02", true);
+		SetGameEntityActive("speaker04", true);
+	}
+	else if(asChild == "ostart2")
+	{
+		SetSectorPortalActive("02", 3, true);
+		SetSectorPortalActive("0203", 2, true);
+		SetSectorPortalActive("04", 1, true);
+		SetSectorPortalActive("04", 4, true);
+		SetSectorPortalActive("04", 5, true);
+		
+		SetMeshActive("polySurface2151", true);
+		SetMeshActive("polySurface2150_noshadow", true);
+		SetMeshActive("polySurface663", true);
+		SetMeshActive("polySurface659", true);
+		SetMeshActive("pCube275", true);
+		SetMeshActive("pCube36", true);
+
+		SetGameEntityActive("officedesk07", true);
+		SetGameEntityActive("officechair02", true);
+		SetGameEntityActive("terminal04", true);
+		SetGameEntityActive("radiator07", true);
+		SetGameEntityActive("filecabinet01", true);
+		SetGameEntityActive("officedesk02", true);
+		SetGameEntityActive("officedesk01", true);
+		SetGameEntityActive("officechair06", true);
+		SetGameEntityActive("officechair01", true);
+		SetGameEntityActive("fusebox02", true);
+		SetGameEntityActive("armoury02", true);
+		SetGameEntityActive("officedesk04", true);
+		SetGameEntityActive("officechair03", true);
+		SetGameEntityActive("infectdoor06", true);
+		SetGameEntityActive("infectdoor02", true);
+		SetGameEntityActive("infectdoor03", true);
+		SetGameEntityActive("officedesk05", true);
+		SetGameEntityActive("officedesk06", true);
+		SetGameEntityActive("officechair05", true);
+		SetGameEntityActive("officechair04", true);
+	}
+	else if(asChild == "ostart3")
+	{
+		SetSectorPortalActive("04", 1, true);
+		SetSectorPortalActive("04", 2, true);
+		SetSectorPortalActive("04", 3, true);
+		SetSectorPortalActive("042", 1, true);
+		
+		SetGameEntityActive("officedesk04", true);
+		SetGameEntityActive("officechair03", true);
+		SetGameEntityActive("armoury02", true);
+		SetGameEntityActive("officedesk07", true);
+		SetGameEntityActive("officechair02", true);
+		SetGameEntityActive("terminal04", true);
+		SetGameEntityActive("radiator07", true);
+		SetGameEntityActive("filecabinet01", true);
+		SetGameEntityActive("officedesk02", true);
+		SetGameEntityActive("officedesk01", true);
+		SetGameEntityActive("officechair06", true);
+		SetGameEntityActive("officechair01", true);
+		SetGameEntityActive("fusebox02", true);
+	}
+	else if(asChild == "ostart4")
+	{
+		SetSectorPortalActive("04", 1, true);
+		SetSectorPortalActive("04", 4, true);
+		SetSectorPortalActive("04", 5, true);
+
+		SetMeshActive("polySurface526", true);
+		SetMeshActive("polySurfaceShape514", true);
+		SetMeshActive("polySurface527", true);
+		SetMeshActive("polySurface2145", true);
+		SetMeshActive("polySurface2144", true);
+		
+		SetGameEntityActive("florescent01", true);
+		SetGameEntityActive("florescent02", true);
+		SetGameEntityActive("junk19", true);
+		SetGameEntityActive("junk20", true);
+		
+		SetGameEntityActive("armoury02", true);
+		SetGameEntityActive("officedesk04", true);
+		SetGameEntityActive("officechair03", true);
+		SetGameEntityActive("infectdoor06", true);
+		SetGameEntityActive("infectdoor02", true);
+		SetGameEntityActive("infectdoor03", true);
+		SetGameEntityActive("officedesk05", true);
+		SetGameEntityActive("officedesk06", true);
+		SetGameEntityActive("officechair05", true);
+		SetGameEntityActive("officechair04", true);
+	}
+	else if(asChild == "ostart5")
+	{
+		SetSectorPortalActive("01", 1, true);
+		SetSectorPortalActive("02", 1, true);
+		
+		SetGameEntityActive("florescent07", true);
+		SetGameEntityActive("electronics01", true);
+		SetGameEntityActive("speaker01", true);
+		SetGameEntityActive("machineroomlamp07", true);
+		
+		SetGameEntityActive("armoury02", true);
+		SetGameEntityActive("officedesk04", true);
+		SetGameEntityActive("officechair03", true);
+		SetGameEntityActive("infectdoor06", true);
+		SetGameEntityActive("infectdoor02", true);
+		SetGameEntityActive("infectdoor03", true);
+		SetGameEntityActive("officedesk05", true);
+		SetGameEntityActive("officedesk06", true);
+		SetGameEntityActive("officechair05", true);
+		SetGameEntityActive("officechair04", true);
+		
+		SetMeshActive("level04_generator_generator01", true);
+		SetMeshActive("polySurface2157", true);
+		SetMeshActive("polySurface2156_noshadow", true);
+		SetMeshActive("IronGate_noshadow", true);
+		SetMeshActive("polySurface2153_noshadow", true);
+		SetMeshActive("polySurface2152_noshadow", true);
+		SetMeshActive("polySurface2154_noshadow", true);
+		SetMeshActive("polySurface2155_noshadow", true);
+		SetMeshActive("nocollide_noshadow_polySurface2161", true);
+		SetMeshActive("nocollide_noshadow_polySurface2160", true);
+	}
+	else if(asChild == "ostart6")
+	{
+		SetSectorPortalActive("01", 2, true);
+		SetSectorPortalActive("02", 1, true);
+		SetSectorPortalActive("02", 1, true);
+		SetSectorPortalActive("03", 1, true);
+		SetSectorPortalActive("05", 2, true);
+		SetSectorPortalActive("06", 2, true);
+		
+		SetGameEntityActive("officechair02", true);
+		SetGameEntityActive("officedesk07", true);
+		SetGameEntityActive("florescent06", true);
+		SetGameEntityActive("florescent05", true);
+		SetGameEntityActive("machineroomlamp08", true);
+		SetGameEntityActive("door01", true);
+		SetGameEntityActive("fusebox02", true);
+		SetGameEntityActive("officedesk01", true);
+		SetGameEntityActive("officechair04", true);
+		SetGameEntityActive("officedesk02", true);
+		SetGameEntityActive("officechair01", true);
+		SetGameEntityActive("florescent04", true);
+	}
+	else if(asChild == "omiddle1")
+	{
+		SetSectorPortalActive("04", 2, true);
+		SetSectorPortalActive("04", 3, true);
+		SetSectorPortalActive("043", 1, true);
+		SetSectorPortalActive("043", 2, true);
+		SetSectorPortalActive("09", 1, true);
+	}
+	else if(asChild == "oend1")
+	{
+		SetSectorPortalActive("08", 2, true);
+		SetSectorPortalActive("08", 3, true);
+
+		for(int i=0;i<=15;i++)
+			SetLight3DVisible("lightcardslot"+i, true);
+			
+		SetGameEntityActive("junk23", true);
+		SetGameEntityActive("crate02", true);
+		SetGameEntityActive("crate03", true);
+		SetGameEntityActive("crate04", true);
+		SetGameEntityActive("electronics01", true);
+		SetGameEntityActive("machineroomlamp07", true);
+		SetGameEntityActive("speaker01", true);
+		SetGameEntityActive("kdoor01", true);
+		SetGameEntityActive("machineroomlamp06", true);
+		SetGameEntityActive("florescent06", true);
+		SetGameEntityActive("speaker03", true);
+		SetGameEntityActive("sprinkler01", true);
+		SetGameEntityActive("sprinkler02", true);
+		SetGameEntityActive("sprinkler03", true);
+		SetGameEntityActive("sprinkler04", true);
+		SetGameEntityActive("packing03", true);
+		SetGameEntityActive("terminal04", true);
+		SetGameEntityActive("officedesk07", true);
+		SetGameEntityActive("radiator07", true);
+		SetGameEntityActive("officechair02", true);
+		SetGameEntityActive("machineroomlamp08", true);
+		SetGameEntityActive("florescent05", true);
+		SetGameEntityActive("door01", true);
+		SetGameEntityActive("radiator02", true);
+		SetGameEntityActive("fusebox02", true);
+		SetGameEntityActive("filecabinet02", true);
+		SetGameEntityActive("filecabinet01", true);
+		SetGameEntityActive("officechair06", true);
+		SetGameEntityActive("officedesk02", true);
+		SetGameEntityActive("officedesk01", true);
+		SetGameEntityActive("thinshelf02", true);
+		SetGameEntityActive("sodamachine02", true);
+		SetGameEntityActive("sodamachine01", true);
+		SetGameEntityActive("packing07", true);
+		SetGameEntityActive("packing08", true);
+		SetGameEntityActive("infectdoor02", true);
+		SetGameEntityActive("infectdoor06", true);
+		SetGameEntityActive("officedesk04", true);
+		SetGameEntityActive("officechair03", true);
+		SetGameEntityActive("terminal02", true);
+		SetGameEntityActive("florescent09", true);
+		SetGameEntityActive("machineroomlamp09", true);
+		SetGameEntityActive("armoury02", true);
+		SetGameEntityActive("florescent010", true);
+		SetGameEntityActive("desklamp01", true);
+		SetGameEntityActive("radiator04", true);
+		SetGameEntityActive("speaker02", true);
+		SetGameEntityActive("radiator09", true);
+		SetGameEntityActive("officechair05", true);
+		SetGameEntityActive("officechair04", true);
+		SetGameEntityActive("officedesk05", true);
+		SetGameEntityActive("officedesk06", true);
+		SetGameEntityActive("radiator03", true);
+		SetGameEntityActive("junk3", true);
+		SetGameEntityActive("machineroomlamp017", true);
+		SetGameEntityActive("florescent03", true);
+		SetGameEntityActive("florescent08", true);
+		SetGameEntityActive("radiator05", true);
+		SetGameEntityActive("board01", true);
+		
+		for(int i=0;i<=5;i++)
+			SetGameEntityActive("ccard0"+i, true);
+	}
+	else if(asChild == "oend2")
+	{
+		SetSectorPortalActive("1", 1, true);
+
+		SetMeshActive("bookshelf06", true);
+		SetMeshActive("bookshelf03", true);
+		SetMeshActive("bookshelf04", true);
+		SetMeshActive("bookshelf05", true);
+		SetMeshActive("noshadow_polySurface49", true);
+		SetMeshActive("noshadow_polySurface48", true);
+		SetMeshActive("noshadow_polySurface51", true);
+		SetMeshActive("noshadow_polySurface56", true);
+		SetMeshActive("noshadow_polySurface57", true);
+		SetMeshActive("noshadow_polySurface58", true);
+		SetMeshActive("noshadow_polySurface59", true);
+		SetMeshActive("noshadow_polySurface108", true);
+		SetMeshActive("noshadow_polySurface109", true);
+		SetMeshActive("noshadow_polySurface110", true);
+		SetMeshActive("noshadow_polySurface111", true);
+		SetMeshActive("noshadow_polySurface112", true);
+		SetMeshActive("noshadow_polySurface113", true);
+		SetMeshActive("noshadow_nocollide_books3", true);
+		SetMeshActive("noshadow_nocollide_sack3", true);
+		SetMeshActive("noshadow_books2", true);
+		SetMeshActive("noshadow_polySurface115", true);
+		SetMeshActive("noshadow_nocollide_books7", true);
+		SetMeshActive("noshadow_nocollide_books8", true);
+		SetMeshActive("noshadow_polySurfaceShape117", true);
+		SetMeshActive("noshadow_polySurface118", true);
+		SetMeshActive("noshadow_nocollide_sack1", true);
+		SetMeshActive("noshadow_books1", true);
+		SetMeshActive("polySurface66", true);
+		SetMeshActive("noshadow_polySurface76", true);
+		SetMeshActive("noshadow_cage", true);
+		SetMeshActive("noshadow_cageframe", true);
+		SetMeshActive("noshadow_nocollide_books6", true);
+		SetMeshActive("polySurface100", true);
+		SetMeshActive("polySurface103", true);
+		SetMeshActive("pCube93", true);
+		SetMeshActive("pTorus1", true);
+		SetMeshActive("polySurface1853_noshadow_nocollide", true);
+		SetMeshActive("polySurface1856_noshadow_nocollide", true);
+		SetMeshActive("polySurface19", true);
+		SetMeshActive("pCube4", true);
+		SetMeshActive("noshadow_sack", true);
+		SetMeshActive("noshadow_sak02", true);
+		SetMeshActive("pCube3", true);
+		SetMeshActive("polySurface2074_noshadow_nocollide", true);
+		SetMeshActive("polySurface2073", true);
+		SetMeshActive("noshadow_bag", true);
+		SetMeshActive("noshadow_bag1", true);
+		SetMeshActive("polySurface18", true);
+
+		SetGameEntityActive("metalshelf1", true);
+		SetGameEntityActive("mrdesk01", true);
+		SetGameEntityActive("desklamp01", true);
+		SetGameEntityActive("lamp03", true);
+		SetGameEntityActive("wardrobe01", true);
+		SetGameEntityActive("mrdoor04", true);
+		SetGameEntityActive("propellerlarge02", true);
+		SetGameEntityActive("propellerlarge03", true);
+		SetGameEntityActive("furnace01", true);
+		SetGameEntityActive("lamp02", true);
+		SetGameEntityActive("smallpropeller1", true);
+		SetGameEntityActive("smallpropeller", true);
+	
+		SetLight3DVisible("propeller_light_spotLight5", true);
+		SetLight3DVisible("pointLight1", true);
+		SetLight3DVisible("pointLight2", true);
+	}
+	else if(asChild == "oend3")
+	{
+		SetLight3DVisible("pointLight2", true);
+		
+		SetGameEntityActive("propellerlarge03", true);
+		SetGameEntityActive("furnace01", true);
+		SetGameEntityActive("lamp02", true);
+		SetGameEntityActive("smallpropeller1", true);
+		SetGameEntityActive("smallpropeller", true);
+		
+		SetMeshActive("polySurface19", true);
+		SetMeshActive("pCube4", true);
+		SetMeshActive("noshadow_sack", true);
+		SetMeshActive("noshadow_sak02", true);
+		SetMeshActive("pCube3", true);
+		SetMeshActive("polySurface2074_noshadow_nocollide", true);
+		SetMeshActive("polySurface2073", true);
+		SetMeshActive("noshadow_bag", true);
+		SetMeshActive("noshadow_bag1", true);
+		SetMeshActive("polySurface18", true);
+		SetMeshActive("polySurface1857", true);
+		SetMeshActive("polySurface2425", true);
+		SetMeshActive("polySurface2424", true);
+		SetMeshActive("Line16_noshadow", true);
+		SetMeshActive("polySurface1858", true);
+		SetMeshActive("polySurface2423", true);
+		SetMeshActive("polySurface2422", true);
+		SetMeshActive("noshadow_woodstair01", true);
+		SetMeshActive("polySurface190", true);
+		SetMeshActive("polySurface191", true);
+		SetMeshActive("noshadow_nocollide_stones01", true);
+		SetMeshActive("Box12", true);
+		SetMeshActive("noshadow_Cylinder04", true);
+		SetMeshActive("noshadow_Cylinder02", true);
+		SetMeshActive("noshadow_Cylinder03", true);
+		SetMeshActive("polySurface98", true);
+		SetMeshActive("polySurface96", true);
+		SetMeshActive("pSphere37", true);
+		SetMeshActive("pSphere38", true);
+		SetMeshActive("Line15_noshadow", true);
+	}
+	else if(asChild == "oend4")
+	{
+		SetGameEntityActive("metalshelf1", true);
+		SetGameEntityActive("mrdesk01", true);
+		SetGameEntityActive("desklamp01", true);
+		SetGameEntityActive("lamp03", true);
+		SetGameEntityActive("wardrobe01", true);
+		SetGameEntityActive("mrdoor04", true);
+		
+		SetMeshActive("bookshelf06", true);
+		SetMeshActive("bookshelf03", true);
+		SetMeshActive("bookshelf04", true);
+		SetMeshActive("bookshelf05", true);
+		SetMeshActive("noshadow_polySurface49", true);
+		SetMeshActive("noshadow_polySurface48", true);
+		SetMeshActive("noshadow_polySurface51", true);
+		SetMeshActive("noshadow_polySurface56", true);
+		SetMeshActive("noshadow_polySurface57", true);
+		SetMeshActive("noshadow_polySurface58", true);
+		SetMeshActive("noshadow_polySurface59", true);
+		SetMeshActive("noshadow_polySurface108", true);
+		SetMeshActive("noshadow_polySurface109", true);
+		SetMeshActive("noshadow_polySurface110", true);
+		SetMeshActive("noshadow_polySurface111", true);
+		SetMeshActive("noshadow_polySurface112", true);
+		SetMeshActive("noshadow_polySurface113", true);
+		SetMeshActive("noshadow_nocollide_books3", true);
+		SetMeshActive("noshadow_nocollide_sack3", true);
+		SetMeshActive("noshadow_books2", true);
+		SetMeshActive("noshadow_polySurface115", true);
+		SetMeshActive("noshadow_nocollide_books7", true);
+		SetMeshActive("noshadow_nocollide_books8", true);
+		SetMeshActive("noshadow_polySurfaceShape117", true);
+		SetMeshActive("noshadow_polySurface118", true);
+		SetMeshActive("noshadow_nocollide_sack1", true);
+		SetMeshActive("noshadow_books1", true);
+		SetMeshActive("polySurface66", true);
+		SetMeshActive("noshadow_polySurface76", true);
+		SetMeshActive("noshadow_cage", true);
+		SetMeshActive("noshadow_cageframe", true);
+		SetMeshActive("noshadow_nocollide_books6", true);
+		SetMeshActive("polySurface100", true);
+		SetMeshActive("polySurface103", true);
+		SetMeshActive("pCube93", true);
+		SetMeshActive("pTorus1", true);
+		SetMeshActive("polySurface1853_noshadow_nocollide", true);
+		SetMeshActive("polySurface1856_noshadow_nocollide", true);
+		
+		SetMeshActive("polySurface1857", true);
+		SetMeshActive("polySurface2425", true);
+		SetMeshActive("polySurface2424", true);
+		SetMeshActive("Line16_noshadow", true);
+		SetMeshActive("polySurface1858", true);
+		SetMeshActive("polySurface2423", true);
+		SetMeshActive("polySurface2422", true);
+		SetMeshActive("noshadow_woodstair01", true);
+		SetMeshActive("polySurface190", true);
+		SetMeshActive("polySurface191", true);
+		SetMeshActive("noshadow_nocollide_stones01", true);
+		SetMeshActive("Box12", true);
+		SetMeshActive("noshadow_Cylinder04", true);
+		SetMeshActive("noshadow_Cylinder02", true);
+		SetMeshActive("noshadow_Cylinder03", true);
+		SetMeshActive("polySurface98", true);
+		SetMeshActive("polySurface96", true);
+		SetMeshActive("pSphere37", true);
+		SetMeshActive("pSphere38", true);
+		SetMeshActive("Line15_noshadow", true);
+	}
+	else if(asChild == "oend5")
+	{
+		SetGameEntityActive("metalshelf1", true);
+		SetGameEntityActive("propellerlarge03", true);
+		SetGameEntityActive("furnace01", true);
+		SetGameEntityActive("smallpropeller1", true);
+		SetGameEntityActive("smallpropeller", true);
+		
+		SetLight3DVisible("pointLight2", true);
+		
+		SetMeshActive("polySurface19", true);
+		SetMeshActive("pCube4", true);
+		SetMeshActive("noshadow_sack", true);
+		SetMeshActive("polySurface2074_noshadow_nocollide", true);
+		SetMeshActive("polySurface2073", true);
+		SetMeshActive("noshadow_bag", true);
+		SetMeshActive("polySurface18", true);
+		
+		SetMeshActive("noshadow_nocollide_sack3", true);
+		SetMeshActive("polySurface65", true);
+		SetMeshActive("polySurface66", true);
+		SetMeshActive("noshadow_polySurface76", true);
+		SetMeshActive("noshadow_cage", true);
+		SetMeshActive("noshadow_cageframe", true);
+		SetMeshActive("noshadow_nocollide_books6", true);
+		SetMeshActive("polySurface100", true);
+		SetMeshActive("polySurface103", true);
+		SetMeshActive("pCube93", true);
+		SetMeshActive("pTorus1", true);
+		SetMeshActive("polySurface1853_noshadow_nocollide", true);
+		SetMeshActive("polySurface1856_noshadow_nocollide", true);
+	}
+}
+
+void CloseDoors(string asEntity)
+{
+	SetDoorLocked("infectdoor03", true);
+	CreateTimer(asEntity, 0.5f, "UnLockDoorsFromContact",false);
+	
+	if(GetLocalVar("ScarePlayer") == 1) return;
+	
+	SetDoorLocked("armoury02", true);
+
+	CreateTimer(asEntity, 0.2f, "Slam",false);
+	CreateTimer(asEntity, 0.5f, "UnLockDoorsFromContact",false);
+	
+	SetLocalVar("ScarePlayer", 1);
+}
+void Slam(string asTimer)
+{
+	CreateSoundEntity("armoury02area", "exp09_slam_door","armoury02area");
+}
+void UnLockDoorsFromContact(string asTimer)
+{
+	SetDoorLocked("armoury02", false);
+	SetDoorLocked("infectdoor03", false);
+}
+
+void EnterLanternOil(string asParent, string asChild)
+{
+	AddLocalVar("ParafinInOil", 1);
+}
+void LeaveLanternOil(string asParent, string asChild)
+{
+	AddLocalVar("ParafinInOil", -1);
+}
+void BreakLantern(string asEntity)
+{
+	PlayGuiSound("interact_paraffin_burn_start", 1);
+	
+	SetLight3DVisible(asEntity+"_light1", false);
+	
+	if(GetLocalVar("oilonfire") == 0 && GetLocalVar("ParafinInOil") >= 1)
+		StartOilFire();
+	
+	if(GetLocalVar("ParafinTouchTNT") >= 1)
+		BlowBarrelInFire("blowbarrel", "blowbarrel");
+}
+void EnterTNT(string asParent, string asChild)
+{
+	SetLocalVar("ParafinTouchTNT", 1);
+	
+	CreateTimer(asParent, 0.5f, "NotTouch",false);
+}
+void NotTouch(string asTimer)
+{
+	SetLocalVar("ParafinTouchTNT", 0);
+}
+
+void LevelIntro(string asTimer)
+{
+	if(asTimer == "heart")
+	{
+		float fHeart = GetLocalVar("IntroHeart");
+		
+		fHeart = fHeart/15;
+		
+		PlayGuiSound("player_heartbeat1", 1.0f-fHeart);
+		
+		AddLocalVar("IntroHeart", 1);
+		
+		CreateTimer("heart", 1, "LevelIntro",false);
+	}
+	else if(asTimer == "breath")
+	{
+		float fBreath = GetLocalVar("IntroBreath");
+		
+		fBreath = fBreath/10;
+		
+		PlayGuiSound("player_scare_low", 0.8f-fBreath);
+		
+		AddLocalVar("IntroBreath", 1);
+		
+		CreateTimer("breath", 2.5, "LevelIntro",false);
+	}
+	else if(asTimer == "event1")
+	{
+		StartPlayerLookAt("look2", 0.1, 0.1);
+		FadeIn(7);
+		FadeInSoundEntity("ring", 0.1f);
+		FadeInSoundEntity("amb1", 0.1f);
+		FadeInSoundEntity("ambout1", 0.1f);
+	}
+	else if(asTimer == "event2")
+	{
+		DestroyTimer("breath");
+		DestroyTimer("heart");
+		FadeOutSoundEntity("ring", 0.1f);
+		SetPlayerActive(true);
+		SetWideScreenActive(false);
+		StopPlayerLookAt();
+		SetLight3DFlickerActive("fspark1",true);
+		SetLight3DFlickerActive("fspark2",true);
+		AutoSave();
+	}
+	else
+	{
+		SetPlayerActive(false);
+		SetLight3DFlickerActive("fspark1",false);
+		SetLight3DFlickerActive("fspark2",false);
+	}
+}
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	// ---- ENVIRONMENT INIT ---- //
+	GiveItem("flare01","items_flare.ent", -1);
+	GiveItem("flare01","items_flare.ent", -1);
+
+	SetMapGameNameTrans("SaveNames_exp", "level09");
+
+	PlayGameMusic("Penumbra_BP_A7", 0.8f,0.1f,true, 0);
+	
+	SetAmbientColor(0.08,0.1,0.08); // 0.0 till 1.0 R G B
+	SetSkyboxActive(true);
+	SetSkyboxColor(0.08,0.1,0.08,1);
+	
+	SetFogActive(true);
+	SetFogCulling(true);
+	SetFogProperties(4, 		//The distance at which fog start
+			18,  		//The distance at which fog has reach max intensity
+			0.08,0.1,0.08   	//Color of fog (r,g,b)
+					//Setting this to color of the skybox
+			);
+
+	//LEVEL OPTIMIZE START//
+	SetSectorPortalActive("08", 1, false);
+	SetSectorPortalActive("02", 3, false);
+	SetSectorPortalActive("0203", 2, false);
+	SetSectorPortalActive("04", 1, false);
+	SetSectorPortalActive("04", 4, false);
+	SetSectorPortalActive("04", 5, false);
+		
+	SetMeshActive("polySurface2151", false);
+	SetMeshActive("polySurface2150_noshadow", false);
+	SetMeshActive("polySurface663", false);
+	SetMeshActive("polySurface659", false);
+	SetMeshActive("pCube275", false);
+		
+	SetGameEntityActive("officedesk07", false);
+	SetGameEntityActive("officechair02", false);
+	SetGameEntityActive("terminal04", false);
+	SetGameEntityActive("radiator07", false);		
+	SetGameEntityActive("packing04", false);
+	SetGameEntityActive("packing05", false);
+	SetGameEntityActive("packing06", false);
+	SetGameEntityActive("propellerlarge02", false);
+	SetGameEntityActive("propellerlarge03", false);
+	SetGameEntityActive("lever01", false);
+	SetGameEntityActive("rubble01", false);
+	SetGameEntityActive("furnace01", false);
+	SetGameEntityActive("lamp01", false);
+	SetGameEntityActive("lamp02", false);
+	SetGameEntityActive("smallpropeller", false);
+	SetGameEntityActive("smallpropeller1", false);
+	SetGameEntityActive("smallpropeller2", false);
+	SetGameEntityActive("smallpropeller3", false);
+	SetGameEntityActive("smallpropeller4", false);
+	SetGameEntityActive("mrchair01", false);
+	SetGameEntityActive("metalshelf1", false);
+	SetGameEntityActive("lamp03", false);
+	SetGameEntityActive("madrass01", false);
+	SetGameEntityActive("wardrobe01", false);
+	SetGameEntityActive("desklamp01", false);
+	SetGameEntityActive("mrdesk01", false);
+	SetGameEntityActive("speaker05", false);
+	SetGameEntityActive("doorendmodel", false);
+	SetGameEntityActive("mrchair02", false);
+	SetGameEntityActive("speaker04", false);
+	
+	SetLight3DVisible("propeller_light_spotLight5", false);
+	SetLight3DVisible("pointLight1", false);
+	SetLight3DVisible("pointLight2", false);
+	SetLight3DVisible("propeller_light_spotLight5", false);
+	//LEVEL OPTIMIZE STOP//
+	
+	SetSectorPortalActive("6", 2, false);	//Reds room, door never open
+	SetSectorPortalActive("7", 1, false);	//Reds room, door never open
+	
+	SetSectorProperties("v02",	0.5, 0.5, 0.5);
+	SetSectorProperties("02",	0.8, 0.8, 0.8);
+	SetSectorProperties("05",	1.2, 1.2, 1.2);
+	SetSectorProperties("02",	0.8, 0.8, 0.8);
+	
+	SetSectorProperties("09",	0.5, 0.5, 0.5);
+	SetSectorProperties("1",	0.5, 0.5, 0.5);
+	SetSectorProperties("7",	1.402, 1.216, 1.178);
+	
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset037_Factory_MediumRoom.snv", 0.01f);
+	LinkSoundEnvToSector("v02", "soundenvs/EnvPreset001j_Vent.snv", 0.01f,10);
+	LinkSoundEnvToSector("5", "soundenvs/EnvPreset002_Room.snv", 0.01f,10);
+	LinkSoundEnvToSector("7", "soundenvs/EnvPreset002_Room.snv", 0.01f,10);
+	LinkSoundEnvToSector("07", "soundenvs/EnvPreset002_Room.snv", 0.01f,10);
+	LinkSoundEnvToSector("05", "soundenvs/EnvPreset002_Room.snv", 0.01f,10);
+	LinkSoundEnvToSector("03", "soundenvs/EnvPreset002_Room.snv", 0.01f,10);
+	LinkSoundEnvToSector("08", "soundenvs/EnvPreset018_Quarry.snv", 0.01f,10);
+	
+	bool bTemp=true;
+	if(bTemp)
+	{
+		SetWideScreenActive(true);
+		FadeOut(0);
+		StartPlayerLookAt("look1", 50, 50);
+		
+		CreateTimer("heart", 1, "LevelIntro",false);
+		CreateTimer("breath", 1, "LevelIntro",false);
+		CreateTimer("fix", 0.01f, "LevelIntro",false);
+		CreateTimer("event1", 7.5, "LevelIntro",false);
+		CreateTimer("event2", 12.5, "LevelIntro",false);
+	}
+	// ---- ENTITY INIT ---- //
+	AddBodyImpulse("armoury02_doorShape","world",-1,0,6);
+	AddBodyImpulse("vdoor3","world",0.5,0.2,0.1);
+	
+	SetGameEntityActive("firedamage", false);
+	SetupDamageArea("firedamage", 15, 1, 1, false, false, "BloodSplash", "player_burn");
+	SetGameEntityActive("explosion", false);
+	SetupDamageArea("explosion",1000,10,100,false,false, "BloodSplash", "player_burn");
+	
+	for(int i=1;i<=4;i++)
+		SetGameEntityActive("rock0"+i, false);
+		
+	for(int i=1;i<=7;i++)
+		SetParticleSystemActive("rope01_fire"+i, false);
+		
+	SetParticleSystemActive("nitrobarrel01_fire", false);
+	
+	SetupForceArea("oilforce", 
+			20, 20, 
+			1, 20, 	
+			false, false, 
+			true, false);
+			
+	SetLampLit("sodamachine02", false, false);
+	SetLampLit("machineroomlamp012", false, false);
+	SetLampLit("doorlight01", false, false);
+	SetLampLit("florescent04", false, false);
+	SetLampLit("sodamachine01", false, false);
+			
+	SetLampLit("machineroomlamp02", false, false);
+	SetLampLit("machineroomlamp08", false, false);
+	SetLampLit("terminal01", false, false);
+	SetLampLit("terminal02", false, false);
+	SetLampLit("terminal03", false, false);
+	SetLampLit("terminal04", false, false);
+
+	SetLampLit("machineroomlamp01", false, false);
+	SetLampLit("machineroomlamp02", false, false);
+	SetLampLit("machineroomlamp03", false, false);
+	SetLampLit("machineroomlamp04", false, false);
+
+	SetLampLitChangeCallback("terminal01","ComputerOn");
+	SetLampLitChangeCallback("terminal02","ComputerOn");
+	SetLampLitChangeCallback("terminal03","ComputerOn");
+	SetLampLitChangeCallback("terminal04","ComputerOn");
+
+	SetLampLit("florescent09", false, false);
+	SetLampLit("elpanel01", false, false);
+	SetLampLitChangeCallback("elpanel01","ElectricPanelOn");
+	
+	InitCircuitCards();
+	InitCablePlugin();
+	InitNitroBarrel();
+		
+	SetDoorLocked("kdoor01", true);
+	SetDoorLockedProperties("kdoor01", 
+				"level09","EventLockedGate",
+				"interact_locked_gate",
+				true);
+				
+	SetDoorLocked("infectdoor02", true);
+	SetDoorLockedProperties("infectdoor02", 
+				"level09","EventLockedDoor",
+				"interact_closed_door",
+				true);
+
+	AttachBillboardToLight3D("platformbb", "platformlight",true);
+		
+	for(int i=1;i<=4;i++)
+	{
+		SetLight3DFlickerActive("fspark"+i,true);	
+		SetLight3DFlicker("fspark"+i,
+			1,0.7,0.5,0, //Color
+			0.2, //Radius
+			0.5, 1.5, "", "",
+			0.1, 0.1, "exp05_spark","particle_spark_burst_small03",
+			false, 0,0);
+	}
+	
+	SetLight3DFlickerActive("waterspark1",true);	
+	SetLight3DFlicker("waterspark1",
+			0.3,0.6,1,0, //Color
+			4, //Radius
+			0, 0.1, "", "",
+			0, 0.1, "","",
+			true, 0.1,0.1);
+	SetLight3DFlickerActive("waterspark2",true);	
+	SetLight3DFlicker("waterspark2",
+			0.3,0.6,1,0, //Color
+			3, //Radius
+			0, 0.1, "", "",
+			0, 0.1, "","",
+			true, 0.1,0.1);
+
+			
+	//SetGameEntityMaxInteractDist("mrdoor01",0.1f);
+	//AddBodyImpulse("mrdoor01_doorShape", "World", 0, 0, 20);
+	
+	SetLampLit("buttonfurn", false, false);
+	
+	SetLight3DVisible("pointLight3",false);
+	
+	// ---- AUDIO INIT ---- //
+	StopSoundEntity("endfire", false);
+	StopSoundEntity("ambcave", false);
+	StopSoundEntity("ambwater", false);
+	StopSoundEntity("ambcomputer", false);
+	StopSoundEntity("vmachine2", false);
+	StopSoundEntity("vmachine1", false);
+	StopSoundEntity("buzz4", false);
+	StopSoundEntity("buzz10", false);
+	StopSoundEntity("hum4", false);
+	StopSoundEntity("bridge01_engine", false);
+	StopSoundEntity("bridge02_engine", false);
+	StopSoundEntity("nitrobarrel01_sfire", false);
+	StopSoundEntity("rope01_sfire3", false);
+	StopSoundEntity("rope01_sfire5", false);
+	StopSoundEntity("oilpoolfire", false);
+	StopSoundEntity("ring", false);
+	StopSoundEntity("amb1", false);
+	StopSoundEntity("ambout1", false);
+	
+	// ---- CALLBACK INIT ---- //
+	AddEntityCallback("OnBreak","lantern01","BreakLantern");
+	AddEntityCallback("OnBreak","lantern02","BreakLantern");
+	AddEntityCollideCallback("Enter","lantern01","oilpool", "EnterLanternOil");
+	AddEntityCollideCallback("Leave","lantern01","oilpool", "LeaveLanternOil");
+	AddEntityCollideCallback("Enter","lantern02","oilpool", "EnterLanternOil");
+	AddEntityCollideCallback("Leave","lantern02","oilpool", "LeaveLanternOil");
+	AddEntityCollideCallback("Enter","lantern01","nitrobarrel01", "EnterTNT");
+	AddEntityCollideCallback("Enter","lantern02","nitrobarrel01", "EnterTNT");
+	
+	AddEntityCallback("PlayerInteract", "rope01", "GiveFireDamageInteract");
+	AddEntityCallback("PlayerInteract", "contact01", "CloseDoors");
+	
+	AddEntityCollideCallback("Enter","Player","ostart1", "EnterOptimize");
+	AddEntityCollideCallback("Leave","Player","ostart1", "LeaveOptimize");
+	AddEntityCollideCallback("Enter","Player","ostart2", "EnterOptimize");
+	AddEntityCollideCallback("Leave","Player","ostart2", "LeaveOptimize");
+	AddEntityCollideCallback("Enter","Player","ostart3", "EnterOptimize");
+	AddEntityCollideCallback("Leave","Player","ostart3", "LeaveOptimize");
+	AddEntityCollideCallback("Enter","Player","ostart4", "EnterOptimize");
+	AddEntityCollideCallback("Leave","Player","ostart4", "LeaveOptimize");
+	AddEntityCollideCallback("Enter","Player","ostart5", "EnterOptimize");
+	AddEntityCollideCallback("Leave","Player","ostart5", "LeaveOptimize");
+	AddEntityCollideCallback("Enter","Player","ostart6", "EnterOptimize");
+	AddEntityCollideCallback("Leave","Player","ostart6", "LeaveOptimize");
+	AddEntityCollideCallback("Enter","Player","omiddle1", "EnterOptimize");
+	AddEntityCollideCallback("Leave","Player","omiddle1", "LeaveOptimize");
+	AddEntityCollideCallback("Enter","Player","oend1", "EnterOptimize");
+	AddEntityCollideCallback("Leave","Player","oend1", "LeaveOptimize");
+	AddEntityCollideCallback("Enter","Player","oend2", "EnterOptimize");
+	AddEntityCollideCallback("Leave","Player","oend2", "LeaveOptimize");
+	AddEntityCollideCallback("Enter","Player","oend3", "EnterOptimize");
+	AddEntityCollideCallback("Leave","Player","oend3", "LeaveOptimize");
+	AddEntityCollideCallback("Enter","Player","oend4", "EnterOptimize");
+	AddEntityCollideCallback("Leave","Player","oend4", "LeaveOptimize");
+	AddEntityCollideCallback("Enter","Player","oend5", "EnterOptimize");
+	AddEntityCollideCallback("Leave","Player","oend5", "LeaveOptimize");
+	
+	SetLeverCallback("lever01","Enter", "PullLever");
+	
+	AddEntityCallback("OnBreak","padlock","PadLockBroken");
+	AddEntityCallback("PlayerInteract", "button02", "PressFireDoorButton");
+	
+	AddEntityCallback("PlayerInteract", "mrdoor01area", "InteractRedInciDoor");
+	AddEntityCallback("PlayerInteract", "doorendmodel", "InteractOldEndDoor");
+	
+	AddEntityCallback("PlayerInteract", "sodamachine01", "InteractSodaMachine");
+	AddEntityCallback("PlayerInteract", "sodamachine02", "InteractSodaMachine");
+	
+	SetLampLitChangeCallback("buttonfurn","InteractFurnace");
+	
+	AddEntityCollideCallback("Enter","Player","destroyvent", "PlayerBreaksVent");
+	
+	for(int i=0; i<=5; i++)
+		AddEntityCollideCallback("Leave","ccard"+i,"playcomputer", "DoCardScare");
+	
+	AddEntityCollideCallback("Enter","Player","playwater1", "StartWaterAmb");
+	AddEntityCollideCallback("Enter","Player","playwater2", "StartWaterAmb");
+	AddEntityCollideCallback("Enter","Player","playcave", "StartCaveAmb");
+	AddEntityCollideCallback("Leave","Player","playwater1", "StopWaterAmb");
+	AddEntityCollideCallback("Leave","Player","playwater2", "StopWaterAmb");
+	AddEntityCollideCallback("Leave","Player","playcave", "StopCaveAmb");
+	AddEntityCollideCallback("Enter","Player","playcomputer", "StartComputerAmb");
+	AddEntityCollideCallback("Leave","Player","playcomputer", "StopComputerAmb");
+
+	AddEntityCollideCallback("Enter","Player","moveback", "DoCaveScare");
+	AddEntityCollideCallback("Enter","nitrobarrel01","moveback", "DoCaveScare");
+	
+	AddEntityCollideCallback("Enter","nitrobarrel01","descwater", "BlowBarrelInFire");	//Same as fire but for water with electricity
+	AddEntityCollideCallback("Enter","nitrobarrel01","descwater2", "BlowBarrelInFire");	//Same as fire but for water with electricity
+	
+	AddEntityCollideCallback("Leave","junk3","unlockdoor", "UnlockDoor");
+	AddEntityCollideCallback("Enter","Player","removetext", "RemoveText");
+	
+	// ---- AREA INIT ---- //
+	for(int i=1; i<=3; i++)
+			SetupStickArea("fuse"+i, 		//Name of the area
+					true, 			//If it is possible to detach the object
+					true, true,		//If the body should 1) moved 2)rotaed into place.
+					false,			//If the centre must be in the area
+					0.2f,			//Time for setting pose, 0 = instant.
+					"06_fuse_in",
+					"06_fuse_out",			//Attach and Detach Sound
+					"particle_spark_burst",
+					"particle_spark_burst", 		//Attach and Detach particle system
+					"AttachFuse",
+					"DettachFuse");
+	AttachBodyToStickArea("fusex01","fuse1");
+
+	
+	SetupLiquidArea("water01", 
+			2, 0.5f, 0.5f,
+			"NormalWater",
+			0.8,0.7,0.4, false);
+			
+	SetupLiquidArea("water02", 
+			2, 0.5f, 0.5f,
+			"NormalWater",
+			0.8,0.7,0.4, false);
+		
+	// ---- CALLBACK INIT ---- //
+			
+	AddEntityCollideCallback("During","Player","water01", "PlayerInElectricWater");
+	AddEntityCollideCallback("During","Player","water02", "PlayerInElectricWater");
+	AddEntityCollideCallback("Leave","Player","water01", "PlayerLeaveElectricWater");
+	AddEntityCollideCallback("Leave","Player","water02", "PlayerLeaveElectricWater");
+	
+	AddEntityCallback("PlayerInteract","button01", "PressTunnelButton");
+	
+	for(int i=1; i<=5; i++)
+		AddEntityCallback("PlayerInteract","vdoor"+i, "MoveVent");
+	AddEntityCallback("PlayerInteract","vdoor3", "");
+	
+	// ---- TEXTS ----
+	SetGameEntityDescriptionOnceTrans("rubble01","level09","DescRubble");
+	SetGameEntityDescriptionOnceTrans("rope01","level09","DescRope");
+	SetGameEntityDescriptionOnceTrans("oilpool","level09","DescOil");
+	SetGameEntityDescriptionOnceTrans("nitrobarrel01","level09","DescNitro");
+	SetGameEntityDescriptionOnceTrans("madrass01","level09","DescMadrass");
+	SetGameEntityDescriptionOnceTrans("mrdesk01","level09","DescDesk");
+	SetGameEntityDescriptionOnceTrans("furnace01","level09","DescFurnace");
+	SetGameEntityDescriptionOnceTrans("deschint","level09","DescHint");
+	SetGameEntityDescriptionOnceTrans("button01","level09","DescButtonForBridges");
+	SetGameEntityDescriptionOnceTrans("contact01","level09","DescCable");
+	SetGameEntityDescriptionOnceTrans("deschole","level09","DescCableHole");
+	SetGameEntityDescriptionOnceTrans("deschole1","level09","DescCableHole");
+	SetGameEntityDescriptionOnceTrans("descgen","level09","DescGenerator");
+	SetGameEntityDescriptionOnceTrans("kdoor01","level09","DescFenceDoor");
+	SetGameEntityDescriptionOnceTrans("padlock","level09","DescLock");
+	SetGameEntityDescriptionOnceTrans("firedoor01","level09","DescFireDoor");
+	SetGameEntityDescriptionOnceTrans("board01","level09","DescCircuitBoard");
+	SetGameEntityDescriptionOnceTrans("descwater","level09","DescWater");
+	SetGameEntityDescriptionOnceTrans("descwater2","level09","DescWater02");
+	SetGameEntityDescriptionOnceTrans("fusebox02","level09","DescFuseBox");
+	SetGameEntityDescriptionOnceTrans("lantern01","level09","DescLantern");
+	SetGameEntityDescriptionOnceTrans("lantern02","level09","DescLantern");
+	
+	for(int i=0; i<=5; i++)
+		SetGameEntityDescriptionOnceTrans("ccard"+i,"level09","DescCircuit");
+	for(int i=1; i<=5; i++)
+		SetGameEntityDescriptionOnceTrans("vdoor"+i,"level09","DescVentilation");
+	SetGameEntityDescriptionOnceTrans("vdoor3","","");
+	
+	// ---- VAR INIT ---- //
+	
+	CreateLocalVar("circuitsdone", 0);
+	CreateLocalVar("FirstEnter", 1);
+	CreateLocalVar("DoorButtonEnabeld", 0);
+	CreateLocalVar("FirstTimer",0);
+	CreateLocalVar("WhatEndOfRope", 0);
+	CreateLocalVar("FirstButtonSave", 0);
+	CreateLocalVar("iRopeFire1", 1);
+	CreateLocalVar("iRopeFire7", 7);
+	CreateLocalVar("RubbelCleared", 0);	//Play eminiss on rubble explosion if have key 1 & 2
+	CreateLocalVar("BurnPlayer", 0);
+	CreateLocalVar("ScarePlayer", 0);
+	CreateLocalVar("ParafinInOil",0);
+	CreateLocalVar("ParafinTouchTNT", 0);
+	CreateLocalVar("IntroBreath", 1);
+	CreateLocalVar("IntroHeart", 1);
+	CreateLocalVar("RedDone", 0);
+	CreateLocalVar("WaitingForRed",0); 
+	CreateLocalVar("InCavern",0); 
+	CreateLocalVar("FirstEnter", 0);
+	
+	SetGlobalVar("KeyOne", 8);
+	SetGlobalVar("KeyTwo", 8);
+	SetGlobalVar("KeyThree", 7);
+	
+	PreloadSound("water_enter"); 
+	PreloadSound("exp05_blow_fuse");
+	PreloadSound("level06_drown");
+	PreloadSound("water_drown"); 
+	PreloadSound("water_leave"); 
+	PreloadSound("imp_water_low"); 
+	PreloadSound("imp_water_med"); 
+	PreloadSound("imp_water_high"); 
+	PreloadSound("02_vent_break");
+	PreloadSound("exp09_open"); 
+	PreloadSound("exp09_climbinto"); 
+	PreloadSound("voice_philip_09_01_0"); 
+	PreloadSound("exp09_power_fluc"); 
+	PreloadSound("08_done_beep"); 
+	PreloadSound("explosion_tnt"); 
+	PreloadSound("interact_paraffin_burn_start"); 
+	
+	//DEBUG:
+	//StartBridgeMovement();
+	
+}
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	ClearSavedMaps();
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+int flareCount;
+void OnUpdate()
+{	
+	flareCount++;
+	if(GetLocalVar("RubbelCleared") == 0){
+	if(flareCount % 60 == 0)
+	{
+		if(CheckGameEntityCollision("Throw","oilpool") == true)
+		{
+			if(GetLocalVar("oilonfire") == 0)
+				StartOilFire();
+		}
+		
+		if(CheckGameEntityCollision("Throw","nitrobarrel01") == true)
+		{
+			AddBodyImpulse("Throw", "World", 2,2,2);
+			AddSubTitleTrans("level09", "EventFlareOnBarrel", 4);
+		}
+		
+		if(CheckEntityBodyCollision("oilpool", "rope01_joint1") == true)
+			SetLocalVar("WhatEndOfRope", 1);
+		else if(CheckEntityBodyCollision("oilpool", "rope01_joint7") == true)
+			SetLocalVar("WhatEndOfRope", 7);
+	}}
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+}
+
+
+
+

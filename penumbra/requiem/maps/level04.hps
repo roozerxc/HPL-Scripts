@@ -1,0 +1,1036 @@
+//////////////////////
+/*CALLBACK FUNCTIONS*/
+
+
+///////////////////
+//START THE INTRO//
+void IntroLevel(string asTimer)
+{
+	if(asTimer == "intro1")
+	{
+		SetPlayerActive(false);
+		
+		FadeIn(6);
+		
+		FadeInSoundEntity("amb", 0.2f);
+		FadeInSoundEntity("ambwater", 0.2f);
+		
+		PlayGameMusic("Penumbra_BP_PS2", 0.6f,0.2f,false,5);
+		
+		SetDepthOfFieldActive(true,0);
+		StartPlayerLookAt("look2",0.07, 0.07);
+	}
+	else if(asTimer == "intro2")
+	{
+		SetDepthOfFieldActive(false,10);
+	}
+	else if(asTimer == "intro3")
+	{
+		CreateSoundEntity("wmonster", "exp04_monster_run", "wmonster");
+	}
+	else if(asTimer == "intro4")
+	{
+		PlayGuiSound("player_cold_pain", 0.5f);
+		StartScreenShake(0.01f, 1,2,2);
+	}
+	else if(asTimer == "intro4.2")
+		StartPlayerLookAt("look3",4, 4);
+	else if(asTimer == "intro4.3")
+		CreateParticleSystem("wmonster", "particle_water_splat_exp", "wmonster", 1, 1, 1);
+	else if(asTimer == "intro5")
+	{
+		PlayGuiSound("player_scare_low", 0.4f);
+		StopPlayerLookAt();
+		SetWideScreenActive(false);
+		SetPlayerActive(true);
+
+		AutoSave();
+	}
+}
+//STOP THE INTRO//
+//////////////////
+
+
+//////////////////////
+//START THE TELEPORT//
+/*Hatch locked until system on
+ */
+ void PipeStuck(string asEntity)
+ {
+	PlayGuiSound("interact_instert_rod", 0.6);
+	
+	AddSubTitleTrans("level04", "EventLockedPipe", 4);
+ }
+ void FirstTimeMessage(string asParent, string asChild)
+ {
+	AddSubTitleTrans("level04", "EventClosePipe", 4);
+	
+	SetGameEntityActive("pipemessage", false);
+ }
+/*Do things if the hatch is closed
+ */
+void PipeHatch(string asName, int alType, int alState)
+{
+	//Hatch up
+	if(alState == 1 && alType == 0)
+	{
+		SetLeverStuck(asName,1);
+		
+		CreateTimer("hatchstopfix", 0.8f,"DoTeleport", false);
+		
+		PlayGuiSound("interact_instert_rod", 0.5f);
+		
+	}
+	//Hatch down
+	if(alState == -1 && alType == 0)
+	{
+		SetLeverStuck(asName,-1);
+		
+		SetGameEntityActive("enterzone", true);
+
+		CreateTimer("reset", 1.5f,"DoTeleport", false);
+		
+		PlayGuiSound("interact_instert_rod", 0.5f);
+	}
+	//Hatch leaving down
+	else if(alState == -1 && alType == 1)
+	{	
+		SetGameEntityActive("enterzone", false);
+	}
+}
+/*If object in the teleport & hatch closed start the teleport
+ */
+void InTeleport(string asParent, string asChild)
+{	
+	PlayGuiSound("20_clarence_ressurect", 0.5f);
+	
+	DestroyTimer("reset");
+	
+	CreateTimer(asParent, 1,"DoTeleport", false);
+}
+/*Do thge teleport
+ */
+void DoTeleport(string asTimer)
+{
+	/*Unlock the hatch again
+	 */
+	if(asTimer == "reset")
+	{
+		SetLeverStuck("pipe01", 0);
+		
+		PlayGuiSound("interact_instert_rod", 0.5f);
+		
+		if(GetLocalVar("FirstTimeMessage") == 0)
+		{
+			AddSubTitleTrans("level04", "EventOpenPipe", 4);
+			
+			CreateTimer("em2", 5,"EminissTalk", false);
+			
+			SetLocalVar("FirstTimeMessage", 1);
+		}
+	}
+	
+	/*Make hatch stuck when fully open
+	 */
+	else if(asTimer == "hatchstopfix")
+	{
+		SetLeverStuck("pipe01", 0);
+	}
+	
+	else
+	{
+		TeleportEntityToArea(asTimer, "dropzone", false, false, 0,0,0);
+		
+		AddBodyImpulse(asTimer, "World",0.01f, 0, 0);	//Else object might be stuck in air at destination
+		
+		PlayGuiSound("20_clarence_thump", 0.8f);
+		PlayGuiSound("20_mix_ready", 1);
+		
+		CreateLightFlashAtArea("enterzone", 5,
+					0.5f,1.0f, 0.65f, 1.0f,
+					0.05f, 3.95f);
+					
+		CreateParticleSystem("enterzone", "particle_teleport_exp", "enterzone",1,1,1);
+		
+		StartScreenShake(0.01f, 0.05f,0.5f,2);
+		
+		CreateTimer("reset", 1,"DoTeleport", false);
+	}
+}
+
+//STOP THE TELEPORT//
+/////////////////////
+
+
+///////////////////////////////////////////////
+//START THE WATER BRIDGES & THE FLOW OF WATER//
+void HintEvent(string asTimer)
+{
+	if(asTimer == "hint1")
+	{
+		StartPlayerLookAt("lookwater", 0.6, 0.6);
+		AddSubTitleTrans("level04", "EventStartedTeleport", 3.5);
+	}
+	else if(asTimer == "hint2")
+	{
+		AddSubTitleTrans("level04", "EventStartedTeleportWaterFlow", 4);
+	}
+	else if(asTimer == "hint3")
+	{
+		SetPlayerActive(true);
+		SetWideScreenActive(false);
+		StopPlayerLookAt();
+		
+		AutoSave();
+	}
+}
+void LeverActivate(string asName, int alType, int alState)
+{
+	if(alState != 1) return;
+	
+	/*Lever for the 2 bridges outside generator room
+	 */
+	if(asName == "lever01")
+	{
+		//Hatch down
+		SetLeverCallback(asName,"Enter", " ");
+			
+		SetLeverStuck(asName,1);
+		
+		MoveEntityToArea("bridge03", "bup3",0.5f,0.25f,0.25f," ");
+		MoveEntityToArea("bridge04", "bup4",0.5f,0.25f,0.25f," ");
+		
+		CreateSoundEntity("beffect3", "12_engine_high", "beffect3");
+		CreateSoundEntity("beffect4", "12_engine_high", "beffect4");
+		
+		CreateSoundEntity("beffect33", "exp04_bridge", "beffect3");
+		CreateSoundEntity("beffect44", "exp04_bridge", "beffect4");
+		
+		SetJointControllerActive("lever01_joint1","down", false);
+
+		AutoSave();
+	}
+	/*Lever for starting the teleport system
+	 */
+	else if(asName == "lever02")
+	{
+		for(int i=1;i<=6;i++)
+			SetGameEntityActive("force"+i, true);
+		
+		CreateParticleSystem("weffect1", "particle_water_flow_exp", "weffect1",1,1,1);
+		CreateParticleSystem("weffect2", "particle_water_flow_exp", "weffect2",1,1,1);
+		
+		//CreateSoundEntity("weffect1", "12_fan_water", "weffect1");
+		//CreateSoundEntity("weffect2", "12_fan_water", "weffect2");
+		PlaySoundEntity("weffect1", false);
+		PlaySoundEntity("weffect2", false);
+		
+		CreateParticleSystem("pipeendeffect", "particle_teleport_end_exp", "pipeendeffect",1,1,1);
+		//CreateSoundEntity("pipeendeffect", "20_mix_ready", "pipeendeffect");
+		PlaySoundEntity("pipeendeffect", false);
+		
+		//SetGameEntityDescriptionOnceTrans("pipe01","level04","DescPipe01Ready");
+		
+		SetLampLit("funcl1", true, true);
+		SetLampLit("funcl2", true, true);
+		
+		//CreateSoundEntity("descbatteryarea2", "level04_battery_on", "descbatteryarea2");
+		PlaySoundEntity("descbatteryarea2", false);
+		
+		RemoveEntityCallback("PlayerInteract", "pipe01");
+		
+		SetLeverStuck("pipe01", 1);
+		SetLeverStuck(asName,1);
+		
+		CreateTimer("temp", 2,"PipeOpened", false);
+		
+		CreateTimer("hint1", 0.1,"HintEvent", false);
+		CreateTimer("hint2", 2,"HintEvent", false);
+		CreateTimer("hint3", 6,"HintEvent", false);
+		
+		SetPlayerActive(false);
+		SetWideScreenActive(true);
+		
+		SetJointControllerActive("lever02_joint1","down", false);
+	}
+	/*Lever for raising the 2 bridges by the 3 sewer pipe entrances
+	 */
+	else
+	{
+		SetLeverCallback(asName,"Enter", " ");
+			
+		SetLeverStuck(asName,1);
+			
+		MoveEntityToArea("bridge01", "bup1",0.5f,0.25f,0.25f," ");
+		MoveEntityToArea("bridge02", "bup2",0.5f,0.25f,0.25f," ");
+			
+		CreateSoundEntity("beffect1", "12_engine_high", "beffect1");
+		CreateSoundEntity("beffect2", "12_engine_high", "beffect2");
+		
+		CreateSoundEntity("beffect11", "exp04_bridge", "beffect1");
+		CreateSoundEntity("beffect12", "exp04_bridge", "beffect2");
+		
+		SetLocalVar("BridgeNotUp", 1);
+		
+		SetJointControllerActive("lever03_joint1","down", false);
+		
+		AutoSave();
+	}
+}
+/*Water and sound effect when bridges rise out of water
+ */
+void BridgeRiseEffect(string asParent, string asChild)
+{
+	CreateParticleSystem(asChild, "particle_water_emerge_exp", asChild,1,1,1);
+	CreateSoundEntity(asChild, "water_dive_down", asChild);
+
+	CreateTimer(asChild, 1,"DelayBridgeSound", false);
+	
+	FadeOutSoundEntity(asChild, 0.5f);
+}
+void DelayBridgeSound(string asTimer)
+{
+	CreateSoundEntity(asTimer, "exp04_bridge", asTimer);
+}
+/*Unlocks the pipe hatch when it has been opened the first time
+ */
+void PipeOpened(string asTimer)
+{
+	SetLeverStuck("pipe01", 0);
+}
+//STOP THE WATER BRIDGES & THE FLOW OF WATER//
+//////////////////////////////////////////////
+
+
+///////////////////////////
+//START FLOODING THE AREA//
+void ValveActivate(string asName, int alType, int alState)
+{
+	if(alState == -1)
+	{
+		SetWheelStuck(asName,-1);
+	
+		SetLeverStuck("lever02",1);		//Turn off the option to start the teleport system if player not used it to get here
+		
+		MoveEntityToArea("water01", "waterup1x",0.25f,0.1f,0.25f," ");
+		MoveEntityToArea("water02", "waterup2x",0.25f,0.1f,0.25f," ");
+	
+		for(int i=1;i<=6;i++)
+			SetGameEntityActive("force"+i, false);
+		
+		for(int i=1;i<=3;i++)
+			CreateParticleSystem("weffect"+(2+i), "particle_water_flow02_exp", "weffect"+(2+i),1,1,1);
+
+		FadeOutSoundEntity("weffect1", 1);
+		FadeOutSoundEntity("weffect2", 1);
+		KillParticleSystem("weffect1");
+		KillParticleSystem("weffect2");
+		
+		for(int i=1;i<=5;i++)
+			KillParticleSystem("particle0"+i);
+		
+		StartScreenShake(0.008f, 2,2,1);
+		
+		CreateTimer("effect1", 0.5f,"OffEffects", false);
+		CreateTimer("effect1.5", 1.5f,"OffEffects", false);
+		CreateTimer("effect1.7", 4,"OffEffects", false);
+		CreateTimer("effect2", 7,"OffEffects", false);
+		CreateTimer("effect3", 9,"OffEffects", false);
+		
+		CreateTimer("addbattery1", 15,"OffEffects", false);
+		CreateTimer("addbattery1.2", 15.1f,"OffEffects", false);
+		CreateTimer("addbattery1.3", 15.2f,"OffEffects", false);
+		CreateTimer("addbattery2", 15.3f,"OffEffects", false);
+		CreateTimer("addbattery3", 17.0f,"OffEffects", false);
+		CreateTimer("addbattery3.1", 17.5f,"OffEffects", false);
+		CreateTimer("addbattery3.2", 18.0f,"OffEffects", false);
+
+		AutoSave();
+	}
+}
+void OffEffects(string asTimer)
+{
+	if(asTimer == "effect1")
+	{
+		for(int i=1;i<=3;i++)
+		{
+			KillParticleSystem("weffect"+(2+i));
+		}
+	}
+	else if(asTimer == "effect1.5")
+		CreateSoundEntity("weffect4", "exp04_water_flow", "weffect4");
+	else if(asTimer == "effect1.7")
+		FadeInSoundEntity("pump", 2);
+		
+	else if(asTimer == "effect2")
+	{
+		MoveEntityToArea("water01", "waterdown1",0.1f,0.1f,0.1f," ");
+		MoveEntityToArea("water02", "waterdown2",0.1f,0.1f,0.1f," ");
+	}
+	else if(asTimer == "effect3")
+	{
+		AddSubTitleTrans("level04", "EventGeneratorLowerWater", 3.5f);
+		FadeInSoundEntity("voidsound", 0.1f);
+		StartScreenShake(0.01f, 3,3,1);
+	}
+	if(asTimer == "addbattery1")
+	{
+		StartScreenShake(0.2f, 0,0.1,0.2);
+		
+		CreateSoundEntity("malfunc4", "exp04_explode", "malfunc4");
+		CreateSoundEntity("malfunc1", "exp04_burning", "malfunc1");
+
+		CreateParticleSystem("malfunc1", "particle_expl_cavein_exp", "malfunc1",1,1,1);
+		
+		CreateLightFlashAtArea("malfunc2",30,
+					0.25f,1.0f, 0.25f, 1.0f,
+					0.2f, 5);
+	}
+	else if(asTimer == "addbattery1.2")
+	{
+		CreateParticleSystem("malfunc3", "particle_expl_cavein02_exp", "malfunc3",1,1,1);
+		CreateSoundEntity("malfunc41", "exp04_spark", "malfunc4");
+	}
+	else if(asTimer == "addbattery1.3")
+	{
+		CreateParticleSystem("malfunc2", "particle_expl_cavein02_exp", "malfunc2",1,1,1);
+		CreateSoundEntity("malfunc42", "exp04_explode", "malfunc4");
+		
+		SetLampLit("wlight31", false, false);
+		SetLampLit("wlight32", false, false);
+		SetLampLit("wlight29", false, false);
+		SetLampLit("wlight18", false, false);
+		SetLampLit("wlight17", false, false);
+		SetAmbientColor(0.01,0.01,0.01);
+		PlayGuiSound("light_flicker", 0.3f);
+	}
+	else if(asTimer == "addbattery2")
+	{
+		StartScreenShake(0.2f, 0.1,0.7,1.0);
+		
+		SetLight3DFlickerActive("batspark", true);
+
+		SetLampLit("funcl1", false, false);
+		SetLampLit("funcl2", false, false);
+	
+		FadeOutSoundEntity("descbatteryarea2", 4);
+		FadeOutSoundEntity("pipeendeffect", 4);
+		FadeOutSoundEntity("voidsound", 0.1f);
+		FadeOutSoundEntity("malfunc1", 0.5f);
+		
+		KillParticleSystem("pipeendeffect");
+		
+		CreateParticleSystem("malfunc2", "particle_expl_cavein_exp", "malfunc2",1,1,1);
+		
+		SetBodyProperty("battery1", "Mass", 4);
+			AddBodyImpulse("battery1", "World",0.01f, 0, 0);	
+		
+		SetGameEntityDescriptionOnceTrans("descbatteryarea2","level04","DescBatteryCeiling2");
+		
+		SetLeverStuck("pipe01",-1);
+	}
+	else if(asTimer == "addbattery3")
+	{
+		StartScreenShake(0.1f, 0,0.3,0.5);
+		
+		SetLampLit("wlight31", true, false);
+		SetLampLit("wlight32", true, false);
+		SetLampLit("wlight29", true, false);
+		SetLampLit("wlight18", true, false);
+		SetLampLit("wlight17", true, false);
+		SetAmbientColor(0.15,0.15,0.15);
+		PlayGuiSound("light_flicker", 0.3f);
+	}
+	else if(asTimer == "addbattery3.1")
+	{
+		SetLampLit("wlight31", false, false);
+		SetLampLit("wlight32", false, false);
+		SetLampLit("wlight29", false, false);
+		SetLampLit("wlight18", false, false);
+		SetLampLit("wlight17", false, false);
+		SetAmbientColor(0.01,0.01,0.01);
+		PlayGuiSound("light_flicker", 0.3f);
+	}
+	else if(asTimer == "addbattery3.2")
+	{
+		StartScreenShake(0.05f, 0,0.5,0.5);
+		
+		SetLampLit("wlight31", true, false);
+		SetLampLit("wlight32", true, false);
+		SetLampLit("wlight29", true, false);
+		SetLampLit("wlight18", true, false);
+		SetLampLit("wlight17", true, false);
+		SetAmbientColor(0.15,0.15,0.15);
+		PlayGuiSound("light_flicker", 0.3f);
+		
+		AddSubTitleTrans("level04", "EventExperimentBlew", 3.5f);
+		
+		/*Rise the 2 bridges just incase
+		 */
+		if(GetLocalVar("BridgeNotUp") == 0)
+		{
+			SetLeverStuck("lever03",1);
+			MoveEntityToArea("bridge01", "bup1",0.5f,0.25f,0.25f," ");
+			MoveEntityToArea("bridge02", "bup2",0.5f,0.25f,0.25f," ");
+			
+			CreateSoundEntity("beffect1", "12_engine_high", "beffect1");
+			CreateSoundEntity("beffect2", "12_engine_high", "beffect2");
+		
+			CreateSoundEntity("beffect11", "exp04_bridge", "beffect1");
+			CreateSoundEntity("beffect12", "exp04_bridge", "beffect2");
+			
+			SetLocalVar("BridgeNotUp", 1);
+		}
+		
+	}
+}
+//STOP FLOODING THE AREA//
+//////////////////////////
+
+
+///////////////////////
+//START THE GENERATOR//
+void TurnOffGenerator(string asName, int alType, int alState)
+{
+	if(alState == -1)
+	{
+		FadeOutSoundEntity("descbatteryarea", 0.5f);
+		FadeOutSoundEntity("genrun", 0.5f);
+		FadeOutSoundEntity("pump", 0.5f);
+		
+		SetJointControllerActive("generator01_joint01","run", false);
+		SetJointControllerActive("generator01_joint02","run", false);
+		
+		MoveEntityToArea("water01", "waterup1",0.2f,0.1f,0.2f," ");
+		MoveEntityToArea("water02", "waterup2",0.2f,0.1f,0.2f," ");
+		
+		SetLampLit("florescent01", true, true);
+		SetLampLit("florescent02", false, true);
+		
+		StartScreenShake(0.01f, 0.1f,1,2);
+		
+		CreateTimer("em3", 6,"EminissTalk", false);
+		
+		
+		PlayGuiSound("05_water_flow", 1);
+		PlayGuiSound("08_power_out", 1);
+		
+		CreateTimer("sdelaygen", 1,"GenDelay", false);
+		
+		SetLeverStuck("genlever01",-1);
+		
+		PlayGameMusic("penumbra_requiem_PS1", 0.8f,0.5f,false,5);
+		
+		AutoSave();
+	}
+}
+void GenDelay(string asTimer)
+{
+	PlayGuiSound("05_water_drain", 1);
+	PlayGuiSound("12_open_door", 1);
+}
+void GenLeverStuck(string asEntity)
+{
+	AddSubTitleTrans("level04", "EventGenLeverStuck", 3);
+}
+
+void BatteryInPlace(string asArea, string asBody)
+{
+	if(StringContains(asBody,"battery"))
+	{
+		AllowAttachment();
+		
+		SetLeverStuck("genlever01",0);
+	
+		//CreateSoundEntity("descbatteryarea", "level04_battery_on", "descbatteryarea");
+		PlaySoundEntity("descbatteryarea", false);
+		
+		SetGameEntityDescriptionOnceTrans("descbatteryarea","level04"," ");
+		
+		RemoveEntityCallback("PlayerInteract", "genlever01");
+	}
+}
+void DeathByTouchFool(string asParent, string asChild)
+{
+	SetPlayerHealth(0);
+	
+	PlayGuiSound("level04_gen_gib", 1);
+}
+//STOP THE GENERATOR//
+//////////////////////
+
+
+/////////////////////////
+//START THE 4 PLATFORMS//
+void MovePlatforms(string asName, int alType, int alState)
+{
+	//Lever down
+	if(alState == 1)
+	{
+		SetLeverStuck(asName,1);
+		
+		SetLeverCallback("lever04","Enter", " ");
+		
+		SetJointControllerActive("lever04_joint1","up", true);
+		SetJointControllerActive("lever04_joint1","down", false);
+	
+		FadeInSoundEntity("chain", 0.5f);
+		
+		CreateTimer("platform0"+GetLocalVar("WhatPlatform"), 0.5f,"TimePlatforms", false);
+	}
+}
+void TimePlatforms(string asTimer)
+{
+	if(GetLocalVar("WhatPlatform") <= 4)
+	{
+		MoveEntityToArea(asTimer, asTimer+"up",0.25f,0.25f,0.1f,"MovePlatformsDown");
+
+		CreateSoundEntity(asTimer+"up", "exp04_chains_start", asTimer+"up");
+		
+		AddLocalVar("WhatPlatform", 1);
+		
+		CreateTimer("platform0"+GetLocalVar("WhatPlatform"), 1,"TimePlatforms", false);
+	}
+	
+	if(GetLocalVar("WhatPlatform") == 5)
+		SetLeverStuck("lever04",-1);
+}
+void MovePlatformsDown(string asEntity)
+{
+	MoveEntityToArea(asEntity, asEntity+"down",0.25f,0.25f,0.1f,"PlatformsReset");
+	
+	CreateSoundEntity(asEntity+"down", "exp04_chains_start", asEntity+"down");
+}
+void PlatformsReset(string asEntity)
+{
+	AddLocalVar("WhatPlatform", -1);
+	
+	CreateSoundEntity(asEntity+"down", "exp04_chains_stop", asEntity+"down");
+	
+	if(GetLocalVar("WhatPlatform") == 1)
+	{
+		SetLeverStuck("lever04",0);
+		
+		SetLeverCallback("lever04","Enter", "MovePlatforms");
+		
+		FadeOutSoundEntity("chain", 5);
+		
+		CreateSoundEntity("lever04sound", "exp04_unlock_lever", "lever04sound");
+	}
+}
+//STOP THE 4 PLATFORMS//
+////////////////////////
+
+
+/////////////////////////////
+//START EMINISS STORY BITS//
+void EminissTalk(string asTimer)
+{
+	PlayGuiSound("item_radio_noise", 0.9f);
+	
+	if(asTimer == "em1")
+	{
+		AddRadioMessage(" ", " ","item_radio_noise5.ogg");
+		AddRadioMessage("voice_eminiss", "eminiss.04.01.01","voice_eminiss_04_01_01.ogg");
+		AddRadioMessage("voice_eminiss", "eminiss.04.01.02","voice_eminiss_04_01_02.ogg");
+		AddRadioMessage("voice_eminiss", "eminiss.04.01.03","voice_eminiss_04_01_03.ogg");
+		AddRadioMessage("voice_eminiss", "eminiss.04.01.04","voice_eminiss_04_01_04.ogg");
+	}
+	else if(asTimer == "em2")
+	{
+		AddRadioMessage(" ", " ","item_radio_noise4.ogg");
+		AddRadioMessage("voice_eminiss", "eminiss.04.02.01","voice_eminiss_04_02_01.ogg");
+		AddRadioMessage("voice_eminiss", "eminiss.04.02.02","voice_eminiss_04_02_02.ogg");
+	}
+	else
+	{
+		AddRadioMessage(" ", " ","voice_radio_broken1.ogg");
+		
+		SetRadioOnEndCallback("GarbledOver");	
+	}
+}
+void GarbledOver()
+{
+	AddSubTitleTrans("level04", "EventJunkRadio", 4);
+	
+	PlayGuiSound("water_enter", 0.7f);
+	
+	CreateTimer("off1", 0.9f,"ResumeVoice", false);
+	CreateTimer("off2", 1.5,"ResumeVoice", false);
+	CreateTimer("off3", 4,"ResumeVoice", false);
+	CreateTimer("off4", 4.2f,"ResumeVoice", false);
+	
+	RemoveItem("radio");
+}
+void ResumeVoice(string asTimer)
+{
+	if(asTimer == "off1")
+	{
+		CreateParticleSystemOnCamera("telepath", "particle_dream_telepath");
+		StartDreamFilter(1, 1);
+		FadeInSoundEntity("voidsound2", 0.2f);
+	}
+	else if(asTimer == "off2")
+	{
+		
+	}
+	else if(asTimer == "off3")
+	{
+		StopDreamFilter(0.5f);
+		KillParticleSystem("telepath");
+		FadeOutSoundEntity("voidsound2", 0.2f);
+	}
+	else
+	{
+		AddRadioMessage("voice_eminiss", "eminiss.04.03.01","voice_eminiss_04_03_01.ogg");
+		AddRadioMessage("voice_eminiss", "eminiss.04.03.02","voice_eminiss_04_03_02.ogg");
+	}
+}
+//STOP EMINISS STORY BITS//
+///////////////////////////
+
+//////////////////
+//START THE WORM//
+void MoveWorm(string asParent, string asChild)
+{
+	SetGameEntityActive("worm", true);
+	SetGameEntityActive("activateworm", false);
+	
+	PlayGuiSound("horror_rock_worm_far", 1);
+	MoveEntityToArea("worm", "moveworm",5,5,0.1f,"RemoveWorm");
+	
+	MoveEntityToArea("water01", "waterup1x",0.1f,0.1f,0.1f," ");
+	MoveEntityToArea("water02", "waterup2x",0.1f,0.1f,0.1f," ");
+}
+void RemoveWorm(string asEntity)
+{
+	SetGameEntityActive(asEntity, false);
+	
+	MoveEntityToArea("water01", "waterdown1",0.5f,0.5f,0.001f," ");
+	MoveEntityToArea("water02", "waterdown2",0.5f,0.5f,0.001f," ");
+	
+	CreateParticleSystem("wormeffect", "worm_death_exp.ps", "wormeffect",1,1,1);
+	CreateSoundEntity("wormeffect", "level04_worm", "wormeffect");
+	
+	StartScreenShake(0.05f, 0.1f,0.5f,2.5f);
+	
+	CreateTimer("off", 4,"GlitchOff", false);
+}
+void GlitchOff(string asTimer)
+{
+	PlayGuiSound("09_pitch", 0.7f);
+	StartScreenShake(0.5f, 0,0.2f,0);
+}
+//STOP THE WORM//
+/////////////////
+
+
+/////////////////////////////
+//START START AND END SCARE//
+void ScareMeNot(string asParent, string asChild)
+{
+	SetGameEntityActive(asChild, false);
+	
+	CreateSoundEntity(asChild, "horror_growl",asChild);
+	CreateParticleSystem(asChild, "particle_worm_dust_falling", asChild,1,1,1);
+	
+	StartScreenShake(0.01f, 0.5f,1,1.5f);
+
+	PlayGuiSound("horror_2_whisper_sewer", 0.8f);
+}
+//STOP START AND END SCARE//
+////////////////////////////
+
+void PushDownLever(string asParent, string asChild)
+{
+	SetJointControllerActive("l"+asChild+"_joint1","up", false);
+	SetJointControllerActive("l"+asChild+"_joint1","down", true);
+}
+
+void TurnOffEnd(string asParent, string asChild)
+{
+	SetSectorPortalActive("SEWER2", 2, false);
+}
+void TurnOnEnd(string asParent, string asChild)
+{
+	SetSectorPortalActive("SEWER2", 2, true);
+}
+void TurnOffStart(string asParent, string asChild)
+{
+	SetSectorPortalActive("SEWER2", 1, false);
+}
+void TurnOnStart(string asParent, string asChild)
+{
+	SetSectorPortalActive("SEWER2", 1, true);
+}
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	GiveItem("flare01","items_flare.ent", -1);
+	GiveItem("flare01","items_flare.ent", -1);
+	
+	// ---- LEVEL INIT ---- //
+	SetMapGameNameTrans("SaveNames_exp", "level04");
+	
+	SetAmbientColor(0.15,0.15,0.15); // 0.0 till 1.0 R G B
+	SetSkyboxActive(false);
+	SetSkyboxColor(0.25,0.3,0.2,1);
+	
+	SetFogActive(true);
+	SetFogCulling(true);
+	SetFogProperties(8, 		//The distance at which fog start
+			80,  		//The distance at which fog has reach max intensity
+			0.25,0.3,0.2   	//Color of fog (r,g,b)
+					//Setting this to color of the skybox
+			);
+			
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset012_Hallway.snv", 0.01f);
+	LinkSoundEnvToSector("WATER", "soundenvs/EnvPreset003_Bathroom.snv", 0.01f,10);
+	
+	SetSectorPortalActive("SEWER2", 2, false);
+	
+	/*Intro
+	 */ 
+	bool bTemp = true;
+	if(bTemp)
+	{
+		StopSoundEntity("amb", false);
+		StopSoundEntity("ambwater", false);
+		
+		SetupDepthOfField(0,0.1,0.2);
+		SetDepthOfFieldActive(true,0);
+		FadeOut(0.01f);
+		StartPlayerLookAt("look1",50, 50);
+	
+		SetWideScreenActive(true);
+		SetPlayerActive(false);
+		
+		CreateTimer("intro1", 0.01f,"IntroLevel", false);
+		CreateTimer("intro2", 3,"IntroLevel", false);
+		CreateTimer("intro3", 5,"IntroLevel", false);
+		CreateTimer("intro4", 6.3,"IntroLevel", false);
+		CreateTimer("intro4.2", 6.5,"IntroLevel", false);
+		CreateTimer("intro4.3", 6.6,"IntroLevel", false);
+		CreateTimer("intro5", 9,"IntroLevel", false);
+		
+		/*Eminiss radio
+		 */
+		CreateTimer("em1", 25,"EminissTalk", false);
+	}
+	
+	StopSoundEntity("voidsound", false);
+	StopSoundEntity("pump", false);
+	StopSoundEntity("chain", false);
+	StopSoundEntity("voidsound2", false);
+	
+	StopSoundEntity("weffect2", false);
+	StopSoundEntity("weffect1", false);
+	StopSoundEntity("pipeendeffect", false);
+	StopSoundEntity("descbatteryarea", false);
+	StopSoundEntity("descbatteryarea2", false);
+	
+	// ---- AREA INIT ---- //
+	SetupLiquidArea("water01", 
+			20, 0.5f, 1,
+			"NormalWater",
+			0.8,0.7,0.4,
+			true);
+	
+	for(int i=1;i<=6;i++)
+	{
+		SetupForceArea("force"+i,
+			10, 5,		//MaxForce, Constant
+			1.8f, 0,		//DestSpeed, MaxMass
+			false, false, 	//MulWithMass, ForceAtPoint (still not stable)
+			true , false); 	//Affect bodies, Affect Characters	
+			
+		SetGameEntityActive("force"+i, false);
+	}
+	
+		SetupForceArea("force1",
+			10, 5,		//MaxForce, Constant
+			2.4, 0,		//DestSpeed, MaxMass
+			false, false, 	//MulWithMass, ForceAtPoint (still not stable)
+			true , false); 	//Affect bodies, Affect Characters	
+		SetupForceArea("force2",
+			10, 5,		//MaxForce, Constant
+			2.4, 0,		//DestSpeed, MaxMass
+			false, false, 	//MulWithMass, ForceAtPoint (still not stable)
+			true , false); 	//Affect bodies, Affect Characters	
+		SetupForceArea("force3",
+			10, 5,		//MaxForce, Constant
+			2.4, 0,		//DestSpeed, MaxMass
+			false, false, 	//MulWithMass, ForceAtPoint (still not stable)
+			true , false); 	//Affect bodies, Affect Characters	
+	
+	// ---- PUZZLE INIT ---- //
+	SetBodyProperty("key0401", "Mass", 100);
+	
+	/*End & start scares
+	 */
+	AddEntityCollideCallback("Enter", "Player", "ladderevent1", "ScareMeNot");
+	AddEntityCollideCallback("Enter", "Player", "ladderevent2", "ScareMeNot");
+	 
+	/*The teleporter
+	 */
+	SetLampLit("funcl1", false, false);
+	SetLampLit("funcl2", false, false);
+	 
+	SetLeverStuck("pipe01", -1);
+	 
+	AddEntityCallback("PlayerInteract", "pipe01", "PipeStuck");
+	 
+	SetGameEntityMaxInteractDist("pipe01", 2.2f);
+	 
+	SetGameEntityActive("enterzone", false);
+	 
+	SetLeverCallback("pipe01","Enter", "PipeHatch");
+	SetLeverCallback("pipe01","Leave", "PipeHatch");
+
+	for(int i=1;i<=4;i++)
+	{
+		AddEntityCollideCallback("Enter", "box0"+i, "enterzone", "InTeleport");
+		AddEntityCollideCallback("Enter", "metalbarrel"+i, "enterzone", "InTeleport");
+		AddEntityCollideCallback("Enter", "box0"+i, "pipemessage", "FirstTimeMessage");
+		AddEntityCollideCallback("Enter", "metalbarrel"+i, "pipemessage", "FirstTimeMessage");
+		
+		MoveEntityToArea("bridge0"+i, "bdown"+i,5,5,0.1f," ");
+	}
+	
+	/*The bridges in water & the flow of water
+	 */
+	SetLeverCallback("lever01","Enter", "LeverActivate");
+	SetLeverCallback("lever02","Enter", "LeverActivate");
+	SetLeverCallback("lever03","Enter", "LeverActivate");
+	
+	for(int i=1;i<=4;i++)
+		AddEntityCollideCallback("Enter", "bridge0"+i, "beffect"+i, "BridgeRiseEffect");
+	
+	/*Flooding the area
+	 */
+	SetWheelCallback("valve01","Enter", "ValveActivate");
+	
+	SetLight3DFlickerActive("batspark", false);
+	SetLight3DFlicker("batspark",
+                          1,0.8, 0.2, 1,
+                          1,
+                          1, 2,
+                          "","",
+                          0.1, 0.1,
+                          "electric_spark","particle_spark_broken_light",
+                          true,
+                          0.1, 0.1);
+						  
+	/*The generator
+	 */
+	SetLeverCallback("genlever01","Enter", "TurnOffGenerator");
+	SetLeverStuck("genlever01",1);
+	
+	AddEntityCollideCallback("Enter", "Player", "deathtouch1", "DeathByTouchFool");
+	AddEntityCollideCallback("Enter", "Player", "deathtouch2", "DeathByTouchFool");
+	
+	AddEntityCallback("PlayerInteract", "genlever01", "GenLeverStuck");
+
+	SetupStickArea("batstick", false,
+					true, true,
+					false, 0.5f,
+					"level04_attach_battery", " ",
+					"particle_spark_burst_small", " ",
+					"BatteryInPlace", " ");
+					
+	/*The 4 platforms
+	 */
+	SetLeverCallback("lever04","Enter", "MovePlatforms");
+	
+	for(int i=1;i<=4;i++)
+		MoveEntityToArea("platform0"+i, "platform0"+i+"down",10,10,0.1f," ");
+	
+	/*The worm
+	 */
+	AddEntityCollideCallback("Enter", "Player", "activateworm", "MoveWorm");
+	
+	SetGameEntityActive("worm", false);
+	
+	/*Box on levers
+	 */
+	for(int i=1;i<=4;i++)
+	for(int j=1;j<=4;j++)
+	{
+		AddEntityCollideCallback("Enter", "box0"+j, "ever0"+i, "PushDownLever");
+		AddEntityCollideCallback("Enter", "metalbarrel"+j, "ever0"+i, "PushDownLever");
+	}
+	
+	AddEntityCollideCallback("Enter", "Player", "endoff", "TurnOffEnd");
+	AddEntityCollideCallback("Leave", "Player", "endoff", "TurnOnEnd");
+	AddEntityCollideCallback("Enter", "Player", "startoff", "TurnOffStart");
+	AddEntityCollideCallback("Leave", "Player", "startoff", "TurnOnStart");
+	
+	// ---- TEXT INIT ---- //
+	SetGameEntityDescriptionOnceTrans("desclever01","level04","DescLever01");
+	SetGameEntityDescriptionOnceTrans("desclever02","level04","DescLever02");
+	SetGameEntityDescriptionOnceTrans("desclever03","level04","DescLever03");
+	SetGameEntityDescriptionOnceTrans("desclever04","level04","DescLever04");
+	SetGameEntityDescriptionOnceTrans("descvalve01","level04","DescValve01");
+	SetGameEntityDescriptionOnceTrans("descbatteryarea","level04","DescBatteryArea");
+	SetGameEntityDescriptionOnceTrans("generatordesc","level04","DescGenerator");
+	SetGameEntityDescriptionOnceTrans("descpipe01","level04","DescPipe01");
+	SetGameEntityDescriptionOnceTrans("descbatteryarea2","level04","DescBatteryCeiling");
+		SetGameEntityMaxExamineDist("descbatteryarea2", 8);
+	SetGameEntityDescriptionOnceTrans("battery1","level04","DescBattery");
+		
+	// ---- VARIABLES ---- //
+	CreateLocalVar("WhatPlatform", 1);	//Check platforms arriving at destination
+	CreateLocalVar("FirstTimeMessage", 0);	//display a help message on first teleport
+	CreateLocalVar("BridgeNotUp", 0);
+	CreateLocalVar("IfPreview", 0);		//To end game for rpeview
+	
+	SetGlobalVar("KeyOne", 3);
+	SetGlobalVar("KeyTwo", 3);
+	SetGlobalVar("KeyThree", 0);
+	
+	PreloadSound("05_monster_run.snt");
+	PreloadSound("12_engine_high.snt");
+	PreloadSound("exp04_bridge.snt");
+	PreloadSound("12_fan_water.snt");
+	PreloadSound("exp04_water_flow.snt");
+	PreloadSound("exp04_explode.snt");
+	PreloadSound("exp04_burning.snt");
+	PreloadSound("level04_worm.snt");
+	PreloadSound("horror_growl.snt");
+	
+	PreloadSound("horror_2_whisper_sewer");
+	PreloadSound("20_clarence_thump");
+	PreloadSound("horror_rock_worm_far");
+	
+	//////////////////////////
+	/// DEBUG:
+	//TurnOffGenerator("",0,-1);
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	ClearSavedMaps();
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+	StopGameMusic(0.05,0);
+}
+
+
+
+

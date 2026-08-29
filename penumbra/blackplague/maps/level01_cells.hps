@@ -1,0 +1,1121 @@
+//////////////////////
+/*CALLBACK FUNCTIONS*/
+
+//////////////////////////
+//START MAKE THE COIN THIN
+/*Places coin in vice
+ */
+void UseCoin01onVice01(string asItem, string asEntity)
+{
+	if(GetWheelAngle("vice01") > 90)
+	{
+		AddSubTitleTrans("01_cells", "EventCoinNoSpace", 4.5f);
+	}
+	else
+	{
+		RemoveItem("coin01");
+	
+		SetGameEntityActive("coin02", true);
+		
+		CreateSoundEntity("vicecone1","01_place_coin", "vicecone1");
+		
+		SetLocalVar("coinplaced", 1);
+	}
+}
+/*Squeeze coin when vice puts enough preassure
+ */
+void PlayerInteractVice01(string asName, int alType, int alState)
+{
+	if(alState == 1)
+	{
+		if(GetLocalVar("coinplaced") == 1)
+		{
+			CreateTimer("coin1", 0.2f, "CoinDone01",false);
+	
+			CreateSoundEntity("vicecone1","01_vice_done", "vicecone1");
+		
+			CreateParticleSystem("vicecone1", "particle_dust_coin_done", "vicecone1",1,1,1);
+		
+			SetLocalVar("coinplaced", 0);
+		}
+	}
+}
+/*Switches coin to flat coin
+ */
+void CoinDone01(string asTimer)
+{
+	SetGameEntityActive("coin02", false);
+	
+	SetGameEntityActive("coin03", true);
+}
+//STOP MAKE THE COINT THIN
+//////////////////////////
+
+
+///////////////////////
+//START THE VENTILATION
+/*Player tries to open ventialtion by hand
+ */
+void PlayerInteractVentDoor01(string asEntity)
+{
+	if(asEntity == "ventdoor01")
+	{
+		CreateTimer("ventmessage1", 0.2f, "VentMessage01",false);
+	
+		CreateSoundEntity("lose1","01_lid_stuck", "lose1");
+	
+		if(GetLocalVar("HasTask01") == 0)
+			AddNotebookTask("01_escape","PersonalNotes", "01Escape");
+		
+		RemoveEntityCallback("PlayerInteract","ventdoor01");
+		RemoveEntityCallback("PlayerInteract","storagedoor01");
+		RemoveEntityCallback("PlayerExamine","storagedoor01");
+	}
+	if(asEntity == "storagedoor01")
+	{
+		AddNotebookTask("01_escape","PersonalNotes", "01Escape");
+		
+		RemoveEntityCallback("PlayerInteract","storagedoor01");
+		RemoveEntityCallback("PlayerExamine","storagedoor01");
+		
+		SetLocalVar("HasTask01", 1);
+	}
+}
+void VentMessage01(string asTimer)
+{
+	AddSubTitleTrans("01_cells", "EventTouchVentDoor", 5.5f);
+	
+	AddEntityCallback("PlayerInteract","ventdoor01","PlayerInteractVentDoor01");
+}
+/*Tries to use normal coin on vent
+ */
+void UseCoin01onVentdoor01(string asItem, string asEntity)
+{
+	//AddSubTitleTrans("01_cells", "EventUseRegularCoinOnVent", 5.5f);
+	AddMessageTrans("01_cells", "EventUseRegularCoinOnVent");
+}
+/*Uses flattend coin and triggers vent losing event
+ */
+void UseCoin03onVentdoor01(string asItem, string asEntity)
+{
+	//RemoveItem("coin03");
+	
+	SetGameEntityDescriptionOnceTrans("ventdoor01","","");
+	
+	SetPlayerActive(false);
+	
+	CreateTimer("screwtimer1", 0.2f, "ScrewLid",false);
+}
+/*Sound, particles and looking events for player getting rid of vent
+ */
+int iScrew=1;
+void ScrewLid(string asTimer)
+{
+	if(iScrew == 5)
+	{
+		//SetGameEntityActive("ventdoor01", false);
+		SetBodyProperty("ventdoor01", "Mass", 6);
+		SetBodyProperty("ventdoor01", "CollideCharacter", false);
+
+		AddBodyImpulse("ventdoor01","World",1,0.2f,0);
+		
+		CreateSoundEntity("lose1","01_lid_remove", "lose1");
+		
+		CreateParticleSystem("lose1", "particle_dust_lid_remove", "lose1",1,1,1);
+		
+		SetPlayerActive(true);
+		
+		SetLocalVar("FoundEscapeRoute", 1);
+		
+		StopPlayerLookAt();
+		
+		FadeOutSoundEntity("descVentdark", 2);
+		
+		RemoveEntityCallback("PlayerInteract","ventdoor01");	
+		
+		RemoveNotebookTask("01_escape");
+		
+		CreateTimer("lidimpact1", 0.73f, "LidImpact01",false);
+		
+		PlayGameMusic("Penumbra_BP_PS2", 0.8f,0.5f,false, 0);
+	}
+	
+	if(iScrew <= 4)
+	{
+		CreateSoundEntity("screw"+iScrew,"01_lid_unscrew", "screw"+iScrew);
+		
+		StartPlayerLookAt("screw"+iScrew, 0.2f+RandFloat(0.2f,0.4f)
+						, 0.2f+RandFloat(0.2f,0.4f));
+						
+		CreateTimer("screwtimer1", 0.2f+RandFloat(0.3f,0.7f), "ScrewLid",false);
+		
+		iScrew++;
+	}
+	
+	DestroyTimer("screwtimer1");		
+}
+void LidImpact01(string asTimer)
+{
+	CreateSoundEntity("impact1","01_lid_impact_high", "impact1");
+	
+	CreateParticleSystem("impact2", "particle_dust_lid_impact", "impact2",1,1,1);
+	
+	CreateTimer("lidimpact2", 0.3f, "LidImpact02",false);
+}
+void LidImpact02(string asTimer)
+{
+	CreateSoundEntity("impact1","01_lid_impact_low", "impact1");
+}
+//STOP THE VENTILATION
+//////////////////////
+
+
+//////////////////////////
+//START BOUNCE VENTILATION
+/*If player does not have glowstick he will be bounced back into room
+ */
+void EnterVent(string asParent, string asChild)
+{
+	if(HasItem("glowstick") != true)
+	{
+
+		FadeOut(0.4f);
+		
+		SetPlayerActive(false);
+
+		CreateTimer("bouncedelay1", 0.5f, "BounceDelay01",false);
+		CreateTimer("bouncedelay2", 0.6f, "BounceDelay01",false);
+	}
+}
+void BounceDelay01(string asTimer)
+{
+	if(asTimer == "bouncedelay1")
+	{
+		TeleportPlayerToArea("linkbounce");
+		
+		StartPlayerLookAt("bouncelook",100, 100);
+	}
+	
+	if(asTimer == "bouncedelay2")
+	{
+		FadeIn(0.5f);
+		
+		SetPlayerActive(true);
+	
+		StopPlayerLookAt();
+	
+		AddSubTitleTrans("01_cells", "EventForcePlayerBack", 3.5f);	
+	}
+}
+//START BOUNCE VENTILATION
+//////////////////////////
+
+
+////////////////////
+//START BREAK CABLE
+float fPrevSpeed=0;
+float fTimerVar=0.2f;
+float fAmbR=0.2f;
+float fAmbG=0.2f;
+float fAmbB=0.2f;
+int iEvent=1;
+/*Breaks cable if moved above a certain speed
+ */
+void UpdateCableCheck()
+{
+	if(GetLocalVar("CabelBroken")==1) return;
+	
+	float fSpeed = GetBodyProperty("elcord01_joint4","LinearSpeed");
+	float fDiff = fSpeed - fPrevSpeed;
+	
+	if(fSpeed > 1.2f || fDiff < -0.4f || fDiff > 0.4f)
+	{
+		SetGameEntityActive("elcord01", false);
+		
+		SetGameEntityActive("elcord02", true);
+		
+		AddBodyImpulse("elcord02_joint3","World",0.5f,0.5f,-0.3f);
+		AddBodyImpulse("elcord02_joint5","World",0.5f,0.5f,0);
+		AddBodyImpulse("elcord02_joint7","World",0.5f,0.5f,0.3f);
+		
+		CreateParticleSystem("elparticle1", "particle_01_cabel", "elparticle1",1,1,1);
+		
+		PlayGuiSound("electric_spark", 1);
+		
+		CreateTimer("lightsout", 0.2f, "LightsOut",false);
+		
+		SetLocalVar("CabelBroken", 1);
+	}
+	
+	fPrevSpeed = fSpeed;	
+}
+/*As cable breaks, fade lights, unlock doors and create scare effects
+ */
+void LightsOut(string asTimer)
+{
+	if(iEvent==4)
+	{
+		SetSectorProperties("Vent",1,1,1);
+		SetSectorProperties("C",1,1,1);
+		
+		for(int i=1;i<=4; i++)
+			KillParticleSystem("ventsmoke0"+i);
+		
+		RemoveNotebookTask("01_unlockdoors");
+		SetLocalVar("lightsout",1);
+		
+		DestroyTimer("lightsout");
+		return;
+	}
+	
+	CreateTimer("lightsout", 0.2f+fTimerVar, "LightsOut",false);
+	fTimerVar=fTimerVar+0.2f;
+	
+	if(iEvent <= 3)
+	{
+		SetDoorLocked("storagedoor0"+iEvent, false);
+		
+		SetLampLit("celllight0"+iEvent, false, false);
+		SetLampLit("walllight0"+iEvent, false, true);
+
+		SetAmbientColor(fAmbR,fAmbG,fAmbB);
+		fAmbR=fAmbR-0.025f;
+		fAmbG=fAmbG-0.025f;
+		fAmbB=fAmbB-0.025f;
+		
+		//Print("Amb: "+FloatToString(fAmbR)+"\n");
+		
+		FadeOutSoundEntity("light"+iEvent, 1.5f);
+		
+		if(iEvent <= 1)
+		{
+			FadeOutSoundEntity("ellock1", 1.5f);
+			
+			PlayGameMusic("Penumbra_BP_A9", 0.8f,0.3f,true, 0);
+			
+			PlayGuiSound("electric_spark", 0.8f);
+			
+			CreateParticleSystem("elparticle2", "particle_01_cabel", "elparticle2",1,1,1);
+		}
+		
+		CreateTimer("lightsout2", 0.1f, "LightsOut02",false);
+	}
+
+	iEvent++;
+	
+	DestroyTimer("lightsout");
+}
+/*Delayed extra fade on ambient to create a smoother darkening
+ */
+void LightsOut02(string asTimer)
+{
+	SetAmbientColor(fAmbR,fAmbG,fAmbB);
+	fAmbR=fAmbR-0.01f;
+	fAmbG=fAmbG-0.01f;
+	fAmbB=fAmbB-0.01f;
+	
+	//Print("Amb: "+FloatToString(fAmbR)+"\n");
+	
+	DestroyTimer("lightsout2");
+}
+//STOP BREAK CABLE
+//////////////////
+
+
+/////////////////
+//START EL LOCKER
+/*Message that locker wont open by hand
+ */
+void PlayerInteractElLid(string asEntity)
+{
+	CreateTimer("elmessage1", 0.2f, "ElMessage01",false);
+	
+	PlayGuiSound("01_lid_stuck", 0.8f);
+	
+	RemoveEntityCallback("PlayerInteract","ellid01");
+}
+void ElMessage01(string asTimer)
+{
+	AddSubTitleTrans("01_cells", "EventTouchElLocker01", 5.5f);
+	
+	AddEntityCallback("PlayerInteract","ellid01","PlayerInteractElLid");
+}
+/*SHOULD GIVE LID A FORCE FORWARD, NEED TO KNOW NAME FOR IT TO WORK
+ */
+void BreakEllid01(string asEntity)
+{
+	SetGameEntityDescriptionOnceTrans("elbox01","","");	//TO MAKE IT EASIER GRAB THE CABEL
+	
+	AddBodyImpulse("ellid01_broken_lidShape","World",10,10,10); //VAD ÄR NAMNET PÅ BROKEN MODEL
+	
+	RemoveEntityCallback("PlayerInteract","ellid01");
+}
+//STOP EL LOCKER
+////////////////
+
+
+///////////////////////////
+//START EXIT TO LEVEL 02 02
+void ExitToLevel0202(string asParent, string asChild)
+{
+	CreateLocalVar("have_exit_01",0);	
+	if(GetLocalVar("have_exit_01")==0)
+	{
+		SetLocalVar("have_exit_01",1);	
+		ChangeMap(	"level02_vents.dae", //New map
+				"link01", //Positon on new map
+				"player_exit_vent","", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"LoadTexts", "01_to_02", //Load text (cat and entry)
+				"loadscreen_vents.jpg"); 
+	}
+	else
+	{
+		ChangeMap(	"level02_vents.dae", //New map
+				"link01", //Positon on new map
+				"player_exit_vent","", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"", "", //Load text (cat and entry)
+				"loadscreen_vents.jpg"); 
+	}
+}
+//STOP EXIT TO LEVEL 02 02
+//////////////////////////
+
+
+///////////////////
+//START INTRO EVENT
+/*Level Door Open
+ */
+void IntroEvent01(string asTimer)
+{
+	CreateSoundEntity("leveldoorsound1","01_door_open", "leveldoorsound1");
+	
+	CreateTimer("introevent1_1", 1, "IntroEvent01_01",false);
+	CreateTimer("introevent2", 15, "IntroEvent02",false);
+}
+/*Level Door Close
+ */
+void IntroEvent01_01(string asTimer)
+{
+	CreateSoundEntity("leveldoorsound2","01_door_close", "leveldoorsound2");
+	
+	StopGameMusic(0.02,0);
+	
+	CreateTimer("introevent1_2", 0.5f, "IntroEvent01_02",false);
+	CreateTimer("introevent1_3", 1.5f, "IntroEvent01_03",false);
+}
+/*Dragging metal sound 5 times, closer and closer
+ */
+int iMetal=1;
+void IntroEvent01_02(string asTimer)
+{
+	if(iMetal<=5)
+	{
+		CreateSoundEntity("wmetal"+iMetal,"01_slide_metal", "wmetal"+iMetal);
+	
+		CreateTimer("introevent1_2", 2.1f+RandFloat(0.5f,1.0f), "IntroEvent01_02",false);
+		iMetal++;
+	}
+	DestroyTimer("introevent1_2");
+}
+/*Infected noises 6 times, closer and closer
+ */
+int iInfect=1;
+void IntroEvent01_03(string asTimer)
+{
+	if(iInfect<=6)
+	{
+		CreateSoundEntity("winfect"+iInfect,"01_infected", "winfect"+iMetal);
+	
+		CreateTimer("introevent1_3", 2+RandFloat(0.3f,0.8f), "IntroEvent01_03",false);
+		iInfect++;
+	}
+	DestroyTimer("introevent1_3");
+}
+
+/*Infected reached cell door and opens it
+ */
+void IntroEvent02(string asTimer)
+{
+	CreateSoundEntity("doorsound1","01_door_squeak", "doorsound1");
+	
+	CreateTimer("introevent2_2", 2.9f, "IntroEvent02_02",false);
+	CreateTimer("introevent2_3", 2.2f, "IntroEvent02_03",false);
+	CreateTimer("introevent3", 3, "IntroEvent03",false);
+}
+/*Infected drags into the room
+ */
+int iMetal2=1;
+void IntroEvent02_02(string asTimer)
+{
+	if(iMetal2<=2)
+	{
+		CreateSoundEntity("w2metal"+iMetal2,"01_slide_metal", "w2metal"+iMetal2);
+	
+		CreateTimer("introevent2_2", 2.5f, "IntroEvent02_02",false);
+		iMetal2++;
+	}
+	DestroyTimer("introevent2_2");
+}
+/*Infected mumbles into the room
+ */
+int iInfect2=1;
+void IntroEvent02_03(string asTimer)
+{
+	if(iInfect2<=2)
+	{
+		CreateSoundEntity("w2infect"+iInfect2,"01_slide_metal", "w2infect"+iInfect2);
+	
+		CreateTimer("introevent2_3", 2.5f, "IntroEvent02_03",false);
+		iInfect2++;
+	}
+	DestroyTimer("introevent2_3");
+}
+
+/*Odd noises as infected prepares something and prisoner is scared
+ */
+void IntroEvent03(string asTimer)
+{
+	PlaySoundEntity("death1", false);
+	
+	StopSoundEntity("cough1", false);
+	
+	CreateTimer("introevent4", 20, "IntroEvent04",false);
+}
+
+/*Odd noises as infected takes prisoner and prisoner screams
+ */
+void IntroEvent04(string asTimer)
+{
+	//PLAY SCREAMING PRISONER
+	
+	CreateTimer("introevent4_2", 2.9f, "IntroEvent04_02",false);
+	CreateTimer("introevent4_3", 2.2f, "IntroEvent04_03",false);
+	
+	CreateTimer("introevent5", 10, "IntroEvent05",false);
+}
+/*Infected drags out of the room
+ */
+void IntroEvent04_02(string asTimer)
+{
+	if(iMetal2>0)
+	{
+		CreateSoundEntity("w2metal"+iMetal2,"01_slide_metal", "w2metal"+iMetal2);
+	
+		CreateTimer("introevent4_2", 2.5f, "IntroEvent04_02",false);
+		iMetal2--;
+	}
+	DestroyTimer("introevent4_2");
+}
+/*Infected mumbles out of the room
+ */
+void IntroEvent04_03(string asTimer)
+{
+	if(iInfect2>0)
+	{
+		CreateSoundEntity("w2infect"+iInfect2,"01_slide_metal", "w2infect"+iInfect2);
+	
+		CreateTimer("introevent4_3", 2.5f, "IntroEvent04_03",false);
+		iInfect2--;
+	}
+	DestroyTimer("introevent4_3");
+}
+
+/*Prisoner is draged away and prisoner door opens closes
+ */
+void IntroEvent05(string asTimer)
+{
+	PlayGameMusic("Penumbra_BP_A3", 0.7f,0.05f,false, 0);
+	
+	CreateSoundEntity("doorsound1","01_door_squeak", "doorsound1");
+	
+	CreateTimer("introevent5_2", 2.9f, "IntroEvent05_02",false);
+	CreateTimer("introevent5_3", 2.2f, "IntroEvent05_03",false);
+	CreateTimer("introevent6", 20, "IntroEvent06",false);
+}
+/*Dragging metal sound 5 times, farther and farther away
+ */
+void IntroEvent05_02(string asTimer)
+{
+	if(iMetal>0)
+	{
+		CreateSoundEntity("wmetal"+iMetal,"01_slide_metal", "wmetal"+iMetal);
+	
+		CreateTimer("introevent5_2", 2.1f+RandFloat(0.5f,1.0f), "IntroEvent05_02",false);
+		iMetal--;
+	}
+	DestroyTimer("introevent5_2");
+}
+/*Infected noises 6 times, farther and farther away
+ */
+void IntroEvent05_03(string asTimer)
+{
+	if(iInfect>0)
+	{
+		CreateSoundEntity("winfect"+iInfect,"01_infected", "winfect"+iMetal);
+	
+		CreateTimer("introevent5_3", 2+RandFloat(0.3f,0.8f), "IntroEvent05_03",false);
+		iInfect--;
+	}
+	DestroyTimer("introevent5_3");
+}
+
+/*They exit the level door
+ */
+void IntroEvent06(string asTimer)
+{
+	CreateSoundEntity("leveldoorsound1","01_door_open", "leveldoorsound1");
+	
+	CreateTimer("introevent6_2", 1.7f, "IntroEvent06_02",false);
+}
+void IntroEvent06_02(string asTimer)
+{
+	CreateSoundEntity("leveldoorsound2","01_door_close", "leveldoorsound2");
+}
+//STOP INTRO EVENT
+//////////////////
+
+
+//////////////////////
+//START PICK GLOWSTICK
+void PickGlowstick(string asEntity)
+{
+	if(GetLocalVar("FoundEscapeRoute") == 1)
+		AddMessageTrans("01_cells", "EventPickGlowstick02");
+	else
+		AddMessageTrans("01_cells", "EventPickGlowstick");
+		
+	SetGameEntityDescriptionOnceTrans("descventdark","01_cells","descVentdark02");
+	
+	RemoveEntityCollideCallback("Enter","Player","descventdark");
+}
+//STOP PICK GLOWSTICK
+/////////////////////
+
+
+////////////////////////
+//START TRIGGER INFECTED
+void PickSyringe(string asEntity)
+{
+	CreateTimer("delayinfected", 1.8f, "DelayInfected01",false);
+	
+	AutoSave();
+}
+void DelayInfected01(string asTimer)
+{
+	CreateSoundEntity("leveldoorsound1","01_door_open", "leveldoorsound1");
+	
+	PlayGameMusic("Penumbra_BP_C2", 1,0.5f,false, 10);
+	
+	CreateTimer("playerreact1", 0.4f, "PlayerReact",false);
+	
+	CreateTimer("infectedenter1", 1.7f, "InfectedEnterDoor",false);
+}
+void PlayerReact(string asTimer)
+{
+	if(asTimer == "playerreact1")
+	{
+		SetGameEntityActive("infected", true);
+		
+		SetPlayerActive(false);
+		//SetWideScreenActive(true);
+	
+		StartPlayerLookAt("leveldoor",5,5);
+						
+		AddSubTitleTrans("01_cells", "EventReactToInfected", 4);
+	
+		CreateTimer("playerreact2", 0.5, "PlayerReact",false);
+		CreateTimer("playerreact3", 1, "PlayerReact",false);
+	}
+	
+	if(asTimer == "playerreact2")
+		StartPlayerLookAt("leveldoor2",1,1);
+		
+	if(asTimer == "playerreact3")
+	{
+		StopPlayerLookAt();
+		SetPlayerActive(true);
+		//SetWideScreenActive(false);
+	}
+}
+void InfectedEnterDoor(string asTimer)
+{
+	CreateSoundEntity("leveldoorsound2","01_door_close", "leveldoorsound2");
+}
+//STOP TRIGGER INFECTED
+///////////////////////
+
+
+/////////////////////////////
+//START INTRO SEQUENCE//
+void TimerIntroEvents(string asTimer)
+{
+	switch(GetLocalVar("IntroCount"))
+	{
+		case 0:
+			FadeIn(2);
+			PlayGuiSound("water_gasp",0.7f);
+			SetDepthOfFieldActive(true,0);
+	SetupDepthOfField(0,0.1,0.2);
+		break;
+		
+		case 2:
+			PlayGuiSound("player_scare_low",0.4f);
+		break;
+		
+		case 3:
+			StartPlayerLookAt("areaintro2",0.2f, 0.2f);
+		break;
+		
+		case 4:
+			PlayGuiSound("player_scare_low",0.7f);
+			SetDepthOfFieldActive(false,10);
+		break;
+		
+		case 6:
+			PlayGuiSound("player_scare_low",0.4f);
+		break;
+		
+		case 7:
+			StartPlayerLookAt("areaintro3",0.15f, 0.15f);
+		break;
+		
+		case 8:
+			PlayGuiSound("player_scare_low",0.3f);
+		break;
+		
+		case 10:
+			StartPlayerLookAt("areaintro3",0.3f, 0.3f);
+		break;
+		
+		case 12:	
+			SetPlayerPose("Stand", false);			
+		break;
+		
+		case 14:
+			StopPlayerLookAt();
+			SetPlayerActive(true);
+			SetWideScreenActive(false);
+			DestroyTimer("intro1");
+			return;
+		break;
+	}
+
+	AddLocalVar("IntroCount", 1);
+	
+	CreateTimer("intro1", 1, "TimerIntroEvents",false);
+}
+//STOP INTRO SEQUENCE//
+///////////////////////////
+
+
+//////////////////////////////////
+//START TASK LIST FOR LOCKED DOORS
+void PlayerInteractLockedDoorsSecondVisit(string asEntity)
+{
+	if(GetLocalVar("lightsout")==0)
+	{
+		AddNotebookTask("01_unlockdoors","PersonalNotes", "01UnlockDoors");
+	}
+	
+	RemoveEntityCallback("PlayerInteract","storagedoor01");	
+	RemoveEntityCallback("PlayerInteract","storagedoor02");	
+}
+//STOP TASK LIST FOR LOCKED DOORS
+/////////////////////////////////
+
+
+///////////////////////////////
+//START THE LEAVING OF INFECTED
+void InfectedEnds(string asParent, string asChild)
+{
+	if(asChild == "infectedgohome")
+	{
+		ClearEnemyPatrolNodes("infected");
+		
+		AddEnemyPatrolNode("infected","g1",0,"");
+		AddEnemyPatrolNode("infected","g4",4,"");
+		
+		AddEntityCollideCallback("Enter","infected","infectedleave","InfectedEnds");
+	
+		AddEntityCollideCallback("During","Player","infecteddisable1","PlayerSeeInfected");
+		AddEntityCollideCallback("During","Player","infecteddisable2","PlayerSeeInfected");
+	
+		AddEntityCollideCallback("Leave","Player","infecteddisable1","PlayerNotSeeInfected");
+		AddEntityCollideCallback("Leave","Player","infecteddisable2","PlayerNotSeeInfected");
+			
+		SetGameEntityActive("infectedgohome", false);
+	}
+	if(asChild == "infectedleave")
+	{
+		if(GetLocalVar("SeeInfected") == 0)
+		{
+			CreateSoundEntity("leveldoorsound1","01_door_open", "leveldoorsound1");
+		
+			CreateTimer("littledelay", 0.7f, "LittleDelay01",false);
+			
+			SetGameEntityActive("infecteddisable1", false);
+			SetGameEntityActive("infecteddisable2", false);
+			SetGameEntityActive("infectedleave", false);
+		}
+	}
+}
+void LittleDelay01(string asTimer)
+{
+	CreateSoundEntity("leveldoorsound2","01_door_close", "leveldoorsound2");
+	
+	SetGameEntityActive("infected", false);
+	
+	SetGlobalVar("03_infected_left",1);
+}
+
+void PlayerSeeInfected(string asParent, string asChild)
+{
+	SetLocalVar("SeeInfected", 1);
+}
+void PlayerNotSeeInfected(string asParent, string asChild)
+{
+	SetLocalVar("SeeInfected", 0);
+}
+//STOP THE LEAVING OF INFECTED
+//////////////////////////////
+
+
+///////////////////////////////
+//START PLAY CASSETTE
+
+void PlayerInteractCassetteRec(string asEntity)
+{
+	if(GetLocalVar("CassetteIn")==0)
+	{
+		AddSubTitleTrans("01_cells", "EventPushPlayerNoCassette",3);	
+		
+		PlayGuiSound("interact_no_tape",0.8f);
+	}
+	else if(GetLocalVar("CassetteIn")==1)
+	{
+		SetLocalVar("CassetteIn",2);
+		
+		PlayGuiSound("interact_play_tape",1);
+		
+		/*PlayGuiSound("voice_effect_eloff_01_",1);
+		
+		AddRadioMessage("voice_eloff", "01_01_1","voice_eloff_01_01_1.ogg");
+		AddRadioMessage("voice_eloff", "01_01_2","voice_eloff_01_01_2.ogg");
+		AddRadioMessage("voice_eloff", "01_01_3","voice_eloff_01_01_3.ogg");
+		AddRadioMessage("voice_eloff", "01_01_4","voice_eloff_01_01_4.ogg");
+		AddRadioMessage("voice_eloff", "01_01_5","voice_eloff_01_01_5.ogg");*/
+		
+		//PlayGuiSound("voice_effect_eloff_01_",1);
+		CreateSoundEntityAt("Entity","cassetterec01", "eloffeffect","voice_effect_eloff_01_1");
+		
+		AddRadioMessageAtPos("voice_eloff", "01_01_1","voice_eloff_01_01_1.ogg", "cassetterec01", 3, 7);
+		AddRadioMessageAtPos("voice_eloff", "01_01_2","voice_eloff_01_01_2.ogg", "cassetterec01", 3, 7);
+		AddRadioMessageAtPos("voice_eloff", "01_01_3","voice_eloff_01_01_3.ogg", "cassetterec01", 3, 7);
+		AddRadioMessageAtPos("voice_eloff", "01_01_4","voice_eloff_01_01_4.ogg", "cassetterec01", 3, 7);
+		AddRadioMessageAtPos("voice_eloff", "01_01_5","voice_eloff_01_01_5.ogg", "cassetterec01", 3, 7);
+		
+		SetRadioOnEndCallback("CassetteDone");
+				
+	}
+	else
+	{
+		//AddMessageTrans("01_cells", "EventPushPlayerAlreadyPlaying");	
+		RemoveEntityCallback("PlayerInteract","cassetterec01");
+		
+		SetLocalVar("CassetteIn",1);
+		
+		PlayGuiSound("interact_play_tape",0.7f);
+		
+		FadeOutSoundEntity("eloffeffect", 10);
+		StopAllRadioMessages(10);
+		
+		CreateTimer("enable", 0.5f, "EnablePlayerAgain",false);
+	}
+}
+
+void CassetteDone()
+{
+	SetLocalVar("CassetteIn",1);
+	
+	CreateTimer("stopsound", 1.5f, "StopSound",false);
+}
+
+void StopSound(string asTimer)
+{
+	CreateSoundEntityAt("Entity","cassetterec01", "end_tape","interact_end_tape");
+}
+
+void UseCassetteOnPlayer(string asItem, string asEntity)
+{
+	PlayGuiSound("interact_load_tape",1);
+	
+	RemoveItem("cassette01");
+	
+	SetLocalVar("CassetteIn",1);
+	
+	AddSubTitleTrans("01_cells", "EventPutCassetteInPlayer",3);
+}
+
+void EnablePlayerAgain(string asTimer)
+{
+	AddEntityCallback("PlayerInteract","cassetterec01","PlayerInteractCassetteRec");
+}
+
+//STOP PLAY CASSETTE
+///////////////////////////////
+
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	//---- MAP INIT ------------
+	SetMapGameNameTrans("SaveNames", "level01_cells");
+	
+	
+	// ---- SET UP SOUND ENVIRONMENTS -----------
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset012_Hallway.snv", 0.01f);
+	LinkSoundEnvToSector("Vent", "soundenvs/EnvPreset001j_Vent.snv", 0.01f,8);
+	LinkSoundEnvToSector("A", "soundenvs/EnvPreset104_DustyRoom.snv", 0.01f,10);
+	LinkSoundEnvToSector("B", "soundenvs/EnvPreset104_DustyRoom.snv", 0.01f,10);
+	LinkSoundEnvToSector("C", "soundenvs/EnvPreset104_DustyRoom.snv", 0.01f,10);
+
+	
+	//PLAYER INTRO 
+	FadeOut(0);
+	
+	SetDepthOfFieldActive(true,0);
+	SetupDepthOfField(0,0.1,0.2);
+	
+	SetWideScreenActive(true);
+	
+	SetPlayerPose("Crouch", true);	
+	SetPlayerActive(false);
+	StartPlayerLookAt("areaintro1",5, 2);
+	
+	//For fade from black at start
+	CreateTimer("intro1", 1, "TimerIntroEvents",false);
+		
+	
+	//---- AUDIO INIT -------------------
+	StopSoundEntity("death1", false);
+	CreateSoundEntity("descVentdark", "01_ventdraft", "descVentdark");
+	
+	
+	// ENTITY INIT
+	//AddBodyImpulse("lablocker_door0Shape1","World",0,0,0);
+	AddBodyImpulse("lablocker_door0Shape2","World",0,0,-0.3f);
+	
+	SetGameEntityActive("coin02", false);
+	SetGameEntityActive("coin03", false);
+	SetGameEntityActive("elcord02", false);
+	AddInfectedFlashlight("infected");
+	SetGameEntityActive("infected", false);
+	
+	
+	SetDoorLocked("storagedoor01", true);
+		SetDoorLockedProperties("storagedoor01", 
+				"01_cells","lockedDoor01",
+				"interact_closed_door",
+				true);
+	SetDoorLocked("storagedoor02", true);
+		SetDoorLockedProperties("storagedoor02", 
+				"01_cells","lockedDoor02",
+				"interact_closed_door",
+				true);
+	//SetDoorLocked("storagedoor03", true);
+		AddBodyImpulse("storagedoor03_doorShape","World",0,0,-4);
+	
+	AddEnemyPatrolNode("infected","g4",0,"");
+	AddEnemyPatrolNode("infected","g6",0,"");
+	AddEnemyPatrolNode("infected","g44",1,"");
+	AddEnemyPatrolNode("infected","g46",0,"");
+	AddEnemyPatrolNode("infected","g50",2,"");
+	AddEnemyPatrolNode("infected","g53",0,"");
+	AddEnemyPatrolNode("infected","g56",2,"");
+	AddEnemyPatrolNode("infected","g45",0,"");
+	
+	AddEnemyPatrolNode("infected","g43",0,"");
+	AddEnemyPatrolNode("infected","g9",0,"");
+	AddEnemyPatrolNode("infected","g30",0,"");
+	AddEnemyPatrolNode("infected","g32",2,"");
+	AddEnemyPatrolNode("infected","g33",0,"");
+	AddEnemyPatrolNode("infected","g38",4,"");
+	AddEnemyPatrolNode("infected","g32",0,"");
+	AddEnemyPatrolNode("infected","g11",0,"");
+	AddEnemyPatrolNode("infected","g17",0,"");
+	
+	AddEnemyPatrolNode("infected","g29",0,"");
+	AddEnemyPatrolNode("infected","g28",4,"");
+	AddEnemyPatrolNode("infected","g27",1,"");
+	AddEnemyPatrolNode("infected","g13",0,"");
+	AddEnemyPatrolNode("infected","g5",0,"");
+	AddEnemyPatrolNode("infected","g1",0,"");
+	
+	// EVENT INIT
+	CreateTimer("introevent1", 25, "IntroEvent01",false);
+	
+	
+	// INTERACT INIT
+	AddUseCallback("coin01", "vice01", "UseCoin01onVice01");
+	AddUseCallback("coin01", "ventdoor01", "UseCoin01onVentdoor01");
+	AddUseCallback("coin03", "ventdoor01", "UseCoin03onVentdoor01");
+	
+	AddPickupCallback("glowstick", "PickGlowstick");
+	AddPickupCallback("syringe01", "PickSyringe");
+	
+	AddEntityCallback("PlayerInteract","ellid01","PlayerInteractElLid");
+	AddEntityCallback("PlayerInteract","ventdoor01","PlayerInteractVentDoor01");
+	AddEntityCallback("PlayerInteract","storagedoor01","PlayerInteractVentDoor01");	//added to same as vent to save little time, only for TODO.
+	//AddEntityCallback("PlayerExamine","storagedoor01","PlayerInteractVentDoor01");	//added to same as vent to save little time, only for TODO.
+	
+	AddEntityCallback("PlayerInteract","cassetterec01","PlayerInteractCassetteRec");
+	AddUseCallback("cassette01", "cassetterec01", "UseCassetteOnPlayer");
+	
+	SetWheelCallback("vice01","Enter", "PlayerInteractVice01");
+	AddEntityCallback("OnBreak","ellid01","BreakEllid01");
+	
+	AddEntityCollideCallback("Enter","Player","exit0202","ExitToLevel0202");
+	AddEntityCollideCallback("Enter","Player","descVentdark","EnterVent");
+	
+	AddEntityCollideCallback("Enter","infected","infectedgohome","InfectedEnds");
+
+	
+	// LEVEL INIT
+	SetAmbientColor(0.2,0.2,0.2);
+	SetSectorProperties("Vent",0.2,0.2,0.2);
+	SetSectorProperties("C",0.5,0.5,0.5);
+	
+	SetSkyboxActive(false);
+	PlayGameMusic("Penumbra_BP_A3", 0.7f,0.1f,false, 0);
+	
+	
+	// LIGHT INIT
+	SetLampLit("celllight03", false, false);
+	
+	
+	//---- LINK INIT ------------
+	SetupLink(	"doorlevel03", //Link name
+			"level03_messhall_entrance.dae", //New map
+			"link03", //Positon on new map
+			"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+			0.5f , 0.5f,//Fade out and in time (seconds).
+			"loadscreen_corridor.jpg");
+			
+	
+	SetupLink(	"doorlevelx", //Link name
+			"level01_cells.dae", //New map
+			"linkx", //Positon on new map
+			"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+			0.5f , 0.5f,//Fade out and in time (seconds).
+			"loadscreen_corridor.jpg");
+			
+	SetupLinkLockedProp("doorlevelx","interact_locked_metal_door","01_cells","DescDoorXLocked");
+		SetLinkLocked("doorlevelx", true);				
+	
+	
+	// TEXT INIT
+	/*RoomA
+	 */
+	SetGameEntityDescriptionOnceTrans("descraradiator","01_cells","descRAradiator");
+	SetGameEntityDescriptionOnceTrans("descRAceiling","01_cells","descRAceiling");
+	SetGameEntityDescriptionOnceTrans("descRApipes","01_cells","descRApipes");
+	SetGameEntityDescriptionOnceTrans("descRAlight","01_cells","descRAlight");
+	SetGameEntityDescriptionOnceTrans("descRAsigns","01_cells","descRAsigns");
+	SetGameEntityDescriptionOnceTrans("descRApapers","01_cells","descRApapers");
+	SetGameEntityDescriptionOnceTrans("vice01","01_cells","descVice01");
+	SetGameEntityDescriptionOnceTrans("ventdoor01","01_cells","descVentdoor01");
+	SetGameEntityDescriptionOnceTrans("officedesk01","01_cells","descOfficedesk01");
+	SetGameEntityDescriptionOnceTrans("madrass01","01_cells","descMadrass01");
+	
+	/*RoomB
+	 */
+	SetGameEntityDescriptionOnceTrans("descRBshelfright","01_cells","descRBshelfright");
+	SetGameEntityDescriptionOnceTrans("descRBshelfleft","01_cells","descRBshelfleft");
+	SetGameEntityDescriptionOnceTrans("descRBshelffloor","01_cells","descRBshelffloor");
+	
+	/*RoomC
+	 */
+	//SetGameEntityDescriptionOnceTrans("descRCshelfleft","01_cells","descRCshelfleft");
+	SetGameEntityDescriptionOnceTrans("descRCshelfright","01_cells","descRCshelfright");
+	SetGameEntityDescriptionOnceTrans("descRCpapers","01_cells","descRCpapers");
+	SetGameEntityDescriptionOnceTrans("cassetterec01","01_cells","descCassetteRec");
+	
+	/*RoomCorridor
+	 */
+	SetGameEntityDescriptionOnceTrans("descCvent1","01_cells","descCvent1");
+	SetGameEntityDescriptionOnceTrans("descCvent1","01_cells","descCvent1");
+	SetGameEntityDescriptionOnceTrans("descCsign","01_cells","descCsign");
+	SetGameEntityDescriptionOnceTrans("descCcorner","01_cells","descCcorner");
+	SetGameEntityDescriptionOnceTrans("elbox01","01_cells","descElbox01");
+	SetGameEntityDescriptionOnceTrans("ellid01","01_cells","descElbox01");
+	
+	/*RoomVent
+	 */
+	SetGameEntityDescriptionOnceTrans("descVentdark","01_cells","descVentdark");
+
+	// VARIABLE INIT
+	CreateLocalVar("CabelBroken", 0);  	//Checks cable in electric locker
+	CreateLocalVar("coinplaced", 0);	//Check if coin is in vice	
+	CreateLocalVar("IntroCount", 0);	//Use to do different events at intro	
+	CreateLocalVar("HasTask01", 0);		//Add notebook task only one time.
+	CreateLocalVar("FoundEscapeRoute", 0);	//Different messages on glowstick pickup
+	CreateLocalVar("SeeInfected", 0);	//Remove infected from level if splayer cant see him
+	CreateLocalVar("CassetteIn", 0);	//If cassette is put into player
+	CreateLocalVar("lightsout",0);		//If the lights have gone out
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	if(GetGlobalVar("Level01Music") == 1)
+	{
+		PlayGameMusic("Penumbra_BP_A2", 1,0.1f,true, 0);
+		
+		SetGlobalVar("Level01Music", 2);
+		
+		AddEntityCallback("PlayerInteract","storagedoor01","PlayerInteractLockedDoorsSecondVisit");	
+		AddEntityCallback("PlayerInteract","storagedoor02","PlayerInteractLockedDoorsSecondVisit");	
+		
+		AutoSave();
+	}
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+	/*Is electric cable pulled by player to turn off light?
+	 */
+	UpdateCableCheck();
+	
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+		DestroyTimer("introevent1");
+		DestroyTimer("introevent2");
+		DestroyTimer("introevent3");
+		DestroyTimer("introevent4");
+		DestroyTimer("introevent5");
+		DestroyTimer("introevent6");
+		DestroyTimer("introevent1_1");
+		DestroyTimer("introevent1_2");
+		DestroyTimer("introevent1_3");
+		DestroyTimer("introevent2_2");
+		DestroyTimer("introevent2_3");
+		DestroyTimer("introevent4_2");
+		DestroyTimer("introevent4_3");
+		DestroyTimer("introevent5_2");
+		DestroyTimer("introevent5_3");
+		DestroyTimer("introevent6_2");
+		StopSoundEntity("cough1", false);
+		StopSoundEntity("death1", false);
+}

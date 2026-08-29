@@ -1,0 +1,407 @@
+#include "interfaces/GuiSet_Interface.hps"
+#include "helpers/helper_map.hps"
+#include "helpers/helper_audio.hps"
+
+//-----------------------------------------------
+
+class cScrTransportStationPicker: iScrGuiSetBase
+{
+	//------------------------------------------------------------
+	
+	/////////////////////////////////////////
+	// VARIABLE CREATION
+	/////////////////////////////////////////
+
+	//------------------------------------------------------------
+	
+	cGuiSet@ mpGUI;
+	
+	tString msStationsTextWidget;
+	tString msStationsTextFrameWidget;
+	tString msStationSelected;
+	tString msStationCurrent;
+	tString msTextCategory;
+	
+	bool mbStationSelected;
+	
+	int mlEndEventCounter;
+	int mlEndEventLoopCount;
+	
+	//------------------------------------------------------------
+
+	///////////////////////////////////////
+	/*This function is run once, when gui is loaded*/
+	/* (This means all callbacks etc should be done here)*/
+	void OnLoad()
+	{
+		//------------------------------------------------------------
+	
+		/////////////////////////////////////////
+		// VARIABLE INIT
+		/////////////////////////////////////////
+
+		//------------------------------------------------------------
+		
+		@ mpGUI = mBaseObj.GetSet();
+		
+		msStationsTextWidget = "LabelStationsText";		//Area to write info about stations (not the name)
+		msStationsTextFrameWidget = "FrameStationsText";	//Frame around the area with info
+		msStationSelected = "IconStation06";			//The icon that will be the working destination
+		msStationCurrent = "IconStation03"; 			//The icon for the current station
+		msTextCategory = "01_05_transport_station";		//Category in the .lang file for entries.
+		
+		mbStationSelected = false;						//If player selected the destination. Triggers end of script.
+		
+		mlEndEventCounter = 0;							//Counter to go through some color animation at end of script.
+		mlEndEventLoopCount = 0;						//Counter for how many times to do the color animation.
+		
+		//------------------------------------------------------------
+	
+		/////////////////////////////////////////
+		// GUI SETUP
+		/////////////////////////////////////////
+
+		//------------------------------------------------------------
+		
+		//Make sure text does not go outside the specified area for station information.
+		cWidgetLabel@ pStationsTextWidget = cast<cWidgetLabel>(mpGUI.GetWidgetFromName(msStationsTextWidget));
+		pStationsTextWidget.SetWordWrap(true);
+				
+		Widget_SetVisible("LockScreen", false);		//An empty image layer that locks screen when activated.
+		Widget_SetVisible("StationsMap", false);	//Terminal has a black screen until interacted with.
+		Widget_SetVisible(msStationsTextFrameWidget, false);	//Hides the nice looking frame around text and shows when writing text.
+		
+		//Callbacks for all station icons when moving and clicking with mouse on them.
+		for(int i=0; i<7; i++)
+		{
+			AddCallback("IconStation0"+i, eGuiMessage_MouseEnter, "MouseEnterStationIcon");
+			AddCallback("IconStation0"+i, eGuiMessage_MouseLeave, "MouseLeaveStationIcon");
+			AddCallback("IconStation0"+i, eGuiMessage_MouseDown, "MouseClickStationIcon");
+			AddCallback("IconStation0"+i, eGuiMessage_MouseUp, "MouseEndClickStationIcon");
+		}
+
+	}
+
+	///////////////////////////////////////
+	/*This function is run 60 times a sec*/
+	void OnUpdate(float afTimeStep)
+	{ 	
+		
+		///////////////////
+		//Simple, ugly animation for exit on final selection.
+		if(mbStationSelected)
+		{
+			mlEndEventCounter++;
+			
+			if(mlEndEventCounter == 1)
+			{
+				Widget_SetColorMul(msStationSelected, cColor(1,1,1,0.9));
+				Widget_SetTextColor(msStationsTextWidget, cColor(0.4,0.8,0.4,1));
+			}
+			
+			if(mlEndEventCounter == 10)
+			{
+				Widget_SetColorMul(msStationSelected, cColor(1,1,1,0.8));
+				Widget_SetTextColor(msStationsTextWidget, cColor(0.4,0.7,0.4,1));
+			}
+			
+			if(mlEndEventCounter == 20)
+			{
+				Widget_SetColorMul(msStationSelected, cColor(1,1,1,0.7));
+				Widget_SetTextColor(msStationsTextWidget, cColor(0.3,0.6,0.3,1));
+			}
+			
+			if(mlEndEventCounter == 30)
+			{
+				Widget_SetColorMul(msStationSelected, cColor(1,1,1,0.6));
+				Widget_SetTextColor(msStationsTextWidget, cColor(0.2,0.5,0.2,1));
+			}
+			
+			if(mlEndEventCounter == 40)
+			{
+				Widget_SetColorMul(msStationSelected, cColor(1,1,1,0.5));
+				Widget_SetTextColor(msStationsTextWidget, cColor(0.1,0.4,0.1,1));
+			}
+			
+			if(mlEndEventCounter == 50)
+			{
+				Widget_SetColorMul(msStationSelected, cColor(1,1,1,0.6));
+				Widget_SetTextColor(msStationsTextWidget, cColor(0.2,0.5,0.2,1));
+			}
+			
+			if(mlEndEventCounter == 60)
+			{
+				Widget_SetColorMul(msStationSelected, cColor(1,1,1,0.7));
+				Widget_SetTextColor(msStationsTextWidget, cColor(0.3,0.6,0.3,1));
+			}
+			
+			if(mlEndEventCounter == 70)
+			{
+				Widget_SetColorMul(msStationSelected, cColor(1,1,1,0.8));
+				Widget_SetTextColor(msStationsTextWidget, cColor(0.4,0.7,0.4,1));
+			}
+			
+			if(mlEndEventCounter == 80)
+			{
+				Widget_SetColorMul(msStationSelected, cColor(1,1,1,0.9));
+				Widget_SetTextColor(msStationsTextWidget, cColor(0.4,0.8,0.4,1));
+			}
+			
+			if(mlEndEventCounter == 90)
+			{
+				Widget_SetColorMul(msStationSelected, cColor(1,1,1,1));
+				Widget_SetTextColor(msStationsTextWidget, cColor(0.4,0.9,0.4,1));
+				
+				mlEndEventLoopCount++;
+				
+				if(mlEndEventLoopCount < 3) mlEndEventCounter = 0;
+			}
+			
+			if(mlEndEventCounter == 100)
+			{
+				DropFocus();
+				Exit();
+			}
+		}
+	}
+	
+	//------------------------------------------------------------
+	
+	void OnPlayerEnter()
+	{
+		Widget_SetVisible("StationsMap", true);
+	}
+	
+	//------------------------------------------------------------
+	
+	void OnPlayerExit()
+	{
+		Widget_SetVisible("StationsMap", false);
+		
+		if(mbStationSelected)
+		{
+			//Timer is located in 01_05_transport_station.hps
+			Map_AddTimer("station_selected", 0,  "TimerStationSelected");
+		}
+	}
+
+	//------------------------------------------------------------
+	
+	/////////////////////////////////////////
+	// STATION ICONS
+	/////////////////////////////////////////
+
+	//------------------------------------------------------------
+	
+	void MouseEnterStationIcon(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		tString sStation = apWidget.GetName();
+		cColor vColor = cColor(0.7, 0.7, 0.7, 0.98);
+		
+		Widget_SetColorMul(sStation, vColor);
+		
+		tString sTextCatAndEnt = cString_Sub(sStation, 4);
+		sTextCatAndEnt = msTextCategory+" GUI"+sTextCatAndEnt+"Desc";
+
+		WidgetTextBox_SetText(msStationsTextWidget, sTextCatAndEnt);
+	}
+	
+	//------------------------------------------------------------
+	
+	void MouseLeaveStationIcon(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		tString sStation = apWidget.GetName();
+		cColor vColor = cColor(1, 1, 1, 1);
+		
+		Widget_SetColorMul(sStation, vColor);
+		WidgetTextBox_Clear(msStationsTextWidget);
+	}
+	
+	//------------------------------------------------------------
+	
+	void MouseClickStationIcon(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		tString sStation = apWidget.GetName();
+		cColor vColor = cColor(0.5, 0.5, 0.5, 0.96);
+		
+		Widget_SetColorMul(sStation, vColor);
+		SetStationAsDestinationAndGo(sStation);
+	}
+	
+	//------------------------------------------------------------
+	
+	void MouseEndClickStationIcon(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		tString sStation = apWidget.GetName();
+		cColor vColor = cColor(0.7, 0.7, 0.7, 0.98);
+		
+		Widget_SetColorMul(sStation, vColor);
+	}
+	
+	//------------------------------------------------------------
+	
+	void SetStationAsDestinationAndGo(tString &in asStation)
+	{
+		int lTextColorSetting;
+		
+		//Selecting the proper and working station
+		if(asStation == msStationSelected)
+		{
+			asStation = " GUIStationSelected";
+			lTextColorSetting = 2;
+			
+			//Lock screen as station destination selected.
+			Widget_SetVisible("LockScreen", true);
+			AddCallback(msStationSelected, eGuiMessage_MouseLeave, "");
+			
+			mbStationSelected = true;
+			
+			Sound_PlayGui("Entities_Robot/tech/battery/charger_succes", 0.5);
+		}
+		
+		//Selecting the current station
+		else if(asStation == msStationCurrent)
+		{
+			asStation = " GUIStationCurrent";
+			lTextColorSetting = 3;
+		}
+		
+		//Selecting a station that is not working.
+		else 
+		{
+			 asStation = " GUIStationError";
+			 lTextColorSetting = 1;
+			 
+			 Sound_PlayGui("Entities_Robot/tech/battery/charger_fail", 0.4);
+		}
+
+		tString sTextCatAndEnt = msTextCategory+asStation;
+		
+		WidgetTextBox_SetText(msStationsTextWidget, sTextCatAndEnt, lTextColorSetting);
+	}
+	
+	//------------------------------------------------------------
+	
+	/////////////////////////////////////////
+	// GUI HELPERS
+	/////////////////////////////////////////
+
+	//------------------------------------------------------------
+	
+	void Widget_SetVisible(const tString &in asWidget, bool abX)
+	{
+		iWidget@ pWidget = mpGUI.GetWidgetFromName(asWidget);
+		
+		if(pWidget is null)
+		{
+			Error("Could not find Widget: " + asWidget);
+			return;
+		}
+		
+		pWidget.SetVisible(abX);
+	}
+	
+	//------------------------------------------------------------
+	
+	void Widget_SetTextColor(const tString &in asWidget, cColor asWidgetColor)
+	{
+		iWidget@ pWidget = mpGUI.GetWidgetFromName(asWidget);
+		
+		if(pWidget is null)
+		{
+			Error("Could not find Widget: " + asWidget);
+			return;
+		}
+		
+		pWidget.SetDefaultFontColor(asWidgetColor);
+	}
+	
+	//------------------------------------------------------------
+	
+	void Widget_SetColorMul(const tString &in asWidget, cColor asWidgetColor)
+	{
+		iWidget@ pWidget = mpGUI.GetWidgetFromName(asWidget);
+		
+		if(pWidget is null)
+		{
+			Error("Could not find Widget: " + asWidget);
+			return;
+		}
+		
+		pWidget.SetColorMul(asWidgetColor);
+	}
+	
+	//------------------------------------------------------------
+	
+	void WidgetTextBox_Clear(const tString &in asWidget)
+	{
+		iWidget@ pWidget = mpGUI.GetWidgetFromName(asWidget);
+		
+		if(pWidget is null)
+		{
+			Error("Could not find Widget: " + asWidget);
+			return;
+		}
+		
+		tWString sText = "";
+		
+		pWidget.SetText(sText);
+		
+		///////////////////////////
+		//Hide the text frame.
+		Widget_SetVisible(msStationsTextFrameWidget, false);
+	}
+	
+	//------------------------------------------------------------
+	
+	void WidgetTextBox_SetText(const tString &in asWidget, const tString &in asCatAndEnt, int alTextColorSetting = 0)
+	{		
+		iWidget@ pWidget = mpGUI.GetWidgetFromName(asWidget);
+		
+		if(pWidget is null)
+		{
+			Error("Could not find Widget: " + asWidget);
+			return;
+		}
+		
+		//////////////////////////////
+		//Set text color
+		cColor vTextColor;
+		
+		switch(alTextColorSetting)
+		{
+			case 0:
+				vTextColor = cColor(1,1,1,1);
+			break;
+			
+			case 1:
+				vTextColor = cColor(1,0.5,0.5,1);
+			break;
+			
+			case 2:
+				vTextColor = cColor(0.4,0.9,0.4,1);
+			break;
+			
+			case 3:
+				vTextColor = cColor(0.5,0.7,1,1);
+			break;
+		}
+		
+		Widget_SetTextColor(asWidget, vTextColor);
+		
+		////////////////////////////////
+		//Set text content.
+		tString sCategory;
+		tString sEntry;
+		
+		cLux_GetTextCatAndEntryFromString(asCatAndEnt, sCategory, sEntry);
+		
+		tWString sText = cResources_Translate(sCategory, sEntry);
+		
+		pWidget.SetText(sText);
+		
+		/////////////////////////////
+		//Show the text frame.
+		Widget_SetVisible(msStationsTextFrameWidget, true);
+	}
+}

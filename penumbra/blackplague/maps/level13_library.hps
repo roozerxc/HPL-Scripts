@@ -1,0 +1,343 @@
+//////////////////////
+/*CALLBACK FUNCTIONS*/
+
+
+/////////////////////
+//START LEVEL 14 DOOR
+void OpenLevel14Door(bool abActive)
+{
+	if(abActive)
+	{
+		SetLinkLocked("link02", false);
+		
+		CreateTimer("delaydoorsound", 0.5f, "DelayDoorSound",false);
+	}
+}
+void DelayDoorSound(string asTimer)
+{
+	CreateSoundEntity("dooreffects","13_unlock_door", "dooreffects");
+}
+//STOP LEVEL 14 DOOR
+////////////////////
+
+
+/////////////////////
+//START THE DESK LAMP
+void InteractDeskLamp(bool abActive)
+{
+	if(abActive)
+	{
+		if(GetLocalVar("LampLit") == 0)
+		{
+			CreateTimer("delaypoff", 0.3f, "DelayPoff",false);
+			
+			SetLocalVar("LampLit", 1);
+		}
+	}
+}
+void DelayPoff(string asTimer)
+{
+	SetLampLit("wallflour01", false, false);
+		
+	CreateSoundEntityAt("Entity","wallflour01", "poff","13_light_out");
+}
+//STOP THE DESK LAMP
+////////////////////
+
+
+/////////////////////////////
+//START THE SECRET SHELF DOOR
+void OpenTheMagicBookShelf(string asJoint)
+{
+	CreateSoundEntityAt("Entity","bookshelf", "unlock","13_shelf_open");
+	
+	CreateParticleSystem("shelfeffect","particle_dust_door_open","shelfeffect",1,1,1);
+	
+	FadeOutSoundEntity("wind1",0.4f);
+	
+	PlayGameMusic("Penumbra_BP_PS1",0.7f,0.4f,false,9);
+	
+	SetLampLit("wallflour01", true, false);
+	
+	CreateTimer("delayopen", 0.5f, "DelayOpen",false);
+	
+	/*No more clarence dialog and if player not picked not, no clarence dialog if he does
+	 */
+	for(int i=1;i<=4;i++)
+		DestroyTimer("clarence"+i);
+		
+	DestroyTimer("clarence1.1");
+	
+	SetLocalVar("GotNote", 1);
+	
+	AutoSave();
+}
+void DelayOpen(string asTimer)
+{
+	SetObjectInteractMode("bookshelf","Static");
+	
+	SetBodyProperty("bookshelf_shelfShape", "Mass", 40);
+	
+	SetJointControllerActive("bookshelf_joint2","OpenSaidJensBoho", true);
+}
+void DoneOpenTheMagicBookShelf(string asJoint)
+{
+	SetJointControllerActive("bookshelf_joint2","OpenSaidJensBoho", false);
+	
+	SetBodyProperty("bookshelf_shelfShape", "Mass", 1000); //To prevent the moving through pushing with a box
+	
+	CreateSoundEntityAt("Entity","bookshelf", "lock","13_shelf_stop");
+	
+	SetJointCallback("bookshelf_joint1", "","");
+	SetJointCallback("bookshelf_joint2", "","");
+}
+//STOP THE SECRET SHELF DOOR
+////////////////////////////
+
+
+///////////////////////////////////////
+//START THE NOTE AND CLARENCE OL BUDDY
+void PlayerExamineNote(string asEntity)
+{
+	if(GetLocalVar("GotNote") == 0)
+	{
+		CreateTimer("clarence1", 3, "ClarenceHelp",false);
+		
+		SetLocalVar("GotNote", 1);
+	}
+
+}
+void PickNote(string asEntity)
+{
+	RemoveItem("mysteriousnote");
+	
+	if(GetLocalVar("GotNote") == 0)
+	{
+		CreateTimer("clarence1", 3, "ClarenceHelp",false);
+		
+		//AddSubTitleTrans("Items", "NoteMysteriousDesc", 5);
+		
+		SetLocalVar("GotNote", 1);
+	}
+}
+void ClarenceHelp(string asTimer)
+{
+	if(asTimer == "clarence1")
+	{
+		AddRadioMessage("voice_clarence", "13_01_1","voice_clarence_13_01_1.ogg");
+		SetLocalVar("GotNote", 6);
+	}
+	/*Only to adjust dialog flow slightly
+	 */
+	if(asTimer == "clarence1.1")
+	{
+		AddRadioMessage("voice_clarence", "13_01_2","voice_clarence_13_01_2.ogg");
+		SetLocalVar("GotNote", 2);
+	}
+	if(asTimer == "clarence2")
+	{
+		AddRadioMessage("voice_clarence", "13_02_1","voice_clarence_13_02_1.ogg");
+		SetLocalVar("GotNote", 3);
+	}
+	if(asTimer == "clarence3")
+	{
+		AddRadioMessage("voice_clarence", "13_03_1","voice_clarence_13_03_1.ogg");
+		SetLocalVar("GotNote", 4);
+	}
+	if(asTimer == "clarence4")
+	{
+		AddRadioMessage("voice_clarence", "13_04_1","voice_clarence_13_04_1.ogg");
+		SetLocalVar("GotNote", 5);
+	}
+	
+	SetRadioOnEndCallback("TalkDone");
+}
+void TalkDone()
+{
+	if(GetLocalVar("GotNote") == 2)
+		CreateTimer("clarence2", 20, "ClarenceHelp",false);
+		
+	if(GetLocalVar("GotNote") == 3)
+		CreateTimer("clarence3", 30, "ClarenceHelp",false);
+		
+	if(GetLocalVar("GotNote") == 4)
+		CreateTimer("clarence4", 50, "ClarenceHelp",false);
+	
+	if(GetLocalVar("GotNote") == 6)
+		CreateTimer("clarence1.1", 1.5f, "ClarenceHelp",false);
+}
+//STOP THE NOTE AND CLARENCE OL BUDDY
+//////////////////////////////////////
+
+////////////////////////////////////////////
+//START FINDING CORPSE AND READING LAST NOTE
+void ClarenceMock01(string asEntity)
+{
+	PlayGameMusic("Penumbra_BP_C5",0.9f,0.4f,false,10);
+	
+	CreateTimer("slightdelay1", 1.3f, "SlightDelay",false);
+	
+	RemoveEntityCallback("PlayerLook", "deschoward");
+}
+void SlightDelay(string asTimer)
+{
+	if(asTimer == "slightdelay1")
+		AddRadioMessage("voice_clarence", "13_05_1","voice_clarence_13_05_1.ogg");
+}
+void PickLastNote(string asEntity)
+{
+	SetNotebookCloseCallback("CloseNote");
+}
+void CloseNote()
+{
+	AddRadioMessage("voice_clarence", "13_06_2","voice_clarence_13_06_2.ogg");
+	//AddRadioMessage("voice_clarence", "13_06_1","voice_clarence_13_06_1.ogg");
+	
+	//SetRadioOnEndCallback("TalkDone2");
+}
+void TalkDone2()
+{
+	//CreateTimer("clarencenote", 0.5f, "ClarenceNote",false);
+}
+void ClarenceNote(string asTimer)
+{
+	//AddRadioMessage("voice_clarence", "13_06_2","voice_clarence_13_06_2.ogg");
+}
+//STOP FINDING CORPSE AND READING LAST NOTE
+////////////////////////////////////////////
+
+
+////////////////////////////////////////////
+//START MISC INTERACT
+
+void PlayerInteractDoor(string asEntity)
+{
+	RemoveEntityCallback("PlayerInteract", "link02");
+		
+	AddNotebookTask("13LockedDoor", "PersonalNotes", "13LockedDoor");
+}
+
+//START MISC INTERACT
+////////////////////////////////////////////
+
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	//---- MAP INIT ------------
+	SetMapGameNameTrans("SaveNames", "level13_library");
+	
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset007_ConcertHall.snv", 0.01f);
+	LinkSoundEnvToSector("B", "soundenvs/EnvPreset005_StoneRoom.snv", 0.01f,10);
+	
+	SetLight3DOnlyAffectInSector("light02", false);
+	
+	// LEVEL INIT
+	SetAmbientColor(0.03,0.03,0.03);
+	SetSkyboxActive(true);
+	SetSkyboxColor(0.5,0.5,1,1);
+	
+	SetSectorProperties("B",4,4,4);
+	
+	//---- ENTITY INIT ----
+	SetLampLit("doorpanel01", false, false); //Sets emergency door light red
+	SetLampLit("wallflour01", false, false);
+	SetLampLit("desklamp01", false, false);
+	
+	SetLampLitChangeCallback("doorpanel01", "OpenLevel14Door");
+	SetLampLitChangeCallback("desklamp01","InteractDeskLamp");
+	
+	SetJointCallback("bookshelf_joint1", "OnMax","OpenTheMagicBookShelf");
+	SetJointCallback("bookshelf_joint2", "OnMax","DoneOpenTheMagicBookShelf");
+	
+	AddEntityCallback("PlayerLook", "deschoward", "ClarenceMock01");
+	
+	AddEntityCallback("PlayerExamine","mysteriousnote","PlayerExamineNote");	
+	AddPickupCallback("mysteriousnote", "PickNote");
+	AddPickupCallback("howardslastwords", "PickLastNote");
+	
+	AddEntityCallback("PlayerInteract", "link02", "PlayerInteractDoor");
+	
+	
+	//---- LINK INIT -----
+	SetupLink(	"link01", //Link name
+				"level07_residental_corridors.dae", //New map
+				"link06", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"loadscreen_corridor.jpg");
+				
+	SetupLinkLoadText(	"link02", //Link name
+				"level14_cave.dae", //New map
+				"link01", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"LoadTexts", "13_to_14",
+				"loadscreen_corridor.jpg");
+	
+	SetupLinkLockedProp("link02","interact_locked_metal_door","13_library","LockedDoorToCave");
+			SetLinkLocked("link02", true);
+	
+	
+	//---- TEXT INIT ------------------------------
+	SetGameEntityDescriptionOnceTrans("descbooks1","13_library","DescBooks01");
+	SetGameEntityDescriptionOnceTrans("descbooks2","13_library","DescBooks02");
+	SetGameEntityDescriptionOnceTrans("descbooks3","13_library","DescBooks03");
+	SetGameEntityDescriptionOnceTrans("descbooks4","13_library","DescBooks04");
+	SetGameEntityDescriptionOnceTrans("descclock","13_library","DescClock");
+	SetGameEntityDescriptionOnceTrans("deschoward","13_library","DescHoward");
+	SetGameEntityDescriptionOnceTrans("hbook1","13_library","DescHiddenBook01");
+	SetGameEntityDescriptionOnceTrans("hbook2","13_library","DescHiddenBook02");
+	SetGameEntityDescriptionOnceTrans("hbook3","13_library","DescHiddenBook03");
+	SetGameEntityDescriptionOnceTrans("hbook4","13_library","DescHiddenBook04");
+	
+	
+	//---- VARIABLES ---------------------------
+	CreateLocalVar("LampLit", 0);	//Make light go out when first interacting with desk lamp
+	CreateLocalVar("GotNote", 0);	//Trigger clarence helpful thingy for bookshelf
+	
+	SetGlobalVar("07_BeenToLevel13", 1);
+	
+	RemoveNotebookTask("07EyeAndHandScanner");
+	
+	AutoSave();
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	PlayGameMusic("Penumbra_BP_A5", 0.6f,0.3f,true, 0);
+	
+	
+	//Remove load text from link
+	if(GetGlobalVar("13_BeenToLevel14")==1)
+	{
+		SetupLink(	"link02", //Link name
+				"level14_cave.dae", //New map
+				"link01", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"loadscreen_infectedcorridor.jpg");
+	}
+
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+}
+
+
+
+

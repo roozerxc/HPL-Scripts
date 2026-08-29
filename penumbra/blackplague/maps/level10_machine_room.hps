@@ -1,0 +1,1092 @@
+//////////////////////
+/*CALLBACK FUNCTIONS*/
+
+
+////////////////////////////////////////////
+//START WORM ATTACKS
+
+string[] vAnimations = {"Attack_Z-","Attack_Z+","Attack_X+","Attack_Y+", "Death"};
+string[] vWalls = {"Wall02", "Wall01", "Wall03", "Ceil01", "Wall01"};
+bool[] bFirstTime = {true, true, true,true, true};
+bool[] bIsInArea = {false, false, false,false};
+
+//--------------------------------------------------
+
+int lWallToDestroy =0;
+void WormDestroyWall(string asTimer)
+{
+	DamageEntity(vWalls[lWallToDestroy], 30000, 20);	
+	
+	if(lWallToDestroy==1)
+	{
+		SetEntityHealth("cable01",0);
+		SetLocalVar("CableBroken",1);
+	}
+}
+
+//--------------------------------------------------
+int glCurrentAttack=0;
+void WormDamage(string asTimer)
+{
+	int lNum = GetLocalVar("WormAttackHole");
+	if(lNum < 0) return;
+	
+	glCurrentAttack = lNum;
+	
+	if(bIsInArea[lNum])
+	{
+		PlayGuiSound("enemy_worm_boss_attack",1);
+		
+		//AddSubTitle("Damage!",1.3);
+		
+		CreateTimer("dameffect", 0.6f, "DamageEffect01", false);
+	}
+	else
+	{
+		PlayGuiSound("enemy_worm_boss_attack_air",1);
+	}
+	
+	FadeOutSoundEntity("wormmove",0.2);
+	FadeOutSoundEntity("wormrumble",0.15);
+	
+	SetLocalVar("WormAttackHole",-1);
+}
+
+void DamageEffect01(string asTimer)
+{
+	FadeOut(0.1f);
+	CreateTimer("dameffectover", 1.5,"DamageEffect02", false);		
+}
+
+void DamageEffect02(string asTimer)
+{
+	TeleportPlayerToArea("wormarea"+glCurrentAttack);
+	
+	FadeIn(2.5f);
+	StartPlayerFearFilter(1);
+	GivePlayerDamage(38, "BloodSplash");
+	
+	CreateTimer("dameffectover", 3.5,"DamageEffect03", false);
+}
+
+void DamageEffect03(string asTimer)
+{
+	StopPlayerFearFilter();
+}
+
+//--------------------------------------------------
+
+void WormAttack(int alNum)
+{
+	SetLocalVar("WormAttackHole",alNum);
+	
+	CreateTimer("attack",3,"WormAttack2",false);
+	
+	FadeInSoundEntity("wormrumble",0.5);
+	
+	StartScreenShake(0.035f,3,0.8f,0.2f);
+}
+
+//--------------------------------------------------
+
+void WormAttack2(string asTimer)
+{
+	int lNum = GetLocalVar("WormAttackHole");
+	
+	FadeInSoundEntity("wormmove",0.7);
+	
+	SetGameEntityActive("worm1", true);
+	ChangeEntityAnimation("worm1",	vAnimations[lNum],false);
+	
+	if(bFirstTime[lNum])
+	{
+		bFirstTime[lNum] = false;
+		CreateTimer("destroywall", 1.1f, "WormDestroyWall", false);
+		lWallToDestroy = lNum;
+	}
+	
+	CreateTimer("damage", 1.4f, "WormDamage", false);
+	
+	if(lNum==1)
+	{
+		CreateTimer("readytodie", 1.2f, "ReadyToDieStart", false);
+	}
+}
+
+//--------------------------------------------------
+
+void ReadyToDieStart(string asTimer)
+{
+	//AddSubTitle("Ready to die start",0.7);
+	SetLocalVar("WormReadyToDie",1);
+	
+	CreateTimer("readytodie", 2.4f, "ReadyToDieStop", false);	
+}
+
+void ReadyToDieStop(string asTimer)
+{
+	//AddSubTitle("Ready to die stop",0.7);
+	SetLocalVar("WormReadyToDie",0);	
+}
+//--------------------------------------------------
+
+void WormTimer(string asTimer)
+{
+	int lCurrent = GetLocalVar("CurrentWormHole");
+	
+	if(lCurrent < 0) lCurrent = 3; //If not in any area come from roof.
+	
+	WormAttack(lCurrent);
+		
+	
+	CreateTimer("wormtime", 10.0f, "WormTimer", false);
+	
+	//AddSubTitle("Begin attack "+lCurrent,0.6f);
+}
+
+//--------------------------------------------------
+
+void EnterWormArea(string asParent, string asChild)
+{
+	int lNum = GetGameEntityVar(asChild,"num");
+	
+	SetLocalVar("CurrentWormHole",lNum);
+	
+	bIsInArea[lNum] = true;
+	
+	//AddSubTitle("Current (by enter) "+lNum,0.7f);
+}
+
+void LeaveWormArea(string asParent, string asChild)
+{
+	int lNum = GetGameEntityVar(asChild,"num");
+	bool bFound = false;
+	
+	bIsInArea[lNum] = false;
+	
+	//If the area was current, find a nother to be used.
+	if(GetLocalVar("CurrentWormHole")== lNum)
+	{
+		SetLocalVar("CurrentWormHole",-1);
+	
+		for(int i=0; i<=3; ++i)
+		{
+			if(bIsInArea[i])
+			{
+				SetLocalVar("CurrentWormHole",i);
+				//AddSubTitle("Current (by switch) "+lNum,0.7f);
+				bFound = true;
+				break;
+			}
+		}
+		
+		//If the player is in no area. Pick at random
+		if(bFound == false)
+		{
+			int lX = RandInt(0,3);
+			SetLocalVar("CurrentWormHole", lX);
+			//AddSubTitle("Current (by rand) "+lNum,0.7f);
+		}
+	}
+	
+	//AddSubTitle("Leave "+lNum,0.3f);
+}
+
+//--------------------------------------------------
+
+void WormStart()
+{
+	//Setup trigger areas.
+	for(int i=0; i<=3; ++i)
+		SetGameEntityActive("wormarea"+i,true);
+		
+	CreateTimer("wormtime", 14.0f, "WormTimer", false);
+}
+
+void WormKill()
+{
+	for(int i=0; i<=3; ++i)
+		SetGameEntityActive("wormarea"+i,false);
+		
+	DestroyTimer("wormtime");
+	
+	ChangeEntityAnimation("worm1",	vAnimations[4],false);
+	
+	CreateTimer("vomit",1,"WormVomit",false);
+	
+	FadeInSoundEntity("amb1", 0.2f);
+	
+	PlayGuiSound("enemy_worm_boss_death",1);
+	
+	StartScreenShake(0.035f,5,0.8f,0.2f);
+	
+	SetGameEntityActive("wormcoll01",true);
+	SetGameEntityActive("wormcoll02",true);
+	SetGameEntityActive("wormcoll03",true);
+	
+	SetGameEntityActive("closewormdoor", true);
+	
+	DestroyTimer("youshouldbequiet");	//Don't play the in the middle of the fight clarence thing anylonger
+}
+
+void WormVomit(string asTimer)
+{
+	PlayGuiSound("enemy_worm_boss_puke",1);
+	
+	PlayGameMusic("Penumbra_BP_PS10", 1,0.5f,false, 0);
+
+	SetParticleSystemActive("vomit01", true);
+	CreateTimer("vomit1",0.55,"WormVomitEnd",false);
+	CreateTimer("vomit2",1.15,"WormVomitHand",false);
+
+	CreateTimer("clarence",10,"ClarenceSays",false);
+}
+
+void WormVomitHand(string asTimer)
+{
+	PlayGuiSound("enemy_worm_boss_puke_hand",1);
+	
+	SetGameEntityActive("hand01", true);
+	AddBodyImpulse("hand01","World",0,3,-3);
+	
+	SetGameEntityActive("forcehole",true);
+}
+
+void WormVomitEnd(string asTimer)
+{
+	KillParticleSystem("vomit01");
+}
+
+//int glXX =0;
+void ClarenceSays(string asTimer)
+{
+	//AddSubTitle("Clarence talk "+glXX,2);
+	//glXX++;
+	AddRadioMessage("voice_clarence", "10_03_1","voice_clarence_10_03_1.ogg");
+	AddRadioMessage("voice_clarence", "10_03_2","voice_clarence_10_03_2.ogg");
+}
+//--------------------------------------------------
+
+//STOP WORM ATTACKS
+////////////////////////////////////////////
+
+//////////////////////////////////
+//START WORM INTRODUCTION
+
+void WormIntroduction(string asTimer)
+{
+	float fWait =1;
+	int lNum = GetLocalVar("introcount");
+	
+	
+	switch(lNum)
+	{
+	case 0:		//Activate areas.
+			for(int i=0; i<=3; ++i)
+				SetGameEntityActive("wormarea"+i,true);
+			
+			
+			fWait = 0.1f;
+			break;
+	
+	case 1:		SetPlayerActive(false);
+			SetWideScreenActive(true);
+			
+			if(GetLocalVar("CurrentWormHole") == 3)
+				SetLocalVar("wormintrohole",0);
+			else
+				SetLocalVar("wormintrohole",3);
+							
+			fWait = 1;
+			break;
+	case 2:		StartPlayerLookAt("wormlookat"+GetLocalVar("wormintrohole"),5.5f,10);
+			
+			PlayGameMusic("Penumbra_BP_F1", 1,0.4f,true, 0);
+			
+			fWait = 0.8;
+			break;
+	case 3:		WormAttack( GetLocalVar("wormintrohole") );
+	
+			SetPlayerActive(true);
+			SetWideScreenActive(false);
+			
+			StopPlayerLookAt();
+			
+			fWait = 3.5f;
+			break;
+			
+	case 4:		//Start the attack pattern
+			CreateTimer("wormtime", 5.0f, "WormTimer", false);
+			
+			AutoSave();
+			
+			return;
+			break;
+	}	
+	
+	
+	
+	AddLocalVar("introcount",1);
+	
+	CreateTimer("intro",fWait,"WormIntroduction", false);
+}
+
+
+//STOP WORM INTRODUCTION
+//////////////////////////////////
+
+//////////////////////////////////
+//START THE VALVE COMPUTER & VALVE
+/*Computer terminal that will allow fiddeling with the valve in corridor
+ */
+void InteractValveTerminal(bool abActive)
+{
+	if(abActive)
+	{
+		if(GetGlobalVar("TurnOffGas") == 0)
+			OpenScreenGui("10_valve_gui.gui");
+	}
+}
+
+/*The valve in the corridor
+ */
+void PlayerTurnValve(string asName, int alType, int alState)
+{
+	if(alState == 1)
+	{
+		SetWheelStuck("valve",1);
+		
+		FadeOutSoundEntity("sflow", 0.5f);
+		FadeOutSoundEntity("gasleakspecial1", 0.5f);
+		
+		KillParticleSystem("gasleak01");
+		
+		SetLinkLocked("link01", false);
+		
+		SetGlobalVar("TurnOffGas", 1);
+		
+		SetGameEntityDescriptionOnceTrans("valve","","");
+		SetGameEntityDescriptionOnceTrans("vlight","","");
+	}
+}
+void ValveStuck(string asEntity)
+{
+	AddSubTitleTrans("10_machine_room", "EventValveLocked", 2);
+	
+	PlayGuiSound("12_unlock_valve", 0.5f);
+	
+	RemoveEntityCallback("PlayerInteract","valve");
+}
+//STOP THE VALVE COMPUTER & VALVE
+/////////////////////////////////
+
+
+///////////////////////
+//START THE LOCKED GATE
+void UseSawOnDoor(string asItem, string asEntity)
+{
+	AddSubTitleTrans("10_machine_room", "EventUseSawOnDoor",3.5f);	
+}
+
+void AttachRod(string asArea, string asBody)
+{
+	if(StringContains(asBody, "rod"))
+	{
+		AllowAttachment();
+		
+		CreateTimer(asBody, 0.25f, "ReplaceDelay", false);
+	}
+}
+void ReplaceDelay(string asTimer)
+{
+	if(asTimer == "rod01backup")
+		SetGameEntityActive("rod01backup", false);
+		
+	if(asTimer == "rod01")
+		SetGameEntityActive("rod01", false);
+	
+	SetGameEntityActive("rod02", true);
+	
+	SetGameEntityActive("rodstick", false);
+}
+void PlayerTurnRod(string asName, int alType, int alState)
+{
+	if(alState == 1)
+	{
+		DamageEntity("wiredoor01", 50, 10);
+		
+		CreateParticleSystem("rodeffects", "particle_break_fence_door", "rodeffects",1,1,1);
+		
+		SetDoorLocked("wiredoor01", false);
+		
+		RemoveUseCallback("UseSawOnDoor");
+		
+		SetObjectInteractMode("wiredoor01","Grab");
+		
+		SetGameEntityActive("rudlock01", false);
+		SetGameEntityActive("rudlock02", true);
+		SetGameEntityActive("rod02", false);
+		SetGameEntityActive("rod03", true);
+			AddBodyImpulse("rod03", "world", -1, 0, 1);
+			
+		CreateTimer("damagedelay", 0.01f, "DamageDelay", false);
+	}
+}
+void DamageDelay(string asTimer)
+{
+	AddBodyImpulse("wiredoor01_doorShape", "world", -1.5f, 0, 2.5f);
+}
+/*Safety and scare effect all in one super combo thing
+ */
+void DoSanityRod(string asParent, string asChild)
+{
+	if(GetLocalVar("FirstRod") == 0)
+	{
+		SetLocalVar("FirstRod", 1);
+		
+		RemoveEntityCollideCallback("Enter",asParent,"dosanity");
+		
+		return;
+	}
+	
+	if(asChild =="dosanity")
+	{
+		FadeOutSoundEntity("scare1", 500);
+		
+		StartScreenShake(0.5, 0,0.15,0.05);
+		
+		PlayGuiSound("09_pitch", 1);
+		
+		CreateTimer(asChild, 0.1f, "SoundDelay2", false);
+		
+		RemoveEntityCollideCallback("Enter",asParent,"dosanity");
+	}
+	if(asChild =="dosanity2")
+	{
+		StartFlash(0.9f, 0.1f, 0.2f);
+	
+		FadeInSoundEntity("scare1", 1);
+	}
+}
+void SoundDelay2(string asTimer)
+{
+	PlayGuiSound("03_metal_impact", 1);
+	
+	SetGameEntityActive("rodstick", false);
+	
+	SetGameEntityActive(asTimer, false);
+	SetGameEntityActive("rod02", true);
+}
+//STOP THE LOCKED GATE
+//////////////////////
+
+
+////////////////////////////////////////////
+//START THE HAND SCAN AND WORM ENTRANCE ROOM
+void InteractBrokenHandScan(string asEntity)
+{
+	if(asEntity == "handscan02")
+	{
+		AddMessageTrans("10_machine_room", "InteractBrokenPanel");
+	
+		CreateSoundEntityAt("Entity","handscan02", "fail","electric_spark");
+	}
+	
+	if(asEntity == "slidingdoor01")
+	{
+		AddMessageTrans("10_machine_room", "LockedDoorInteract");
+	
+		CreateSoundEntityAt("Entity","slidingdoor01", "wlocked","interact_locked_metal_door");
+	}
+}
+/*The door is locked as player enters the room
+ */
+void LockDoor(string asParent, string asChild)
+{
+	if(asParent == "Player")
+	{
+		SetLampLit("doorlight1", false, false);
+		
+		SetJointControllerActive("slidingdoor01_joint1","opened", false);
+		SetJointControllerActive("slidingdoor01_joint1","closed", true);
+		SetObjectInteractMode("slidingdoor01","Static");
+		
+		SetGameEntityActive("scareteleport", true);
+		SetGameEntityActive("scareteleport1", true);
+		SetGameEntityActive("moveobject", true);
+		
+		PlayGameMusic("Penumbra_BP_A7", 1,0.2f,false, 0);
+		FadeOutSoundEntity("amb1", 0.2f);
+		
+		PlayGuiSound("12_close_door1", 0.8f);
+		
+		CreateTimer("worm", 5,"WormComingEvent",false);	//SEE START WORM COMING EVENT
+		
+		SetLight3DFlickerActive("sparklight", false);
+		
+		SetGameEntityDescriptionOnceTrans("slidingdoor01","10_machine_room","DescWormDoorLocked");
+		AddEntityCallback("PlayerInteract","slidingdoor01","InteractBrokenHandScan");	//Poorly named script..
+		
+		RemoveEntityCollideCallback("Enter","Player","lockdoor");
+		
+		//Enable all worm areas and start attacks. (This shoudl NOT be done here, but after corpse is gone).
+		//WormStart();
+	}
+	
+	if(asParent != "Player")
+	{
+		MoveEntityToArea(asParent, "scareteleport1",10,10,1, "");	
+	}
+	
+	StartScreenShake(0.05, 0,0.15,0.05);
+		
+	PlayGuiSound("09_pitch", 0.8);
+}
+/*Using own hand on the panel
+ */
+void UseHandScanOwnHand(string asEntity)
+{
+	if(GetLocalVar("HandScanning")==1) return;
+	SetLocalVar("HandScanning",1);
+	
+	ScanEffect(); //DO SCAN EFFECT AT HAND PANEL
+		
+	CreateTimer("ownhand",1.5f,"ScanEnd",false);
+}
+/*Using the puked up hand on the panel will open the door
+ */
+void UseHandScan(bool abActive)
+{
+	if(abActive)
+	{
+		if(GetLocalVar("HandScanning")==1) return;
+		SetLocalVar("HandScanning",1);
+		
+		ScanEffect(); //DO SCAN EFFECT AT HAND PANEL
+		
+		CreateTimer("hand",1.5f,"ScanEnd",false);
+		
+		CreateLocalVar("tempSave", 0);
+		if(GetLocalVar("tempSave") == 0)
+		{
+			SetLocalVar("tempSave", 1);
+			AutoSave();
+		}
+	}
+}
+/*Pretty scan effects
+ */
+void ScanEffect()
+{
+	CreateSoundEntity("handarea","07_scan_run", "handarea");
+	
+	CreateLightFlashAtArea("handarea",0.1f,0.5,1,0,1,0.1f,0.9f);
+	CreateLightFlashAtArea("handarea1",0.1f,0.75,1,0,1,0.3f,0.7f);
+	CreateLightFlashAtArea("handarea2",0.1f,1,1,0,1,0.5f,0.5f);
+}
+/*Scen effects end and door opens
+ */
+void ScanEnd(string asTimer)
+{
+	/*No good with own hand
+	 */
+	if(asTimer == "ownhand")
+	{
+		SetLocalVar("HandScanning",0);
+		CreateSoundEntity("handarea","07_scan_fail", "handarea");
+		
+		AddSubTitleTrans("10_machine_room", "InteractHandPanel",3.5f);
+	}
+	/*Door opens as scientist hand is OK
+	 */
+	if(asTimer == "hand")
+	{
+		SetLocalVar("HandScanning",0);
+		CreateSoundEntity("handarea","07_scan_ok", "handarea");
+		CreateTimer("complete",0.5f,"ScanEnd",false);
+	}
+	
+	if(asTimer == "complete")
+	{
+		SetLampLit("doorlight1", true, true);
+		
+		SetJointControllerActive("slidingdoor01_joint1","closed", false);
+		SetJointControllerActive("slidingdoor01_joint1","opened", true);
+		
+		PlayGuiSound("door_code_correct",0.8f);
+		
+		SetGameEntityActive("scareteleport", false);
+		SetGameEntityActive("scareteleport1", false);
+		SetGameEntityActive("moveobject", false);
+		
+		return;
+	}
+}
+/*Incase player tries to be clever he is magically transported into the room.
+ Probably not needed anymore as objects bounce away when door closes now.
+ */
+void TeleportEffect(string asParent, string asChild)
+{
+	StartScreenShake(0.5, 0,0.15,0.05);
+		
+	PlayGuiSound("09_pitch", 1);
+		
+	CreateTimer("teleport", 0.2f, "Teleport", false);
+}
+void Teleport(string asTimer)
+{
+	TeleportPlayerToArea("links1"); 
+}
+//STOP THE HAND SCAN AND WORM ENTRANCE ROOM
+///////////////////////////////////////////
+
+
+/////////////////////////
+//START WORM COMING EVENT
+void WormComingEvent(string asTimer)
+{
+	SetLocalVar("wormsounds", RandInt(1, 4));
+	
+	//AddSubTitle(asTimer,1);
+	
+	int lCount = GetLocalVar("eventcount");
+	
+	if(lCount == 0)
+	{
+		CreateSoundEntity("worms"+GetLocalVar("wormsounds"),"horror_rock_worm_far", "worms"+GetLocalVar("wormsounds"));
+		CreateParticleSystem("worme"+GetLocalVar("wormsounds"), "particle_worm_dust_falling", "worme"+GetLocalVar("wormsounds"),1,1,1);
+		
+		StartScreenShake(0.002, 0.6,1,0.5);
+		
+		CreateTimer("worm",GetLocalVar("wormsounds")+4,"WormComingEvent",false);	
+	}
+	else if(lCount == 1)
+	{
+		CreateSoundEntity("worms"+GetLocalVar("wormsounds"),"horror_growl_low", "worms"+GetLocalVar("wormsounds"));
+		CreateParticleSystem("worme"+GetLocalVar("wormsounds"), "particle_worm_dust_falling", "worme"+GetLocalVar("wormsounds"),1,1,1);
+		
+		StartScreenShake(0.003, 0.6,1.2,0.7);
+		
+		CreateTimer("worm",GetLocalVar("wormsounds")+3,"WormComingEvent",false);	
+	}
+	else if(lCount == 2)
+	{
+		CreateSoundEntity("worms"+GetLocalVar("wormsounds"),"horror_rock_worm_far", "worms"+GetLocalVar("wormsounds"));
+		CreateParticleSystem("worme"+GetLocalVar("wormsounds"), "particle_worm_dust_falling", "worme"+GetLocalVar("wormsounds"),1,1,1);
+		
+		StartScreenShake(0.006, 0.5,1.4,1);
+		
+		CreateTimer("worm",GetLocalVar("wormsounds")+3,"WormComingEvent",false);	
+	}
+	else if(lCount == 3)
+	{
+		CreateSoundEntity("worms"+GetLocalVar("wormsounds"),"horror_growl", "worms"+GetLocalVar("wormsounds"));
+		CreateParticleSystem("worme"+GetLocalVar("wormsounds"), "particle_worm_dust_falling", "worme"+GetLocalVar("wormsounds"),1,1,1);
+		
+		StartScreenShake(0.01, 0.5,1.5,1.2);
+		
+		CreateTimer("worm",GetLocalVar("wormsounds")+2,"WormComingEvent",false);	
+	}
+	else if(lCount == 4)
+	{
+		CreateSoundEntity("worms"+GetLocalVar("wormsounds"),"horror_rock_worm_low", "worms"+GetLocalVar("wormsounds"));
+		CreateParticleSystem("worme"+GetLocalVar("wormsounds"), "particle_worm_dust_falling", "worme"+GetLocalVar("wormsounds"),1,1,1);
+		
+		StartScreenShake(0.02, 0.3,1.5,1.5);
+		
+		CreateTimer("worm",GetLocalVar("wormsounds")+4,"WormComingEvent",false);	
+	}
+	else if(lCount == 5)
+	{
+		CreateSoundEntity("wormslast","horror_rock_worm", "wormslast");
+		CreateParticleSystem("wormelast", "particle_worm_dust_erupt", "wormelast",1,1,1);
+		
+		StartScreenShake(0.05, 0.1,2,1.7);
+		
+		CreateTimer("worm",2,"WormComingEvent",false);	
+	}
+	else if(lCount == 6)
+	{
+		//THIS SHOULD BE A PROPER WORM DRAGS DOWN BODY THROUGH GRATING
+		//FOLLOWED BY THE BATTLE SEQUENCE AFTER THIS
+		CreateSoundEntity("wormslast","horror_rock_worm", "wormslast");
+		
+		CreateSoundEntity("wormelast2","enemy_worm_boss_break_grate", "wormelast2");
+		//CreateSoundEntity("wormelast3","break_large_rock", "wormelast3");
+		
+		CreateParticleSystem("wormelast", "particle_worm_dust_erupt_small", "wormelast",1,1,1);
+		
+		SetEntityHealth("grating01", 0);
+		
+		//SetGameEntityActive("hand01", true);
+		
+		SetGameEntityActive("playeroutofhole",true);
+		
+		MoveEntityToArea("s01rag", "movecorpse",4,5,1, "");
+		
+		CreateTimer("worm",3.1f,"WormComingEvent",false);	
+	}
+	else if(lCount == 7)
+	{
+		SetGameEntityActive("playeroutofhole",false);
+		
+		SetGameEntityActive("movecorpse", false);
+		SetGameEntityActive("s01rag", false);
+		
+		AddRadioMessage("voice_clarence", "10_01_1","voice_clarence_10_01_1.ogg");
+		
+		CreateTimer("youshouldbequiet",30,"ClarenceIsAn",false);
+		
+		CreateTimer("intro",1,"WormIntroduction", false);	
+		
+		//Enable all worm areas and start attacks.
+		//WormStart();
+		//AutoSave();
+	}
+	
+	
+	AddLocalVar("eventcount",1);
+	
+}
+
+void ClarenceIsAn(string asTimer)
+{
+	AddRadioMessage("voice_clarence", "10_02_1","voice_clarence_10_02_1.ogg");
+}
+
+//STOP WORM COMING EVENT
+////////////////////////
+
+
+///////////////////////////
+//START FALLING DOWN IN PIT
+void KillPlayer(string asParent, string asChild)
+{
+	PlayGuiSound("09_crush", 1);
+	
+	GivePlayerDamage(200, "BloodSplash");
+}
+//STOP FALLING DOWN IN PIT
+//////////////////////////
+
+
+//////////////////////////////
+//START THE LEVER AND ELECTRIC 
+void StartDeath(string asName, int alType, int alState)
+{
+	if(alState != 1) return;
+	
+	//check if the cable is broken or not.
+	if(GetLocalVar("CableBroken") == 0)
+	{
+		//TODO: PLAY SOME SOUND WITH AN ELECTRIC CHARGE BUT NOT MUCH MORE
+	}	
+	else
+	{
+		if(GetLocalVar("WormReadyToDie")==1)
+		{
+			SetLocalVar("WormReadyToDie",2);
+			WormKill();
+		}
+		
+		
+		CreateTimer("dodeath", 1, "DoDeath", false);
+		SetLight3DFlickerActive("deathlight", true);
+	}
+
+}
+void DoDeath(string asTimer)
+{
+	SetLight3DFlickerActive("deathlight", false);
+	
+}
+//STOP THE LEVER AND ELECTRIC
+/////////////////////////////
+
+
+//////////////////////////////
+//START SAW AND CORPSE
+
+void UseSawOnCorpse(string asItem,string asObject)
+{
+	RemoveUseCallback("UseSawOnCorpse");
+	
+	DestroyTimer("worm");	
+	CreateTimer("worm",0.3f,"WormComingEvent",false);
+	SetLocalVar("eventcount",6);
+}
+
+//STOP SAW AND CORPSE
+//////////////////////////////
+
+
+//////////////////////////////
+//START CLOSE DOOR AFTER WORM
+
+void CloseWormDoorAfterKill(string asParent, string asChild)
+{
+	SetGameEntityActive("closewormdoor", false);
+	
+	SetJointControllerActive("slidingdoor01_joint1","opened", false);
+	SetJointControllerActive("slidingdoor01_joint1","closed", true);
+}
+
+
+//STOP CLOSE DOOR AFTER WORM
+//////////////////////////////
+
+
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	//LEVEL INIT
+	SetMapGameNameTrans("SaveNames", "level10_machine_room");
+	
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset036_Factory_ShortPassage.snv", 0.01f);
+	LinkSoundEnvToSector("2", "soundenvs/EnvPreset035_Factory_Alcove.snv", 0.01f,10);
+	LinkSoundEnvToSector("worm", "soundenvs/EnvPreset003_Bathroom.snv", 0.01f,10);
+	
+	SetAmbientColor(0.2,0.15,0.15);
+
+	SetSkyboxActive(true);
+		SetSkyboxColor(	0.1, 	//Red 
+			0.05, 	//Green
+			0.05, 	//Blue
+			1); 	//Alpha, always set this to 1.
+			
+	SetFogActive(true);
+	SetFogCulling(true);
+	SetFogProperties(10, 		//The distance at which fog start
+			26,  		//The distance at which fog has reach max intensity
+			0.1,0.05,0.05   	//Color of fog (r,g,b)
+					//Setting this to color of the skybox
+			);
+
+			
+	//AREA INIT
+	AddEntityCollideCallback("Enter","rod01","dosanity","DoSanityRod");
+	AddEntityCollideCallback("Enter","rod01","dosanity2","DoSanityRod");
+	AddEntityCollideCallback("Enter","rod01backup","dosanity","DoSanityRod");
+	AddEntityCollideCallback("Enter","rod01backup","dosanity2","DoSanityRod");
+	
+	AddEntityCollideCallback("Enter","Player","lockdoor","LockDoor");
+	AddEntityCollideCallback("Enter","Player","killplayer","KillPlayer");
+	
+	AddEntityCollideCallback("Enter","Player","closewormdoor", "CloseWormDoorAfterKill");
+	
+	for(int i=0; i<=3; ++i)
+	{
+		AddEntityCollideCallback("Enter","Player","wormarea"+i,"EnterWormArea");
+		AddEntityCollideCallback("Leave","Player","wormarea"+i,"LeaveWormArea");
+		CreateGameEntityVar("wormarea"+i,"num", i);
+		SetGameEntityActive("wormarea"+i,false);
+	}
+	
+	
+	/*Only just incase player some how escapes worm room before door closes
+	 */
+	AddEntityCollideCallback("Enter","Player","scareteleport","TeleportEffect");
+	
+	/*These moves objects away from the door incase player tries to block it
+	 */
+	for(int i=1;i<=10;i++)
+		AddEntityCollideCallback("Enter","object0"+i,"moveobject","LockDoor");
+	AddEntityCollideCallback("Enter","rod03","moveobject","LockDoor");
+	
+	
+	SetupStickArea( "rodstick", false,
+		true, false,
+		false, 0.2f,
+		"unlock_metal_hatch", "",
+		"particle_insert_rod.ps", "",
+		"AttachRod", "");
+	
+	SetupDamageArea("deatharea", 5, 10, 5, false, false,"BloodSplash","Some ELEC DEATH SOUND");
+	
+	//AUDIO INIT
+	StopSoundEntity("scare1", false);
+	StopSoundEntity("wormmove", false);
+	StopSoundEntity("wormrumble", false);
+	
+	PreloadSound("enemy_worm_boss_attack.snt"); PreloadSound("enemy_worm_boss_attack_air.snt"); 
+	PreloadSound("enemy_worm_boss_puke.snt"); PreloadSound("enemy_worm_boss_death.snt");
+	PreloadSound("12_close_door1.snt"); PreloadSound("03_metal_impact.snt");
+	PreloadSound("09_crush.snt"); PreloadSound("horror_rock_worm_far.snt");
+	PreloadSound("horror_growl_low.snt"); PreloadSound("horror_rock_worm_low.snt");
+	PreloadSound("horror_rock_worm.snt"); PreloadSound("horror_growl.snt");
+	PreloadSound("enemy_worm_boss_break_grate.snt");
+	
+	
+	//ENTITY INIT
+	AddEntityCallback("PlayerInteract","handscan02","InteractBrokenHandScan");
+	AddEntityCallback("PlayerInteract","handscan01","UseHandScanOwnHand");
+	AddEntityCallback("PlayerInteract","valve","ValveStuck");
+	
+	SetWheelCallback("valve","Enter", "PlayerTurnValve");
+	SetWheelCallback("rod02","Enter", "PlayerTurnRod");
+	
+	SetWheelStuck("valve",-1 );
+	
+	SetLeverCallback("lever01","Enter", "StartDeath");
+	
+	SetLampLitChangeCallback("vterminal","InteractValveTerminal");
+	SetLampLitChangeCallback("handscan01", "UseHandScan");
+	
+	SetGameEntityActive("rod02", false);
+	SetGameEntityActive("rod03", false);
+	SetGameEntityActive("rudlock02", false);
+	SetGameEntityActive("scareteleport", false);
+	SetGameEntityActive("scareteleport1", false);
+	SetGameEntityActive("moveobject", false);
+	SetGameEntityActive("deatharea", false);
+	SetGameEntityActive("hand01", false);
+	SetGameEntityActive("closewormdoor", false);
+	
+	SetDoorLocked("wiredoor01", true);
+	
+	SetDoorLockedProperties("wiredoor01", 
+				"10_machine_room","LockedFenceDoor",
+				"interact_locked_gate",
+				true);
+
+	SetJointControllerActive("slidingdoor01_joint1","closed", false);
+	SetJointControllerActive("slidingdoor01_joint1","opened", false);
+	SetObjectInteractMode("slidingdoor01","Grab");
+	
+	SetGameEntityActive("worm1", false);
+	SetGameEntityActive("wormcoll01",false);
+	SetGameEntityActive("wormcoll02",false);
+	SetGameEntityActive("wormcoll03",false);
+	
+	SetParticleSystemActive("vomit01", false);
+	
+	AddUseCallback("saw01", "s01rag", "UseSawOnCorpse");
+	
+	AddUseCallback("saw01", "wiredoor01", "UseSawOnDoor");
+	AddUseCallback("saw01", "rudlock01", "UseSawOnDoor");
+	
+	SetupForceArea("forcehole", 20, 20,2, 50, true, false, true, false);
+	SetGameEntityActive("forcehole",false);
+	
+	SetupForceArea("playeroutofhole", 20, 200,
+					  5, 200, 
+					  true, false, 
+					  false, true);
+	SetGameEntityActive("playeroutofhole",false);
+		
+	
+	//LIGHT INIT
+	SetLampLit("vlight", false, false);
+	SetLampLit("vterminal", false, false);
+	SetLampLit("machineroomlamp04", false, false);
+	SetLampLit("machineroomlamp09", false, false);
+	SetLampLit("handscan01", false, false);
+	
+	SetLight3DFlicker("sparklight",
+                          0,0, 0, 0,
+                          0,		//radius
+                          0.3, 1.6,
+                          "electric_spark","particle_spark_broken_light", 	//on sound and ps
+                          0.5, 1.3,
+                          "","", 	//off sound and ps
+                          false,		//fade
+                          2.2, 1.8);	//Fade time on/off
+	SetLight3DFlickerActive("sparklight", true);
+	
+	SetLight3DFlicker("fireLight",
+                          0.8,0.767, 0.695, 0.7,
+                          2.9,		//radius
+                          0.1, 0.6,
+                          "","", 	//on sound and ps
+                          0.1, 0.3,
+                          "","", 	//off sound and ps
+                          true,		//fade
+                          2.2, 1.8);	//Fade time on/off
+	SetLight3DFlickerActive("fireLight", true);
+	
+	SetLight3DFlicker("deathlight",
+                          0.7,0.7, 1, 1,
+                          3,		//radius
+                          0.1, 0.2,
+                          "","", 	//on sound and ps
+                          0.1, 0.2,
+                          "10_electric_loop","particle_spark_death", 	//off sound and ps
+                          false,		//fade
+                          2.2, 1.8);	//Fade time on/off
+	SetLight3DFlickerActive("deathlight", false);
+	
+	
+	//LINK INIT
+	SetupLinkLockedProp("link02","interact_locked_metal_door","10_machine_room","LockedDoorInteract");
+		SetLinkLocked("link02", true);
+	
+	SetupLinkLockedProp("link01","","10_machine_room","LockedDoorTo07Interact");
+		SetLinkLocked("link01", true);
+		
+	SetupLink(	"link01", //Link name
+				"level07_residental_corridors.dae", //New map
+				"link04", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"loadscreen_corridor.jpg");
+	
+	//TEXT INIT
+	SetGameEntityDescriptionOnceTrans("valve","10_machine_room","DescValve");
+	SetGameEntityDescriptionOnceTrans("vlight","10_machine_room","DescVLight");
+	SetGameEntityDescriptionOnceTrans("vterminal","10_machine_room","DescTerminal");
+	SetGameEntityDescriptionOnceTrans("rod01","10_machine_room","DescRod");
+	SetGameEntityDescriptionOnceTrans("rod01backup","10_machine_room","DescRod");
+	SetGameEntityDescriptionOnceTrans("slidingdoor01","10_machine_room","DescWormDoor");
+	SetGameEntityDescriptionOnceTrans("s01rag","10_machine_room","DescCorpse");
+	SetGameEntityDescriptionOnceTrans("lever01","10_machine_room","DescWormLever");
+	SetGameEntityDescriptionOnceTrans("cable01","10_machine_room","DescWormCable");
+	SetGameEntityDescriptionOnceTrans("handscan01","10_machine_room","DescHandPanel");
+	SetGameEntityDescriptionOnceTrans("descmachine","10_machine_room","DescMachine");
+	
+	SetGameEntityDescriptionOnceTrans("hole","10_machine_room","DescHole");
+	SetGameEntityDescriptionOnceTrans("engine","10_machine_room","DescEngine");
+	SetGameEntityDescriptionOnceTrans("burning","10_machine_room","DescBurning");
+	
+	//VARIABLES
+	CreateLocalVar("WormReadyToDie",0);//Check if the cable is broken.
+	CreateLocalVar("wormsounds",0);	//Play sounds and effects from different areas when worm coming.
+	CreateLocalVar("CurrentWormHole",0); //The Hole which the worm will pop out from next.
+	CreateLocalVar("WormAttackHole",-1); //Sets which area that the attack will cover.
+	CreateLocalVar("CableBroken",0); //If cable is broken,
+	CreateLocalVar("eventcount",0); //Count for worm event
+	CreateLocalVar("introcount",0); //Count for worm intro event
+	CreateLocalVar("wormintrohole",0); //The hole the worm pops out from in the intro event.
+	CreateLocalVar("FirstRod", 0);	//Only flip the bar back if player managed to drop down both.
+	CreateLocalVar("HandScanning", 0);//If Hand is scanning i worm room.
+	
+	RemoveNotebookTask("07GasCorridor");
+	
+	AutoSave();
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	StopGameMusic(0.5,0);
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+}
+
+
+
+

@@ -1,0 +1,1285 @@
+//////////////////////
+/*CALLBACK FUNCTIONS*/
+
+
+/////////////////////
+//START THE KEY BOX//
+void BreakKeyBox(string asEntity)
+{
+	StartScreenShake(0.02f, 0.01f,1,2);
+	
+	CreateTimer("addteleport", 0.2f,"AddTeleport", false);
+}
+void AddTeleport(string asTimer)
+{
+	AddEntityCollideCallback("Enter", "keybox01_broken_key0301", "capouf", "TeleportObject");
+}
+void ExplodeKeyBox(string asParent, string asChild)
+{
+	SetEntityHealth("keybox01", 0);
+}
+//STOP THE KEY BOX//
+////////////////////
+
+
+/////////////////////////
+//START ANTI GRAV UNITS//
+/*Push button on control panel and change gravity unit depending on stick position
+ */
+void InteractControlButton1(bool abActive)
+{
+	PlayGuiSound("interact_button_on", 0.7f);
+	
+	if(abActive)
+	{
+		SetLampLit("button2", false, false);
+		SetLampLit("button3", false, false);
+		
+		switch(GetLocalVar("WhatPos"))
+		{
+		case 1:
+			ActivateGravArea("grav1", 1);
+		break;
+		case 2:
+			ActivateGravArea("grav2", 1);
+		break;
+		case 3:
+			ActivateGravArea("grav3", 1);
+		break;
+		}
+	}
+	else
+	{
+	
+	}
+}
+void InteractControlButton2(bool abActive)
+{
+	PlayGuiSound("interact_button_on", 0.7f);
+	
+	if(abActive)
+	{
+		SetLampLit("button1", false, false);
+		SetLampLit("button3", false, false);
+		
+		switch(GetLocalVar("WhatPos"))
+		{
+		case 1:
+			ActivateGravArea("grav1", 2);
+		break;
+		case 2:
+			ActivateGravArea("grav2", 2);
+		break;
+		case 3:
+			ActivateGravArea("grav3", 2);
+		break;
+		}
+	}
+	else
+	{
+	
+	}
+}
+void InteractControlButton3(bool abActive)
+{
+	PlayGuiSound("interact_button_on", 0.7f);
+	
+	if(abActive)
+	{
+		SetLampLit("button1", false, false);
+		SetLampLit("button2", false, false);
+		
+		switch(GetLocalVar("WhatPos"))
+		{
+		case 1:
+			ActivateGravArea("grav1", 3);
+		break;
+		case 2:
+			ActivateGravArea("grav2", 3);
+		break;
+		case 3:
+			ActivateGravArea("grav3", 3);
+		break;
+		}
+	}
+	else
+	{
+		
+	}
+}
+/*Stick stick at area for each gravity unit
+ */
+void StickStick(string asArea, string asBody)
+{
+	if(StringContains(asBody,"HandleShape"))
+	{
+		AllowAttachment();
+		
+		PlayGuiSound("key_turn_back", 0.8f);
+		
+		SetLampLit("button1", false, false);
+		SetLampLit("button2", false, false);
+		SetLampLit("button3", false, false);
+		
+		if(asArea == "pos1")
+			SetLocalVar("WhatPos", 1);
+		else if(asArea == "pos2")
+			SetLocalVar("WhatPos", 2);
+		else
+			SetLocalVar("WhatPos", 3);
+	}
+}
+void UnstickStick(string asArea, string asBody)
+{
+	
+}
+/*Set the gravity unit to output effect depending on what button pressed and what unit by stick position
+ */
+void ActivateGravArea(string asPos, int iStrength)
+{
+	SetGameEntityActive(asPos, true);	
+	SetLampLit("anti"+asPos, true, true);
+	
+	for(int i=1;i<=3;i++)
+	{
+		SetParticleSystemActive("anti"+asPos+"_particle0"+i, false);
+		
+		FadeOutSoundEntity("anti"+asPos, 4);
+	}
+	
+	SetParticleSystemActive("anti"+asPos+"_particle0"+iStrength, true);
+	
+	CreateSoundEntityAt("Entity","anti"+asPos, "anti"+asPos, "exp03_grav"+iStrength);
+	
+	MoveEntityToArea(asPos, asPos+iStrength,0.5,0.5f,0.5f," ");
+}
+/*Change the mass of object to make it more stable
+ */
+void CrateEnterGravity(string asParent, string asChild)
+{
+	//SetBodyProperty(asParent, "Mass", 100);
+}
+void CrateLeaveGravity(string asParent, string asChild)
+{
+	//SetBodyProperty(asParent, "Mass", 18);
+}
+
+//STOP ANTI GRAV UNITS//
+////////////////////////
+
+////////////////////////
+//START MOVE PLATFORMS//
+/*Move the platforms back and forth in sync
+ */
+void MovePlatforms(string asEntity)
+{
+	AddLocalVar("CountArrival", 1);
+	
+	StopSoundEntity(asEntity+"_engine", true);
+	
+	if(GetLocalVar("CountArrival") == 5)
+		for(int i=1;i<=5;i++)
+		{
+			MoveEntityToArea("platform0"+i, "ps"+i,1,1,0.3f,"MovePlatformsBack");
+			
+			CreateTimer("platform0"+i+"_engine", 0.1f+RandFloat(0.0,0.3f),"PlayMove", false);
+		}
+}
+void MovePlatformsBack(string asEntity)
+{
+	AddLocalVar("CountArrival", -1);
+	
+	StopSoundEntity(asEntity+"_engine", true);
+	
+	if(GetLocalVar("CountArrival") == 0)
+		for(int i=1;i<=5;i++)
+		{
+			MoveEntityToArea("platform0"+i, "pe"+i,1,1,0.3f,"MovePlatforms");
+
+			CreateTimer("platform0"+i+"_engine", 0.1f+RandFloat(0.0,0.3f),"PlayMove", false);
+		}
+}
+void PlayMove(string asTimer)
+{
+	if(GetLocalVar("EloffTalking") == 0)
+		PlaySoundEntity(asTimer, true);
+}
+void PlayMoveBack(string asTimer)
+{
+	if(GetLocalVar("EloffTalking") == 0)
+		PlaySoundEntity(asTimer, true);
+}
+//STOP MOVE PLATFORMS//
+///////////////////////
+
+
+////////////////////
+//START THE BRIDGE//
+/*When bottle breaks spawn a new one in the spawn machine
+ */
+void BottleBreak(string asEntity)
+{
+	if(asEntity == "bottlex1" || asEntity == "bottlex2")
+	{
+		StartScreenShake(0.005f, 0.01f,0.2f,0.4f);
+		
+		CreateSoundEntityAt("Entity", asEntity, asEntity, "exp03_bottle");
+		
+		return;
+	}
+	
+	CreateTimer("spawn", 0.35f,"SpawnBottle", false);
+
+	StartScreenShake(0.005f, 0.01f,0.2f,0.4f);
+	
+	CreateSoundEntityAt("Entity", asEntity, asEntity, "exp03_bottle");
+	
+	for(int i=1;i<=4;i++)
+		DestroyTimer("selfexplode"+i);
+}
+/*Delay with time or else infinite explosion looop if bottle break in spawn area
+ */
+void SpawnBottle(string asTimer)
+{
+	SetLampLit("blight", true, true);
+	
+	AddLocalVar("Bottle", 1);
+	
+	SetLocalVar("SpawnEnabled", 1);
+	
+	CreateEntityAtArea("bottle"+GetLocalVar("Bottle"),"level03_ketchup_bottle.ent", "spawnbottle");
+	
+	CreateSoundEntity("spawnbottle", "exp03_spawn","spawnbottle");
+
+	AddEntityCallback("OnBreak", "bottle"+GetLocalVar("Bottle"), "BottleBreak");
+	
+	AddEntityCollideCallback("Enter", "bottle"+GetLocalVar("Bottle"), "breakbridge", "BottleInArea");
+	AddEntityCollideCallback("Leave", "bottle"+GetLocalVar("Bottle"), "closespawn", "CloseSpawn");
+	AddEntityCollideCallback("Enter", "bottle"+GetLocalVar("Bottle"), "breaklever", "BottleInLeverArea");
+	AddEntityCollideCallback("Enter", "bottle"+GetLocalVar("Bottle"), "keybox01", "ExplodeKeyBox");
+	AddEntityCollideCallback("Enter", "bottle"+GetLocalVar("Bottle"), "capouf", "TeleportObject");
+	
+	SetGameEntityDescriptionOnceTrans("bottle"+GetLocalVar("Bottle"),"level03","DescKetchup");
+}
+/*Make bridge fall down when bottle in area for hook lock
+ */
+void BottleInArea(string asParent, string asChild)
+{
+	PlayGameMusic("Penumbra_BP_PS6", 0.8f,1,false, 5);
+	
+	SetEntityHealth(asParent,0);
+	
+	//SetLeverStuck("lever01",0);
+	
+	BreakJoint("bridge01_joint2");
+	
+	StartScreenShake(0.005f, 0.1f,0.2f,0.4f);
+	
+	CreateSoundEntity(asChild, "break_metal_lock", asChild);
+	
+	SetGameEntityActive("bcollider", false);
+	SetGameEntityActive(asChild, false);
+}
+void ContainerInArea(string asParent, string asChild)
+{
+	PlayGameMusic("Penumbra_BP_PS6", 0.8f,1,false, 5);
+	
+	SetEntityHealth(asParent,0);
+	
+	//SetLeverStuck("lever01",0);
+	
+	BreakJoint("bridge01_joint2");
+	
+	StartScreenShake(0.005f, 0.1f,0.2f,0.4f);
+	
+	CreateSoundEntity(asChild, "break_metal_lock", asChild);
+	
+	SetGameEntityActive("bcollider", false);
+	SetGameEntityActive(asChild, false);
+}
+/*Effects for when bridge impacts on ground
+ */
+void BridgeInArea(string asParent, string asChild)
+{
+	CreateParticleSystem("impactbridge","particle_dust_impact_exp","impactbridge",1,1,1);
+	
+	CreateSoundEntity("impactbridge", "break_metal_door", "impactbridge");
+	
+	StartScreenShake(0.01f, 0.1f,0.3f,0.5f);
+	
+	SetGameEntityDescriptionOnceTrans("bridge01"," "," ");
+	
+	SetGameEntityActive(asChild, false);
+	
+	AutoSave();
+}
+/*When bottle moved out of spawn, close the lid
+ */
+void CloseSpawn(string asParent, string asChild)
+{
+	SetJointControllerActive("respawn01_joint01","up", false);
+	SetJointControllerActive("respawn01_joint01","down", true);
+	
+	CreateTimer("selfexplode1", 54,"SelfExplode", false);
+	CreateTimer("selfexplode2", 56,"SelfExplode", false);
+	CreateTimer("selfexplode3", 58,"SelfExplode", false);
+	CreateTimer("selfexplode4", 60,"SelfExplode", false);
+	
+	CreateSoundEntity("spawnbottle", "door_air_closing","spawnbottle");
+	
+	SetLampLit("blight", false, false);
+}
+void SelfExplode(string asTimer)
+{
+	if(asTimer == "selfexplode1" || asTimer == "selfexplode2" || asTimer == "selfexplode3")
+		PlayGuiSound("19_alarm", 0.7f);
+	else
+		SetEntityHealth("bottle"+GetLocalVar("Bottle"),0);
+}
+/*Open the spawn when player close
+ */
+void OpenSpawn(string asParent, string asChild)
+{
+	if(GetLocalVar("SpawnEnabled") == 1)
+	{
+		SetJointControllerActive("respawn01_joint01","down", false);
+		SetJointControllerActive("respawn01_joint01","up", true);
+	
+		CreateSoundEntity("spawnbottle", "door_air_opening","spawnbottle");
+		CreateParticleSystem("spawnbottle", "particle_spawn_exp.ps", "spawnbottle", 1, 1, 1);
+		
+		SetLocalVar("SpawnEnabled", 0);
+	}
+}
+//STOP THE BRIDGE//
+///////////////////
+
+
+///////////////////////
+//START THE CONTAINER//
+void PullContainerLever(string asName, int alType, int alState)
+{
+	if(alState == 0) return;
+	
+	//Lever down
+	if(alState == 1)
+	{
+		//AddSubTitle("Max!",2.0);
+		if(GetLocalVar("LeverMoved") == 1)
+		{
+			SetGameEntityActive("breaklever", false);
+			SetGameEntityActive("breaklever1", false);
+			
+			MoveEntityToArea("container01", "containerup",0.5f,0.5f,0.1f,"ChangeContainer");
+				
+			if(GetLocalVar("SoundFix") == 1)
+				PlaySoundEntity("scont", true);
+			
+			SetJointControllerActive("lever01_joint1","up", false);
+			SetJointControllerActive("lever01_joint1","down", true);
+
+			SetLeverStuck("lever01",1);
+			
+			SetLocalVar("LeverMoved", 0);
+			
+			SetLocalVar("SoundFix", 1);
+		}
+	}
+	
+	//Lever up
+	else if(alState == -1)
+	{
+		//AddSubTitle("Min!",2.0);
+		if(GetLocalVar("LeverMoved") == 0)
+		{
+			SetJointProperty("container02_joint02", "MaxLimit", 1);
+			
+			SetGameEntityActive("breaklever", false);	
+			SetGameEntityActive("breaklever1", false);
+			
+			SetGameEntityActive("container02", false);	
+			SetGameEntityActive("container01", true);	
+			
+			MoveEntityToArea("container01", "containerdown",0.5f,0.5f,0.1f,"UnStuckLever");
+				
+			if(GetLocalVar("SoundFix") == 1)
+				PlaySoundEntity("scont", true);
+			
+			SetJointControllerActive("lever01_joint1","down", false);
+			SetJointControllerActive("lever01_joint1","up", true);
+		
+			SetLeverStuck("lever01",-1);
+			
+			SetLocalVar("LeverMoved", 1);
+			
+			SetLocalVar("SoundFix", 1);
+		}
+	}
+}
+void ChangeContainer(string asEntity)
+{
+	SetGameEntityActive("breaklever", true);
+	SetGameEntityActive("breaklever1", true);
+	
+	SetGameEntityActive("container01", false);	
+	SetGameEntityActive("container02", true);	
+		
+	SetJointProperty("container02_joint02", "MaxLimit", 90);
+	
+	StartScreenShake(0.015f, 0,0.2f,0.4f);
+	
+	StopSoundEntity("scont", true);
+
+	SetLeverStuck("lever01",0);
+}
+void UnStuckLever(string asEntity)
+{			
+	SetGameEntityActive("breaklever", true);
+	SetGameEntityActive("breaklever1", true);
+	
+	//SetGameEntityActive("bottlex1", true);
+	//SetGameEntityActive("bottlex2", true);
+	
+	StopSoundEntity("scont", true);
+	
+	SetLeverStuck("lever01",0);
+}
+/*Bottle in area by lever, break it and force lever down
+ */
+void BottleInLeverArea(string asParent, string asChild)
+{
+	//if(StringContains(asParent, "bottle"))
+		//SetEntityHealth(asParent,0);
+	
+	SetJointControllerActive("lever01_joint1","up", false);
+	SetJointControllerActive("lever01_joint1","down", true);
+}
+//STOP THE CONTAINER//
+//////////////////////
+
+//////////////////////////
+//START THE METAL LADDER//
+void StickStep(string asArea, string asBody)
+{
+	if(StringContains(asBody,"stepd"))
+	{
+		AllowAttachment();
+		
+		if(StringContains(asBody,"2"))
+		{
+			CreateTimer("stepd2", 0.3f,"SwitchSteps", false);
+			SetGameEntityDescriptionOnceTrans(asArea," "," ");
+		}
+		else	
+		{
+			CreateTimer("stepd4", 0.3f,"SwitchSteps", false);
+			SetGameEntityDescriptionOnceTrans(asArea," "," ");
+		}
+		
+		if(asArea == "stickstep02")
+			SetGameEntityActive("step02", true);
+		else
+			SetGameEntityActive("step04", true);	
+	}
+}
+void UnstickStep(string asArea, string asBody)
+{
+
+}
+void SwitchSteps(string asTimer)
+{
+	if(asTimer == "stepd2")
+		SetGameEntityActive("stepd2", false);
+	else
+		SetGameEntityActive("stepd4", false);
+}
+void LockMetalStep(string asJoint)
+{
+	PlayGuiSound("18_box_top", 0.5f);
+				   
+	if(asJoint == "step01_joint01")
+		SetBodyProperty("step01_stepShape", "Mass", 1000);
+	else if(asJoint == "step02_joint01")
+		SetBodyProperty("step02_stepShape", "Mass", 1000);
+	else if(asJoint == "step03_joint01")
+		SetBodyProperty("step03_stepShape", "Mass", 1000);
+	else
+		SetBodyProperty("step04_stepShape", "Mass", 1000);
+}
+//STOP THE METAL LADDER//
+/////////////////////////
+
+
+//////////////////////
+//START THE TELEPORT//
+void TeleportObject(string asParent, string asChild)
+{
+	PlayGuiSound("20_mix_ready", 1);
+	
+	StartScreenShake(0.05f, 0.02f,0.04f,0.1f);
+	
+	CreateParticleSystem("teleportparticle", "particle_odd_react_exp.ps", "teleportparticle",1,1,1);
+	CreateLightFlashAtArea("teleportparticle", 10,0.5,0.25,1, 1,0.25,1.75);
+	
+	if(GetLocalVar("Teleport") == 1)
+		TeleportEntityToArea(asParent, "teleport1", false, false, 0,0,0);
+	else if(GetLocalVar("Teleport") == 2)
+		TeleportEntityToArea(asParent, "teleport2", false, false, 0,0,0);
+	else
+		TeleportEntityToArea(asParent, "teleport3", false, false, 0,0,0);
+}
+void PlayerInteractButton(string asEntity)
+{
+	PlayGuiSound("key_turn_back", 0.7f);
+	
+	if((asEntity == "b0101" || asEntity == "b0201" || asEntity == "b0301") && GetLocalVar("Teleport") != 1)
+	{
+		for(int i=1;i<=3;i++)
+			for(int j=1;j<=3;j++)
+				SetLampLit("l0"+i+"0"+j, false, false);
+			
+		for(int i=1;i<=3;i++)
+			SetLampLit("l0"+i+"01", true, false);
+		
+		PlayGuiSound("20_mix_success", 0.78f);
+		
+		CreateParticleSystem("teleport1", "particle_odd_exit_exp.ps", "teleport1",1,1,1);
+		
+		KillParticleSystem("teleport2");
+		KillParticleSystem("teleport3");
+			
+		SetLocalVar("Teleport", 1);
+	}
+	else if((asEntity == "b0102" || asEntity == "b0202" || asEntity == "b0302") && GetLocalVar("Teleport") != 2)
+	{
+		for(int i=1;i<=3;i++)
+			for(int j=1;j<=3;j++)
+				SetLampLit("l0"+i+"0"+j, false, false);
+				
+		for(int i=1;i<=3;i++)
+			SetLampLit("l0"+i+"02", true, false);
+		
+		PlayGuiSound("20_mix_success", 0.78f);
+		
+		CreateParticleSystem("teleport2", "particle_odd_exit_exp.ps", "teleport2",1,1,1);
+		
+		KillParticleSystem("teleport1");
+		KillParticleSystem("teleport3");
+			
+		SetLocalVar("Teleport", 2);
+	}
+	else if((asEntity == "b0103" || asEntity == "b0203" || asEntity == "b0303") && GetLocalVar("Teleport") != 3)
+	{
+		for(int i=1;i<=3;i++)
+			for(int j=1;j<=3;j++)
+				SetLampLit("l0"+i+"0"+j, false, false);
+				
+		for(int i=1;i<=3;i++)
+			SetLampLit("l0"+i+"03", true, false);
+			
+		PlayGuiSound("20_mix_success", 0.78f);
+		
+		CreateParticleSystem("teleport3", "particle_odd_exit_exp.ps", "teleport3",1,1,1);
+		
+		KillParticleSystem("teleport2");
+		KillParticleSystem("teleport1");
+			
+		SetLocalVar("Teleport", 3);
+	}
+	else
+	{
+		AddSubTitleTrans("level03", "EventAlreadySetTeleport", 3);
+	}
+}
+void StopCount(string asParent, string asChild)
+{
+	SetGameEntityActive("countstupidteleports", false);
+}
+void StartCount(string asParent, string asChild)
+{
+	SetGameEntityActive("countstupidteleports", true);
+}
+void TeleportObjectFaultEnter(string asParent, string asChild)
+{
+	SetLocalVar(asParent, 1);
+	
+	AddLocalVar("HowManyBoxes", 1);
+	
+	if(GetLocalVar("HowManyBoxes") > 3)
+	{
+		for(int i=1;i<=14;i++)	if(GetLocalVar("cratex0"+i) == 1)
+		{
+			CreateTimer("cratex0"+i, 0.2f+RandFloat(0.8f,1.8f),"SpawnOutAgain", false);
+			SetLocalVar("cratex0"+i, 0);
+		}
+		
+		PlayGuiSound("09_pitch", 0.8f);
+		
+		StartScreenShake(0.3f, 0,0.2f,0);
+	}
+}
+void TeleportObjectFaultLeave(string asParent, string asChild)
+{
+	SetLocalVar(asParent, 0);
+	
+	AddLocalVar("HowManyBoxes", -1);
+}
+void SpawnOutAgain(string asTimer)
+{
+	TeleportEntityToArea(asTimer, "teleport"+RandInt(1,2), true, true, 0,0,0);	
+}
+//STOP THE TELEPORT//
+/////////////////////
+
+
+//////////////////////////////////
+//START NARRATOR & EMINISS VOICE//
+void InteractComScreen(string asEntity)
+{
+	PlayGuiSound("interact_projector_on", 0.5f);
+	
+	if(GetLocalVar("ComInteract") == 0)
+	{			
+		SetLight3DFlickerActive("comlight",false);
+		SetLight3DVisible("comlight", false);	
+		
+		AddRadioMessageAtPos(" ", " ","general_speaker_noise"+RandInt(1,3)+".ogg", "comarea", 0.5f,12);
+		AddRadioMessageAtPos("voice_narrator", "narrator.03.01.01","voice_narrator_03_01_01.ogg", "comarea", 0.5f,12);
+		AddRadioMessageAtPos(" ", " ","voice_narrator_03_01_01_rewind.ogg", "comarea", 0.5f,12);
+		
+		SetRadioOnEndCallback("NarratorOver");
+		
+		SetLocalVar("ComInteract", 1);
+		
+		SetGameEntityDescriptionOnceTrans("comscreen","","");
+		
+		RemoveEntityCallback("PlayerInteract","comscreen");
+	}
+	else
+	{
+		SetLight3DFlickerActive("comlight",false);
+		SetLight3DVisible("comlight", false);	
+		
+		AddRadioMessageAtPos(" ", " ","general_speaker_noise"+RandInt(1,3)+".ogg", "comarea", 0.5f,12);
+		AddRadioMessageAtPos("voice_narrator", "narrator.03.02.01","voice_narrator_03_02_01.ogg", "comarea", 0.5f,12);
+		
+		RemoveEntityCallback("PlayerInteract","comscreen");
+	}
+}
+void NarratorOver()
+{
+	SetLight3DFlickerActive("comlight",true);
+	SetLight3DVisible("comlight", true);	
+	
+	AddEntityCallback("PlayerInteract","comscreen","InteractComScreen");
+}
+void PlayRadioEminiss(string asParent, string asChild)
+{
+	AddRadioMessage(" ", " ","item_radio_noise3.ogg");
+	AddRadioMessage("voice_eminiss", "eminiss.03.01.01","voice_eminiss_03_01_01.ogg");
+	AddRadioMessage("voice_eminiss", "eminiss.03.01.02","voice_eminiss_03_01_02.ogg");
+	AddRadioMessage("voice_eminiss", "eminiss.03.01.03","voice_eminiss_03_01_03.ogg");
+	
+	RemoveEntityCollideCallback("Enter", "Player", "radio1");
+	
+	AutoSave();
+}
+void DoAutoSave(string asParent, string asChild)
+{
+	SetGameEntityActive(asChild, false);
+	AutoSave();
+}
+//STOP NARRATOR & EMINISS VOICE//
+/////////////////////////////////
+
+void EnterOptimisation(string asParent, string asChild)
+{
+	if(asChild == "startopt")
+	{
+		SetSectorPortalActive("F4", 2, false);
+		
+	}
+	else if(asChild == "endopt")
+	{
+		SetSectorPortalActive("F3", 1, false);
+		SetSectorPortalActive("F3", 2, false);
+		SetSectorPortalActive("F3", 3, false);
+	}
+	else if(asChild == "endopt2")
+	{
+		SetSectorPortalActive("F4", 1, false);
+		
+		SetMeshActive("IronGate_noshadow", false);
+		SetMeshActive("polySurface18046_noshadow", false);
+		SetMeshActive("polySurface18056", false);
+		SetMeshActive("noshadow_polySurface18055", false);
+		SetMeshActive("pipe", false);
+		SetMeshActive("polySurface18052_noshadow", false);
+		SetMeshActive("polySurface18053_noshadow", false);
+
+		SetGameEntityActive("speaker03", false);
+		SetGameEntityActive("florescent010", false);
+		SetGameEntityActive("wlight011", false);
+	}
+	else if(asChild == "endopt3")
+	{
+		SetSectorPortalActive("F2", 1, false);
+		SetSectorPortalActive("TOP", 2, false);
+		
+		SetGameEntityActive("speaker02", false);
+		SetGameEntityActive("packing01", false);
+		SetGameEntityActive("lever01", false);
+		SetGameEntityActive("propellerlarge01", false);
+		SetGameEntityActive("filecabinet01", false);
+		SetGameEntityActive("filecabinet02", false);
+		SetGameEntityActive("thing05", false);
+		SetGameEntityActive("radiator01", false);
+		SetGameEntityActive("packing09", false);
+		SetGameEntityActive("packing010", false);
+		SetGameEntityActive("packing011", false);
+		SetGameEntityActive("wlight013", false);
+		SetGameEntityActive("speaker05", false);
+		
+		SetMeshActive("noshadow_polySurface1206", false);
+		SetMeshActive("noshadow_polySurface1198", false);
+		SetMeshActive("pCube39_noshadow", false);
+		SetMeshActive("IronGa3te_noshadow", false);
+		SetMeshActive("noshadow_polySurface1190", false);
+		SetMeshActive("noshadow_polySurface1182", false);
+		SetMeshActive("IronG1ate_noshadow", false);
+		SetMeshActive("polySurface1132", false);
+		SetMeshActive("polySurface1127", false);
+		SetMeshActive("polySurface1134", false);
+		SetMeshActive("polySurface1135", false);
+		SetMeshActive("polySurface1133", false);
+		SetMeshActive("noshadow_polySurface18078", false);
+		SetMeshActive("polySurface18081", false);
+		SetMeshActive("noshadow_polySurface18080", false);
+		SetMeshActive("polySurface18047_noshadow", false);
+	}
+	else if(asChild == "startopt2")
+	{
+		SetSectorPortalActive("F2", 2, false);
+	}
+	else if(asChild == "startopt3")
+	{
+		SetGameEntityActive("cont01", false);
+		SetGameEntityActive("button1", false);
+		SetGameEntityActive("button2", false);
+		SetGameEntityActive("button3", false);
+		SetGameEntityActive("electronics03", false);
+		SetGameEntityActive("antigrav1", false);
+		SetGameEntityActive("antigrav2", false);
+		SetGameEntityActive("antigrav3", false);
+		SetGameEntityActive("wlight012", false);
+		SetGameEntityActive("packing02", false);
+		SetGameEntityActive("packing03", false);
+		SetGameEntityActive("packing012", false);
+		SetGameEntityActive("packing013", false);
+		SetGameEntityActive("packing014", false);
+		SetGameEntityActive("speaker01", false);
+		SetGameEntityActive("florescent02", false);
+		SetGameEntityActive("florescent03", false);
+		SetGameEntityActive("pipe01", false);
+		
+		SetMeshActive("polySurface18069", false);
+		SetMeshActive("noshadow_polySurface18068", false);
+		SetMeshActive("IronGa2te_noshadow", false);
+		SetMeshActive("IronGate_noshadow", false);
+	}
+	else if(asChild == "startopt4")
+	{
+		SetSectorPortalActive("F3", 4, false);
+	}
+	else if(asChild == "startopt5")
+	{
+		SetSectorPortalActive("F1", 1, false);
+	}
+}
+void LeaveOptimisation(string asParent, string asChild)
+{
+	if(asChild == "startopt")
+	{
+		SetSectorPortalActive("F4", 2, true);
+		
+	}
+	else if(asChild == "endopt")
+	{
+		SetSectorPortalActive("F3", 1, true);
+		SetSectorPortalActive("F3", 2, true);
+		SetSectorPortalActive("F3", 3, true);
+	}
+	else if(asChild == "endopt2")
+	{
+		SetSectorPortalActive("F4", 1, true);
+		
+		SetMeshActive("IronGate_noshadow", true);
+		SetMeshActive("polySurface18046_noshadow", true);
+		SetMeshActive("polySurface18056", true);
+		SetMeshActive("noshadow_polySurface18055", true);
+		SetMeshActive("pipe", true);
+		SetMeshActive("polySurface18052_noshadow", true);
+		SetMeshActive("polySurface18053_noshadow", true);
+
+		SetGameEntityActive("speaker03", true);
+		SetGameEntityActive("florescent010", true);
+		SetGameEntityActive("wlight011", true);
+	}
+	else if(asChild == "endopt3")
+	{
+		SetSectorPortalActive("F2", 1, true);
+		SetSectorPortalActive("TOP", 2, true);
+		
+		SetGameEntityActive("speaker02", true);
+		SetGameEntityActive("packing01", true);
+		SetGameEntityActive("lever01", true);
+		SetGameEntityActive("propellerlarge01", true);
+		SetGameEntityActive("filecabinet01", true);
+		SetGameEntityActive("filecabinet02", true);
+		SetGameEntityActive("thing05", true);
+		SetGameEntityActive("radiator01", true);
+		SetGameEntityActive("packing09", true);
+		SetGameEntityActive("packing010", true);
+		SetGameEntityActive("packing011", true);
+		SetGameEntityActive("wlight013", true);
+		SetGameEntityActive("speaker05", true);
+		
+		SetMeshActive("noshadow_polySurface1206", true);
+		SetMeshActive("noshadow_polySurface1198", true);
+		SetMeshActive("pCube39_noshadow", true);
+		SetMeshActive("IronGa3te_noshadow", true);
+		SetMeshActive("noshadow_polySurface1190", true);
+		SetMeshActive("noshadow_polySurface1182", true);
+		SetMeshActive("IronG1ate_noshadow", true);
+		SetMeshActive("polySurface1132", true);
+		SetMeshActive("polySurface1127", true);
+		SetMeshActive("polySurface1134", true);
+		SetMeshActive("polySurface1135", true);
+		SetMeshActive("polySurface1133", true);
+		SetMeshActive("noshadow_polySurface18078", true);
+		SetMeshActive("polySurface18081", true);
+		SetMeshActive("noshadow_polySurface18080", true);
+		SetMeshActive("polySurface18047_noshadow", true);
+	}
+	else if(asChild == "startopt2")
+	{
+		SetSectorPortalActive("F2", 2, true);
+	}
+	else if(asChild == "startopt3")
+	{
+		SetGameEntityActive("cont01", true);
+		SetGameEntityActive("button1", true);
+		SetGameEntityActive("button2", true);
+		SetGameEntityActive("button3", true);
+		SetGameEntityActive("electronics03", true);
+		SetGameEntityActive("antigrav1", true);
+		SetGameEntityActive("antigrav2", true);
+		SetGameEntityActive("antigrav3", true);
+		SetGameEntityActive("wlight012", true);
+		SetGameEntityActive("packing02", true);
+		SetGameEntityActive("packing03", true);
+		SetGameEntityActive("packing012", true);
+		SetGameEntityActive("packing013", true);
+		SetGameEntityActive("packing014", true);
+		SetGameEntityActive("speaker01", true);
+		SetGameEntityActive("florescent02", true);
+		SetGameEntityActive("florescent03", true);
+		SetGameEntityActive("pipe01", true);
+		
+		SetMeshActive("polySurface18069", true);
+		SetMeshActive("noshadow_polySurface18068", true);
+		SetMeshActive("IronGa2te_noshadow", true);
+		SetMeshActive("IronGate_noshadow", true);
+	}
+	else if(asChild == "startopt4")
+	{
+		SetSectorPortalActive("F3", 4, true);
+	}
+	else if(asChild == "startopt5")
+	{
+		SetSectorPortalActive("F1", 1, true);
+	}
+}
+void PlayMusic(string asParent, string asChild)
+{
+	SetGameEntityActive(asChild, false);
+	
+	PlayGameMusic("Penumbra_BP_A2", 1,0.2,false, 5);
+}
+void IntroScene(string asTimer)
+{
+	if(asTimer == "intro1")
+	{
+		//SetLampLit("antigrav1", true, true);
+		//SetParticleSystemActive("antigrav1_particle03", true);
+		
+		FadeIn(1);
+		SetPlayerActive(false);
+		SetWideScreenActive(true);
+		StartPlayerLookAt("look2", 0.10, 0.10);
+		
+		SetupDepthOfField(0.5, 1,2);
+		SetDepthOfFieldActive(true, 0.1);
+	}
+	else if(asTimer == "intro2")
+	{
+		SetDepthOfFieldActive(false, 12);
+		
+		FadeInSoundEntity("amb1", 0.1);
+		FadeInSoundEntity("amb2", 0.1);
+	}
+	else if(asTimer == "intro3")
+	{
+		StartPlayerLookAt("look1", 5, 5);
+		SetPlayerPose("Stand", false);
+		
+		//SetLampLit("antigrav1", false, false);
+		//SetParticleSystemActive("antigrav1_particle03", false);
+		
+		FadeLight3D("pointLight1", 0,0,0,0,0,1);
+	}
+	else if(asTimer == "intro4")
+	{
+		StopPlayerLookAt();
+		SetPlayerActive(true);
+		SetWideScreenActive(false);
+		
+		SetLeverStuck("lever01",0);
+		
+		AutoSave();
+	}
+}
+
+void EloffDoneSoundsBack()
+{
+	SetLocalVar("EloffTalking", 0);
+}
+		
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	// ---- LEVEL INIT ---- //
+	GiveItem("flare01","items_flare.ent", -1);
+	GiveItem("flare01","items_flare.ent", -1);
+	
+	SetMapGameNameTrans("SaveNames_exp", "level03");
+	
+	PlayGameMusic("Penumbra_BP_A13", 0.8f,0.1,true, 0);
+	
+	SetAmbientColor(0.12,0.11,0.115); // 0.0 till 1.0 R G B
+	SetSkyboxActive(true);
+	SetSkyboxColor(0.12,0.11,0.115,1);
+	
+	SetFogActive(true);
+	SetFogCulling(true);
+	SetFogProperties(5, 		//The distance at which fog start
+			15,  		//The distance at which fog has reach max intensity
+			0.12,0.11,0.115  	//Color of fog (r,g,b)
+					//Setting this to color of the skybox
+			);
+			
+	SetSectorProperties("OFFICE",	1.2, 1.2, 1.2);
+	SetSectorProperties("TOP",	0.8, 0.8, 0.8);
+	
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset039_Factory_LargeRoom.snv", 0.01f);
+	LinkSoundEnvToSector("OFFICE", "soundenvs/EnvPreset002_Room.snv", 0.01f,10);
+	LinkSoundEnvToSector("EXIT", "soundenvs/EnvPreset012_Hallway.snv", 0.01f,10);
+	
+	SetLampLit("wlight06", false, false);
+	SetLampLit("wlight09", false, false);
+	
+	//START OPTIMISATION
+	
+	SetSectorPortalActive("F2", 2, false);
+
+	//STOP OPTIMISATION
+	
+	bool intro=true;
+	if(intro)
+	{
+		StopSoundEntity("amb1", false);
+		StopSoundEntity("amb2", false);
+		
+		SetPlayerPose("Crouch", true);
+		StartPlayerLookAt("look1", 50, 50);
+		SetWideScreenActive(true);
+
+		FadeOut(0);
+		
+		CreateTimer("intro1", 0.01f,"IntroScene", false);
+		CreateTimer("intro2", 2,"IntroScene", false);
+		CreateTimer("intro3", 7,"IntroScene", false);
+		CreateTimer("intro4", 8,"IntroScene", false);
+	}
+	
+	// ---- PUZZLE INIT ---- //
+	AddEntityCollideCallback("Enter", "Player", "playmusic", "PlayMusic");
+	
+	AddBodyImpulse("infectdoor01_doorShape","world",-0.5,0,2);
+	
+	//SetLight3DOnlyAffectInSector("florescent01_pointLight1", false);
+	
+	AddEntityCollideCallback("Enter", "Player", "startopt", "EnterOptimisation");
+	AddEntityCollideCallback("Leave", "Player", "startopt", "LeaveOptimisation");
+	AddEntityCollideCallback("Enter", "Player", "startopt2", "EnterOptimisation");
+	AddEntityCollideCallback("Leave", "Player", "startopt2", "LeaveOptimisation");
+	AddEntityCollideCallback("Enter", "Player", "startopt3", "EnterOptimisation");
+	AddEntityCollideCallback("Leave", "Player", "startopt3", "LeaveOptimisation");
+	AddEntityCollideCallback("Enter", "Player", "startopt4", "EnterOptimisation");
+	AddEntityCollideCallback("Leave", "Player", "startopt4", "LeaveOptimisation");
+	AddEntityCollideCallback("Enter", "Player", "startopt5", "EnterOptimisation");
+	AddEntityCollideCallback("Leave", "Player", "startopt5", "LeaveOptimisation");
+	AddEntityCollideCallback("Enter", "Player", "endopt", "EnterOptimisation");
+	AddEntityCollideCallback("Leave", "Player", "endopt", "LeaveOptimisation");
+	AddEntityCollideCallback("Enter", "Player", "endopt2", "EnterOptimisation");
+	AddEntityCollideCallback("Leave", "Player", "endopt2", "LeaveOptimisation");
+	AddEntityCollideCallback("Enter", "Player", "endopt3", "EnterOptimisation");
+	AddEntityCollideCallback("Leave", "Player", "endopt3", "LeaveOptimisation");
+	
+	SetLight3DFlicker("comlight",
+		1,0,0,0, //Color
+		0.2, //Radius
+		0.1, 0.1, "general_comradio", "",
+		0.1, 0.1, "","",
+		true, 0.5,0.5);
+	SetLight3DFlickerActive("comlight",true);
+	
+	/*The key box
+	 */
+	AddEntityCallback("OnBreak","keybox01","BreakKeyBox");
+	
+	AddEntityCollideCallback("Enter", "bottle1", "keybox01", "ExplodeKeyBox");
+	AddEntityCollideCallback("Enter", "bottlex1", "keybox01", "ExplodeKeyBox");
+	AddEntityCollideCallback("Enter", "bottlex2", "keybox01", "ExplodeKeyBox");
+	 
+	/*The gravity machines
+	 */
+	for(int i=1;i<=3;i++)
+	{
+		SetLampLitChangeCallback("button"+i,"InteractControlButton"+i);
+		
+		SetLampLit("button"+i, false, false);
+		SetLampLit("antigrav"+i, false, false);
+		
+		SetParticleSystemActive("antigrav"+i+"_particle01", false);
+		SetParticleSystemActive("antigrav"+i+"_particle02", false);
+		SetParticleSystemActive("antigrav"+i+"_particle03", false);
+		
+		SetupStickArea("pos"+i, true,
+					false, false,
+					true, 0.3f,
+					"sound", "sound",
+					"particle", "particle",
+					"StickStick", "UnstickStick");
+		
+		SetGameEntityActive("grav"+i, false);	
+			
+		SetupForceArea("grav"+i,
+			15, 15,		//MaxForce, Constant
+			0.9f, 0,		//DestSpeed, MaxMass
+			true, false, 	//MulWithMass, ForceAtPoint (still not stable)
+			true , false); 	//Affect bodies, Affect Characters	
+		
+		/*for(int j=1;j<=14;j++)
+		{
+			AddEntityCollideCallback("Enter", "grav"+i, "cratex0"+j, "CrateEnterGravity");
+			AddEntityCollideCallback("Leave", "grav"+i, "cratex0"+j, "CrateLeaveGravity");
+		}*/
+	}
+	
+	/*The moving platforms
+	 */
+	for(int i=1;i<=5;i++)
+		MoveEntityToArea("platform0"+i, "pe"+i,1,1,0.3f,"MovePlatforms");
+	
+	/*The bridge
+	 */
+	AddEntityCallback("OnBreak", "bottle1", "BottleBreak");
+	AddEntityCallback("OnBreak", "bottlex1", "BottleBreak");
+	AddEntityCallback("OnBreak", "bottlex2", "BottleBreak");
+	AddEntityCollideCallback("Enter", "bottle1", "breakbridge", "BottleInArea");
+	AddEntityCollideCallback("Leave", "bottle1", "closespawn", "CloseSpawn");
+	AddEntityCollideCallback("Enter", "bottlex1", "breakbridge", "BottleInArea");
+	AddEntityCollideCallback("Leave", "bottlex1", "closespawn", "CloseSpawn");
+	AddEntityCollideCallback("Enter", "bottlex2", "breakbridge", "BottleInArea");
+	AddEntityCollideCallback("Leave", "bottlex2", "closespawn", "CloseSpawn");
+	
+	AddEntityCollideCallback("Enter", "container01", "breakbridge", "ContainerInArea");
+	
+	AddEntityCollideCallback("Enter", "bridge01", "impactbridge", "BridgeInArea");
+	AddEntityCollideCallback("Enter", "Player", "openspawn", "OpenSpawn");
+	
+	/*The container
+	 */		
+	StopSoundEntity("scont", false);
+	
+	SetLeverCallback("lever01","Enter", "PullContainerLever");
+	
+	AddEntityCollideCallback("Enter", "bottle1", "breaklever", "BottleInLeverArea");
+	AddEntityCollideCallback("Enter", "bottlex1", "breaklever", "BottleInLeverArea");
+	AddEntityCollideCallback("Enter", "bottlex2", "breaklever", "BottleInLeverArea");
+	
+	for(int i=1;i<=14;i++)
+		AddEntityCollideCallback("Enter", "cratex0"+i, "breaklever1", "BottleInLeverArea");
+		
+	for(int i=1;i<=12;i++)
+		AddEntityCollideCallback("Enter", "grayfolder0"+i, "breaklever1", "BottleInLeverArea");	
+		
+	SetGameEntityActive("container01", false);	
+
+	CreateBeam("beam1", "beam_level03_container", "contbeam1", "contbeamend1");
+	
+	/*The metal ladder
+	 */
+	SetupStickArea("stickstep02", true,
+					true, true,
+					false, 0.3f,
+					"18_box_top", "sound",
+					"particle", "particle",
+					"StickStep", "UnstickStep");
+	SetupStickArea("stickstep04", true,
+					true, true,
+					false, 0.3f,
+					"18_box_top", "sound",
+					"particle", "particle",
+					"StickStep", "UnstickStep");
+					
+	SetGameEntityActive("step02", false);	
+	SetGameEntityActive("step04", false);	
+	
+	for(int i=1;i<=4;i++)
+	{
+		SetJointCallback("step0"+i+"_joint01","OnMin","LockMetalStep");
+		SetGameEntityMaxInteractDist("step0"+i, 2);
+	}
+	
+	/*The teleport
+	 */
+	AddEntityCollideCallback("Enter", "Player", "playerout", "StartCount");
+	AddEntityCollideCallback("Enter", "Player", "playerin", "StopCount");
+	
+	for(int i=1;i<=14;i++)
+		AddEntityCollideCallback("Enter", "cratex0"+i, "countstupidteleports", "TeleportObjectFaultEnter");
+	for(int i=1;i<=14;i++)
+		AddEntityCollideCallback("Leave", "cratex0"+i, "countstupidteleports", "TeleportObjectFaultLeave");
+		
+	for(int i=1;i<=12;i++)
+		AddEntityCollideCallback("Enter", "grayfolder0"+i, "capouf", "TeleportObject");
+	for(int i=1;i<=14;i++)
+		AddEntityCollideCallback("Enter", "cratex0"+i, "capouf", "TeleportObject");
+
+	AddEntityCollideCallback("Enter", "thing01", "capouf", "TeleportObject");
+	AddEntityCollideCallback("Enter", "madrass01", "capouf", "TeleportObject");
+	AddEntityCollideCallback("Enter", "stepd2", "capouf", "TeleportObject");
+	AddEntityCollideCallback("Enter", "stepd4", "capouf", "TeleportObject");
+	AddEntityCollideCallback("Enter", "key0302", "capouf", "TeleportObject");
+	AddEntityCollideCallback("Enter", "keybox01", "capouf", "TeleportObject");
+	AddEntityCollideCallback("Enter", "bottle1", "capouf", "TeleportObject");
+	AddEntityCollideCallback("Enter", "bottlex1", "capouf", "TeleportObject");
+	AddEntityCollideCallback("Enter", "bottlex2", "capouf", "TeleportObject");
+	
+	/*AddEntityCallback("PlayerInteract","b0101","PlayerInteractButton");
+	AddEntityCallback("PlayerInteract","b0102","PlayerInteractButton");
+	AddEntityCallback("PlayerInteract","b0103","PlayerInteractButton");*/
+	
+	CreateParticleSystem("teleport1", "particle_odd_exit_exp.ps", "teleport1",1,1,1);
+	
+	for(int i=1;i<=3;i++)
+		for(int j=1;j<=3;j++)
+		{
+			SetLampLit("l0"+i+"0"+j, false, false);
+			AddEntityCallback("PlayerInteract","b0"+i+"0"+j,"PlayerInteractButton");
+		}
+		
+	for(int i=1;i<=3;i++)
+		SetLampLit("l0"+i+"01", true, false);
+	
+	/*Voices & Save - Narrator & Eminiss
+	 */
+	AddEntityCallback("PlayerInteract","comscreen","InteractComScreen");
+	AddEntityCollideCallback("Enter", "Player", "radio1", "PlayRadioEminiss");
+	AddEntityCollideCallback("Enter", "Player", "autosave", "DoAutoSave");
+	
+	//SetGameEntityActive("bottlex1", false);
+	//SetGameEntityActive("bottlex2", false);
+	
+	// ---- TEXT INIT ---- //
+	SetGameEntityDescriptionOnceTrans("bridge01","level03","DescBridge");
+	SetGameEntityDescriptionOnceTrans("comscreen","level03","DescComRadio");
+	SetGameEntityDescriptionOnceTrans("container01","level03","DescContainer");
+	SetGameEntityDescriptionOnceTrans("cont01","level03","DescGravityControl");
+	SetGameEntityDescriptionOnceTrans("breakbridge","level03","DescHook");
+		SetGameEntityMaxExamineDist("breakbridge", 8);
+	SetGameEntityDescriptionOnceTrans("keybox01","level03","DescKeyBox");
+	SetGameEntityDescriptionOnceTrans("lever01","level03","DescLever");
+	SetGameEntityDescriptionOnceTrans("respawn01","level03","DescSpawn");
+	SetGameEntityDescriptionOnceTrans("stepd2","level03","DescStep");
+	SetGameEntityDescriptionOnceTrans("stepd4","level03","DescStep");
+	SetGameEntityDescriptionOnceTrans("stickstep02","level03","DescStepHole");
+	SetGameEntityDescriptionOnceTrans("stickstep04","level03","DescStepHole");
+	SetGameEntityDescriptionOnceTrans("bottle1","level03","DescKetchup");
+	SetGameEntityDescriptionOnceTrans("bottlex1","level03","DescKetchup");
+	SetGameEntityDescriptionOnceTrans("bottlex2","level03","DescKetchup");
+	SetGameEntityDescriptionOnceTrans("capouf","level03","DescField");
+	
+	for(int i=1;i<=3;i++)
+		SetGameEntityDescriptionOnceTrans("descbuttons"+i,"level03","DescButton");
+	
+	for(int i=1;i<=3;i++)
+		SetGameEntityDescriptionOnceTrans("pipe0"+i,"level03","DescPipe0"+i);
+		
+	for(int i=1;i<=3;i++)
+		for(int j=1;j<=3;j++)	
+			SetGameEntityDescriptionOnceTrans("b0"+i+"0"+j,"level03","DescButton0"+j);
+			
+	for(int i=1;i<=3;i++)
+		SetGameEntityDescriptionOnceTrans("antigrav"+i,"level03","DescGravityUnit");
+	
+	
+	// ---- VARIABLES ---- //
+	CreateLocalVar("WhatPos", 0);		//What position the stick on the grav control is
+	CreateLocalVar("CountArrival", 0);	//Count number of platforms at their destination and then trigger go back
+	CreateLocalVar("Bottle", 1);		//Count what bottle to spawn next
+	CreateLocalVar("SpawnEnabled", 1);	//Check if the spawn should open and display a new bottle
+	CreateLocalVar("LeverMoved", 1);	//Only allow lever to be moved if it been stuck in opposite position
+	CreateLocalVar("ComInteract", 0);	//What narrator message to play on interact
+	CreateLocalVar("SoundFix", 0);		//Or else furiously anoying thingy will play sound on load
+	CreateLocalVar("Teleport", 1);		//To what spawn teleport should be
+	CreateLocalVar("HowManyBoxes", 0);	//Teleport some boxes randomly if more than 3 to top
+	CreateLocalVar("EloffTalking", 0);	//Turn of the platform sounds as eloff is talking
+	
+	SetGlobalVar("KeyOne", 2);
+	SetGlobalVar("KeyTwo", 2);
+	SetGlobalVar("KeyThree", 0);
+	
+	for(int i=1;i<=14;i++)
+		CreateLocalVar("cratex0"+i, 0); //What box to randomly teleport
+}	
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	ClearSavedMaps();
+}
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+
+void OnUpdate()
+{	
+
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+}
+
+
+
+

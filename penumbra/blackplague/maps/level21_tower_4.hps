@@ -1,0 +1,690 @@
+
+
+
+///////////////////////////////////
+// START DOOR INTERACT
+
+void SetDoorOpen(int alNum, bool abOpen)
+{
+	string sDoor = "slidedoor0"+alNum;
+	string sJoint = sDoor + "_joint1";
+	
+	if(abOpen)
+		ChangeJointController(sJoint, "open");
+	else
+		ChangeJointController(sJoint, "closed");
+}
+
+
+// STOP DOOR INTERACT
+///////////////////////////////////
+
+
+///////////////////////////////////
+// START SWITCH PRESS
+
+void EnterSwitch(string asParent, string asChild)
+{
+	for(int i=1; i<= 4; ++i)
+		SetGameEntityDescriptionOnceTrans("descswitch0"+i,"21_hivemind","DescSwitch02");
+	
+	
+	if(GetGameEntityVar(asChild,"count")==0)
+	{
+		SwitchPressed(GetGameEntityVar(asChild,"num"), true);
+		
+		PlayGuiSound("21_4_stone_down", 0.9f);
+		
+		StartScreenShake(0.01f, 0.5,0.25,0.25);
+	}
+	
+	AddGameEntityVar(asChild,"count", 1);	
+}
+
+
+void LeaveSwitch(string asParent, string asChild)
+{
+	AddGameEntityVar(asChild,"count", -1);
+	if(GetGameEntityVar(asChild,"count")==0)
+	{
+		SwitchPressed(GetGameEntityVar(asChild,"num"), false);
+		
+		PlayGuiSound("21_4_stone_up", 0.7f);
+		
+		StartScreenShake(0.007f, 0.3,0.15,0.15);
+	}
+}
+
+
+void SwitchPressed(int alNum, bool abPressed)
+{
+	switch(alNum)
+	{
+		case 1:	SetDoorOpen(2, !abPressed);
+			SetLocalVar("blockedpath", abPressed ? 1 : 0); 
+			
+			if(abPressed && GetLocalVar("switch01down")==0)
+			{
+				//SetLocalVar("switch01down",1);
+				AddSubTitleTrans("21_hivemind", "EventHearDoorClosed",3);
+				
+				CreateSoundEntity("door2sound1", "21_4_lock_door_long", "door2sound1");
+				CreateSoundEntity("door2sound2", "21_4_move_door_single", "door2sound2");
+			}
+			
+			if(!abPressed && GetLocalVar("switch01up")==0)
+			{
+				//SetLocalVar("switch01up",1);
+				AddSubTitleTrans("21_hivemind", "EventHearDoorOpened",3);
+				
+				CreateSoundEntity("door2sound1", "21_4_unlock_door_long", "door2sound1");
+				CreateSoundEntity("door2sound2", "21_4_move_door_single", "door2sound2");
+			}
+			
+			break;
+		case 2:	SetDoorOpen(1, abPressed); 
+			break;
+		case 3:	SetDoorOpen(3, abPressed); 
+			break;
+		case 4:	SetDoorOpen(2, abPressed); 
+			break;
+	}
+}
+
+// STOP SWITCH PRESS
+///////////////////////////////////
+
+
+///////////////////////////////////
+// START REBIRTH
+
+void Rebirth()
+{
+	StartFlash(1,2,5);
+	
+	SetGameEntityActive("otherselfstart",false);
+	SetGameEntityDescriptionOnceTrans("slidedoor02","21_hivemind","DescStoneDoor");
+		
+	//SetGameEntityDescriptionOnceTrans("corpse","21_hivemind","DescFireCorpse02");
+	
+	PlayGameMusic("Penumbra_BP_PS13", 1,0.3f,false, 0);
+	
+	CreateTimer("teleport",1,"Rebirth02",false);	
+}
+
+void Rebirth02(string asTimer)
+{
+	SetLocalVar("reborn",1);	
+	
+	TeleportPlayerToArea("rebirth");
+	
+	SetPlayerPose("Stand", false);
+	
+	AddSubTitleTrans("21_hivemind", "EventRebirth",10);
+}
+
+// STOP REBIRTH
+///////////////////////////////////
+
+
+///////////////////////////////////
+// START FIRE TRAP 01
+
+void EnterNearFireTrap(string asParent, string asChild)
+{
+	if(GetLocalVar("blockedpath")==0)
+	{
+		if(GetGlobalVar("21_CurrentTask")==30) return;
+	
+		
+		AddSubTitleTrans("21_hivemind", "EvenNearFireTrap01_01",4);
+		AddSubTitleTrans("21_hivemind", "EvenNearFireTrap01_02",9);
+		
+		CreateTimer("stopneartrap",9,"StopNearFireTrap",false);
+	}
+	else if(GetLocalVar("reborn")==1)
+	{
+		AddSubTitleTrans("21_hivemind", "EvenNearFireTrap02_01",5);
+		AddSubTitleTrans("21_hivemind", "EvenNearFireTrap02_02",8);
+		
+		CreateTimer("stopneartrap",8,"StopNearFireTrap",false);
+	}
+	else
+	{
+		return;	
+	}
+	
+	RemoveEntityCollideCallback("Enter",asParent,asChild);
+		
+	SetPlayerActive(false);
+	SetWideScreenActive(true);
+	
+	StartPlayerLookAt("firetrap",0.6f,0.6f);
+}
+
+
+void StopNearFireTrap(string asTimer)
+{
+	SetPlayerActive(true);
+	SetWideScreenActive(false);
+	StopPlayerLookAt();
+}
+
+//-----------------------------------------------------
+
+void EnterFireStart(string asParent, string asChild)
+{
+	if(GetLocalVar("firetrap")==0) return;
+	
+	CreateParticleSystem("fire01", "particle_tower_fire2","firearea01",1,1,1);
+	CreateParticleSystem("fire02", "particle_tower_fire2","firearea02",1,1,1);
+	CreateParticleSystem("fire04", "particle_tower_fire2","firearea04",1,1,1);
+	CreateParticleSystem("fire05", "particle_tower_fire2","firearea05",1,1,1);
+	
+	FadeInSoundEntity("firesound01", 8);
+	FadeOutSoundEntity("fire1idle1", 8);	
+	FadeOutSoundEntity("fire1idle2", 8);	
+	
+	CreateLocalVar("seenfire",0);
+	if(GetLocalVar("seenfire")==0)
+	{
+		SetLocalVar("seenfire",1);
+		AddSubTitleTrans("21_hivemind","EventSeeFire",3);
+	}
+}
+
+void LeaveStartFire(string asParent, string asChild)
+{
+	if(GetLocalVar("firetrap")==0) return;
+	
+	KillParticleSystem("fire01");
+	KillParticleSystem("fire02");
+	KillParticleSystem("fire04");
+	KillParticleSystem("fire05");
+	
+	FadeInSoundEntity("fire1idle1", 8);
+	FadeInSoundEntity("fire1idle2", 8);
+	FadeOutSoundEntity("firesound01", 8);	
+}
+
+void EnterFireTrap(string asParent, string asChild)
+{
+	if(GetLocalVar("firetrap")==0) return;
+	
+	if(GetLocalVar("blockedpath")==0 || GetLocalVar("fail")==1)
+	{
+		DeathByFlame();
+		StartFire01();
+	}
+	else
+	{	
+		SetPlayerPose("Crouch", false);
+	
+		StopSoundEntity("fire1idle1", false);
+		StopSoundEntity("fire1idle2", false);
+		StopSoundEntity("fire2idle1", false);
+		
+		Rebirth();
+		OtherSelfInTrap("player");
+		SetGameEntityActive("corpse",true);	
+		CreateParticleSystem("smoke", "particle_tower_smoke","smoke",1,1,1);
+	}
+}
+
+void StartFire01()
+{
+	CreateTimer("fire", 5, "StopFire01", false);
+	
+	//PlaySoundEntity("firesound01", true);
+}
+
+
+void StopFire01(string asTimer)
+{
+	FadeOutSoundEntity("firesound01", 8);
+	FadeInSoundEntity("fire1idle1", 8);
+	FadeInSoundEntity("fire1idle2", 8);
+	
+	KillParticleSystem("fire01");
+	KillParticleSystem("fire02");
+	KillParticleSystem("fire04");
+	KillParticleSystem("fire05");
+}
+
+// STOP FIRE TRAP 01
+///////////////////////////////////
+
+
+///////////////////////////////////
+// START FIRE TRAP 02
+
+void StartFire02()
+{
+	FadeInSoundEntity("firesound02", 8);
+	FadeOutSoundEntity("fire2idle1", 8);
+	
+	CreateParticleSystem("fire03", "particle_tower_fire","firearea03",1,1,1);
+	
+	CreateTimer("fire", 3, "StopFire02", false);
+}
+
+
+void StopFire02(string asTimer)
+{
+	FadeOutSoundEntity("firesound02", 8);
+	FadeInSoundEntity("fire2idle1", 8);
+
+	KillParticleSystem("fire03");
+}
+
+// STOP FIRE TRAP 02
+///////////////////////////////////
+
+///////////////////////////////////
+// START TOASTING OF OTHER SELF
+
+
+void EnterBurnEvent(string asParent, string asChild)
+{
+	if(GetLocalVar("blockedpath")==1) return;
+	
+	RemoveEntityCollideCallback("Enter",asParent,asChild);
+	
+	SetGameEntityDescriptionOnceTrans("slidedoor02","21_hivemind","DescStoneDoor");
+	
+	//AddSubTitle("Running footsteps",1);
+	
+	CreateSoundEntity("otherselfstart", "21_4_running_feet", "otherselfstart");
+	
+	CreateTimer("fire",0.8f,"OtherSelfInTrap", false);
+	CreateTimer("scream",1.2f,"OtherSelfInTrap", false);
+	
+	SetGameEntityActive("corpse3",true);	
+	CreateParticleSystem("smoke", "particle_tower_smoke","smoke",1,1,1);
+	
+	SetLocalVar("fail",1);
+}
+
+void OtherSelfInTrap(string asTimer)
+{
+	FadeOutSoundEntity("firestart",1);
+	
+	if(asTimer == "fire")
+		CreateSoundEntity("firestart", "21_4_fire_single", "firestart");
+		
+	//AddSubTitle("SCREAM!!!",1);
+	
+	
+	if(GetLocalVar("fail")==1)
+	{
+		StartPlayerLookAt("firetrap",0.6f,0.6f);
+	
+		AddSubTitleTrans("21_hivemind", "EventOtherSelfDies", 4);
+	
+		SetPlayerActive(false);
+		SetWideScreenActive(true);
+	
+		CreateTimer("stopneartrap",3,"StopPlayerRefectUponDeathOfSelf",false);
+	}
+		
+	SetLocalVar("firetrap",0);
+	
+	StartFire01();	
+	
+	if(asTimer == "player")
+	{
+		PlayGuiSound("21_4_death", 1);
+		return;
+	}
+	
+	CreateSoundEntity("nearfiretrap", "21_4_death", "nearfiretrap");
+}
+
+void StopPlayerRefectUponDeathOfSelf(string asTimer)
+{
+	SetPlayerActive(true);
+	SetWideScreenActive(false);
+	StopPlayerLookAt();
+	
+	if(GetGlobalVar("21_CurrentTask")==30)
+	{
+		CreateTimer("earlyfail",3,"FailEarly",	false);
+	}
+	
+	CreateTimer("firearea01",1,"FlamerSpark", false);
+	CreateTimer("firearea02",1,"FlamerSpark", false);
+	CreateTimer("firearea04",1,"FlamerSpark", false);
+	CreateTimer("firearea05",1,"FlamerSpark", false);
+}
+
+void FlamerSpark(string asTimer)
+{
+	CreateSoundEntity(asTimer, "21_4_fire_disabled", asTimer);
+	
+	CreateParticleSystem("spark", "particle_spark_burst",asTimer,1,1,1);
+	
+	CreateTimer(asTimer,RandFloat(2, 6), "FlamerSpark", false);
+}
+
+void FailEarly(string asTimer)
+{
+	FailTask();
+}
+
+
+
+// STOP TOASTING OF OTHER SELF
+///////////////////////////////////
+
+///////////////////////////////////
+// START EXIT MAP
+
+void EnterExit(string asParent, string asChild)
+{
+	SetGlobalVar("21_CurrentTask",31);
+	SetPlayerActive(false);
+	CreateTimer("exit",1.2,"GoToTowerChangeEvent",false);			
+	
+	StartFlash(1.2,4,6);
+}
+
+void DeathByFlame()
+{
+	//Print("Death by flame!\n");
+	SetPlayerActive(false);
+
+	StartPlayerLookAt("firearea03",4,10);
+	StartPlayerFearFilter(1);
+	
+	CreateTimer("death1",0.2f,"DeathByFlame02",false);	
+	CreateTimer("death2",0.8f,"DeathByFlame02",false);	
+}
+
+void DeathByFlame02(string asTimer)
+{
+	if(asTimer == "death1")
+		PlayGuiSound("player_scare_high", 1);
+		
+	if(asTimer == "death2")
+	{
+		SetPlayerPose("Crouch", false);
+	
+		PlayGuiSound("21_4_death", 1);
+	
+		StopPlayerLookAt();
+		StopPlayerFearFilter();
+	
+		FailTask();
+	}
+}
+
+
+void FailTask()
+{
+	SetPlayerActive(false);
+	
+	SetGlobalVar("21_CurrentTask",30);
+	CreateTimer("exit",1.2,"GoToTowerChangeEvent",false);			
+	
+	StartFlash(1.2,4,6);		
+}
+
+void GoToTowerChangeEvent(string asMap)
+{
+	SetPlayerActive(true);
+	ChangeMap("level21_tower_1.dae","link01",
+			"","", 
+			2,2,"","",
+			"loadscreen_tower.jpg");
+}
+
+// STOP EXIT MAP
+///////////////////////////////////
+
+
+///////////////////////////////////
+// START MISC INTERACTIONS
+
+void PullDoorLever(string asName, int alType, int alState)
+{
+	if(alState != 1 || GetLocalVar("doorlever")==1) return;
+
+	SetLocalVar("doorlever",1);
+	
+	if(GetGameEntityVar("switcharea02","count")==0)
+	{
+		SwitchPressed(2, true);
+	}
+	AddGameEntityVar("switcharea02","count", 1);	
+	
+	CreateTimer("endlever",20,"EndPullDoorLever",false);
+	CreateTimer("delayleversound",1,"EndPullDoorLever",false);
+}
+
+void EndPullDoorLever(string asTimer)
+{
+	if(asTimer == "delayleversound")
+	{
+		CreateSoundEntity("door1sound1", "21_4_lock_door", "door1sound1");
+		CreateSoundEntity("door1sound2", "21_4_door_ticking", "door1sound2");
+	}
+	else
+	{
+		FadeOutSoundEntity("door1sound2", 2);
+		CreateSoundEntity("door1sound1", "21_4_unlock_door", "door1sound1");
+	
+		SetLocalVar("doorlever",0);
+	
+		AddGameEntityVar("switcharea02","count", -1);
+		if(GetGameEntityVar("switcharea02","count")==0)
+		{
+			SwitchPressed(2, false);
+		}
+	}
+}
+
+//------------------------------------
+
+void PullTrapLever(string asName, int alType, int alState)
+{
+	if(alState != 1) return;
+
+	SetLocalVar("firetrap",0);
+	
+	AddSubTitle("Sound alerting that trap is now off",3);
+}
+
+//------------------------------------
+
+void UseSawOnFireCorpse(string asItem, string asEntity)
+{
+	AddSubTitleTrans("21_hivemind", "EventSawOnFireCorpse", 3);	
+}
+
+//------------------------------------
+
+void InteractHandScan(bool abActive)
+{
+	if(abActive==true) return;
+	
+	if(GetLocalVar("reborn")==0)
+	{
+		if(GetLocalVar("blockedpath")==0 || GetLocalVar("fail")==1)
+		{
+			DeathByFlame();
+			StartFire02();
+		}
+		else
+		{
+			Rebirth();
+			OtherSelfInTrap("");
+			SetGameEntityActive("corpse2",true);	
+			CreateParticleSystem("smoke", "particle_tower_smoke","smoke2",1,1,1);
+		}
+		
+		SetLampLit("handscanner01", true,false);
+	}
+	else
+	{
+		SetDoorOpen(4, true);		
+	}	
+}
+
+// STOP MISC INTERACTIONS
+///////////////////////////////////
+
+
+//START END SOUND
+void EnterBirds(string asParent, string asChild)
+{
+	FadeInSoundEntity("amb2", 2);
+	FadeOutSoundEntity("amb1", 2);
+}
+void LeaveBirds(string asParent, string asChild)
+{
+	FadeInSoundEntity("amb1", 6);
+	FadeOutSoundEntity("amb2", 2);
+}
+
+//STOP END SOUND
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	/////////////////////////////////
+	//MAP INIT
+	SetSkyboxActive(true);
+	SetSkybox("aliencube");
+	SetSkyboxColor(0.8,0.8,0.8,1);
+	SetAmbientColor(0.4,0.4,0.4);
+
+	SetSkyboxActive(true);
+	
+	SetMapGameNameTrans("SaveNames", "level21_hivemind_04");
+	
+    LinkSoundEnvToAllSectors("soundenvs/EnvPreset025_Psychotic.snv", 0.01f);
+	
+	
+	/////////////////////////////////
+	//DREAM INIT
+	StartDreamFilter(0.67f, 0);
+	
+	
+	/////////////////////////////////
+	//ENTITY INIT
+	SetLeverCallback("lever01","Enter","PullDoorLever");
+	SetLeverCallback("lever02","Enter","PullTrapLever");
+		
+	SetDoorOpen(2,true);
+	
+	StopSoundEntity("firesound01", false);
+	StopSoundEntity("firesound02", false);
+	
+	if(HasItem("saw01")) SetGameEntityActive("saw01",false);
+	
+	SetGameEntityActive("corpse",false);
+	SetGameEntityActive("corpse2",false);
+	SetGameEntityActive("corpse3",false);
+	
+	SetGameEntityActive("lever02",false); //Not visible since it is not needed...
+	
+	StopSoundEntity("amb2", false);
+	
+	/////////////////////////////////
+	//CALLBACK INIT
+	AddEntityCollideCallback("Enter","Player","firetrap","EnterFireTrap");
+	AddEntityCollideCallback("Enter","Player","burnevent","EnterBurnEvent");
+	
+	AddEntityCollideCallback("Enter","Player","firestart","EnterFireStart");
+	AddEntityCollideCallback("Leave","Player","firestart","LeaveStartFire");
+	
+	AddEntityCollideCallback("Enter","Player","nearfiretrap","EnterNearFireTrap");
+	
+	AddUseCallback("saw01", "corpse", "UseSawOnFireCorpse");
+	AddUseCallback("saw01", "corpse3", "UseSawOnFireCorpse");
+	
+	SetLampLitChangeCallback("handscanner01","InteractHandScan");
+	
+	AddEntityCollideCallback("Enter","Player","exit","EnterExit");
+	
+	AddEntityCollideCallback("Enter","Player","birds","EnterBirds");
+	AddEntityCollideCallback("Leave","Player","birds","LeaveBirds");
+		
+	/////////////////////////////////
+	//SWITCHES INIT
+	for(int i=1; i<= 4; ++i)
+	{
+		//string sArea = "switcharea0"+i;
+		CreateGameEntityVar("switcharea0"+i,"num", i);
+		CreateGameEntityVar("switcharea0"+i,"count", 0);
+		
+		for(int j=1; j<=3; ++j)
+		{
+			AddEntityCollideCallback("Enter","crate0"+IntToString(j),"switcharea0"+i,"EnterSwitch");
+			AddEntityCollideCallback("Leave","crate0"+IntToString(j),"switcharea0"+i,"LeaveSwitch");
+		}
+		AddEntityCollideCallback("Enter","Player","switcharea0"+i,"EnterSwitch");
+		AddEntityCollideCallback("Leave","Player","switcharea0"+i,"LeaveSwitch");
+		
+	}
+	
+	/////////////////////////////////
+	//VAR INIT
+	CreateLocalVar("reborn",0);
+	CreateLocalVar("doorlever",0);
+	CreateLocalVar("firetrap",1);
+	CreateLocalVar("blockedpath",0);
+	CreateLocalVar("switch01down",0);
+	CreateLocalVar("switch01up",0);
+	CreateLocalVar("fail",0);
+	
+	
+	/////////////////////////////////
+	//DESC INIT
+	SetGameEntityDescriptionOnceTrans("corpse","21_hivemind","DescFireCorpse02");
+	SetGameEntityDescriptionOnceTrans("corpse3","21_hivemind","DescFireCorpse");
+	SetGameEntityDescriptionOnceTrans("handscanner01","21_hivemind","DescHandScanner");
+	
+	SetGameEntityDescriptionOnceTrans("slidedoor01","21_hivemind","DescStoneDoor");
+	SetGameEntityDescriptionOnceTrans("slidedoor02","21_hivemind","DescStoneDoorSquare");
+	SetGameEntityDescriptionOnceTrans("slidedoor03","21_hivemind","DescStoneDoor");
+	SetGameEntityDescriptionOnceTrans("slidedoor04","21_hivemind","DescStoneDoor");
+	
+	SetGameEntityDescriptionOnceTrans("otherselfstart","21_hivemind","DescOtherSelfStart");
+	
+	SetGameEntityDescriptionOnceTrans("crate01","21_hivemind","DescCrate");
+	SetGameEntityDescriptionOnceTrans("crate02","21_hivemind","DescCrate");
+	SetGameEntityDescriptionOnceTrans("crate03","21_hivemind","DescCrate");
+	
+	for(int i=1; i<= 4; ++i)
+		SetGameEntityDescriptionOnceTrans("descswitch0"+i,"21_hivemind","DescSwitch01");
+	
+	/////////////////////////////////
+	//Player Thoughts
+	if(GetGlobalVar("21_CurrentTask") == 30)
+	{
+		AddSubTitleTrans("21_hivemind", "PlayerDeathComment03_01", 8);
+	}
+	else
+	{
+		AddSubTitleTrans("21_hivemind", "04Start", 8);
+	}
+}	
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	StopGameMusic(0.5,0);
+	
+	AutoSave();
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+
+}

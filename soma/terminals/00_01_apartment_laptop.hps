@@ -1,0 +1,1006 @@
+#include "interfaces/GuiSet_Interface.hps"
+
+//-----------------------------------------------
+
+class cScrApartmentLaptop: iScrGuiSetBase
+{
+	//------------------------------------------------------------
+
+	///////////////////////////////////////
+	/*This function is run once, when gui is loaded*/
+	/* (This means all callbacks etc should be done here)*/
+	void OnLoad()
+	{
+		//INIT
+		@mpGUI = mBaseObj.GetSet();
+		@mpDesktop = mpGUI.GetWidgetFromName("Desktop");
+		@mpLoginScreen = mpGUI.GetWidgetFromName("LoginWindowBackground");
+		@mpBootScreen = mBaseObj.GetImage("BlankImg");
+
+		
+		mpDesktop.SetVisible(false);
+		mpLoginScreen.SetVisible(false);
+		
+		mbScreenUnlocked = false;
+		mbLockButtonPressed = false;
+		
+		mlUnlockLabelFadeSign = -1;
+		
+		if(cLux_ScriptDebugOn())
+		{
+			//mpDesktop.SetVisible(true);
+		}
+
+		mbBoot = false;
+		mfBootFade = 0;
+		
+		mlCount = 0;	//just a loop counter.
+		
+		for(int i=0;i<4;i++)
+			mpGUI.GetWidgetFromName("ResumeSleepLabel"+i).SetVisible(false);
+	
+		mpGUI.GetWidgetFromName("IconNetworkOff").SetVisible(false);
+		mpGUI.GetWidgetFromName("IconInternetOff").SetVisible(false);
+		
+		mpGUI.GetWidgetFromName("LockScreen").SetVisible(false);
+		
+		//SETUP CALLBACKS
+		AddCallback("BootUp", eGuiMessage_MouseEnter, "BootComputer");
+		AddCallback("IconHomeBack", eGuiMessage_MouseDown, "Home");
+		
+		AddCallback("IconMail", eGuiMessage_MouseDown, "OpenMail");
+		AddCallback("IconBrowser", eGuiMessage_MouseDown, "OpenBrowser");
+		AddCallback("IconCalendar", eGuiMessage_MouseDown, "OpenCalender");
+		AddCallback("IconAppBoutique", eGuiMessage_MouseDown, "OpenAppBoutique");
+		//AddCallback("IconFolder", eGuiMessage_MouseDown, "OpenDocuments");
+		//AddCallback("IconPics", eGuiMessage_MouseDown, "OpenPictures");
+		
+		AddCallback("IconNoteCanada", eGuiMessage_MouseDoubleClick, "OpenMyFolderNote");
+		AddCallback("IconNoteCriminal", eGuiMessage_MouseDoubleClick, "OpenMyFolderNote");
+		AddCallback("IconNoteCommonwealth", eGuiMessage_MouseDoubleClick, "OpenMyFolderNote");
+		AddCallback("IconNoteSmith", eGuiMessage_MouseDoubleClick, "OpenMyFolderNote");
+		AddCallback("IconNoteJohn", eGuiMessage_MouseDoubleClick, "OpenMyFolderNote");
+		
+		AddCallback("LockButton", eGuiMessage_ButtonPressed, "UpdateLockButtonState");
+		AddCallback("LockButton", eGuiMessage_MouseDown, "UpdateLockButtonState");
+		AddCallback("LockButton", eGuiMessage_MouseUp, "UpdateLockButtonState");
+	}
+
+	///////////////////////////////////////
+	/*This function is run when gui is started*/
+	void OnStart()
+	{
+
+	}
+
+	///////////////////////////////////////
+	/*This function is run 60 times a sec*/
+	float mfBootFade;
+	int mlCount;
+	int mlUnlockLabelFadeSign;
+	void OnUpdate(float afTimeStep)
+	{
+		//Resume from sleep boot sequence.
+		if(mbBoot)
+		{
+			/*mfBootFade += afTimeStep;
+
+			mpGUI.GetWidgetFromName("ResumeSleepLabel1").SetVisible(true);
+			
+			mpBootScreen.SetColor(cColor(mfBootFade, 0, 0, 1));
+			
+			if(cMath_RoundToInt(mfBootFade) >= 1)
+				mpGUI.GetWidgetFromName("ResumeSleepLabel"+(cMath_RoundToInt(mfBootFade)-1)).SetVisible(false);
+				
+			mpGUI.GetWidgetFromName("ResumeSleepLabel"+cMath_RoundToInt(mfBootFade)).SetVisible(true);
+				
+			if(mfBootFade > 1) mpBootScreen.SetColor(cColor(0.5, mfBootFade-1, 0, 1));
+			if(mfBootFade > 2) mpBootScreen.SetColor(cColor(0.3, 0.5, mfBootFade-2, 1));
+			if(mfBootFade > 3) mpBootScreen.SetColor(cColor(0.1, 0.3, 0.5, 3-mfBootFade));
+			
+			if(3 - mfBootFade <= 0)
+			{*/
+				mpBootScreen.SetColor(cColor(0,0,0,0));
+				
+				mpGUI.GetWidgetFromName("BootUp").SetVisible(false);
+				
+				mbBoot = false;
+				mfBootFade = 0;
+				
+				mpLoginScreen.SetVisible(true);
+			//}
+		}
+		
+		//Internet icon blinking on/off.
+		if(mlCount % 30 == 0)
+			if(!cScript_GetGlobalVarBool("mbModemCableConnected"))
+				mpGUI.GetWidgetFromName("IconNetworkOff").SetVisible(false);
+			else
+				mpGUI.GetWidgetFromName("IconInternetOff").SetVisible(false);
+				
+		if(mlCount % 60 == 0)
+		{
+			if(!cScript_GetGlobalVarBool("mbModemCableConnected"))
+			{
+				mpGUI.GetWidgetFromName("IconInternetOff").SetVisible(false);
+				mpGUI.GetWidgetFromName("IconNetworkOff").SetVisible(true);
+			}
+				
+			else
+			{
+				mpGUI.GetWidgetFromName("IconNetworkOff").SetVisible(false);
+				mpGUI.GetWidgetFromName("IconInternetOff").SetVisible(true);
+			}
+			
+			mlCount = 0;
+		}
+	
+		
+		//Fade lock screen text
+		if(mpLoginScreen.IsVisible())
+		{
+			iWidget@ pUnlockLabel = mpGUI.GetWidgetFromName("UnlockInstructionLabel");
+			
+			if(pUnlockLabel.GetColorMul().a < 0.0f) mlUnlockLabelFadeSign = 1;
+			else if(pUnlockLabel.GetColorMul().a > 1.0f) mlUnlockLabelFadeSign = -1;
+	
+			pUnlockLabel.SetColorMul(cColor(1,1,1, pUnlockLabel.GetColorMul().a + (afTimeStep * mlUnlockLabelFadeSign)));
+		}
+		mlCount++;
+		
+		if(mbLockButtonPressed)
+		{
+			UpdateLockButtonPosition();
+		}
+	}
+
+	///////////////////////////////////////
+	/*This function is run when gui exits*/
+	void OnExit()
+	{
+
+	}
+	
+	// ------------------------------------------------------
+	
+	//////////////////////////////////////////
+	// HOME BUTTON
+	//////////////////////////////////////////
+
+	// ------------------------------------------------------
+	
+	void Home(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		Logout(null, null);
+	}
+	
+	// ------------------------------------------------------
+	
+	//////////////////////////////////////////
+	// LOCK SCREEN
+	//////////////////////////////////////////
+	
+	// ------------------------------------------------------
+	cVector3f mvOldPos;
+	bool mbLockButtonPressed;
+	bool mbScreenUnlocked;
+	
+	void UpdateLockButtonState(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		if(apData.mMessage == eGuiMessage_ButtonPressed)
+		{
+			mvOldPos = apWidget.GetLocalPosition();
+			apWidget.SetPosition(cVector3f(mpGUI.GetMousePos().x-20.0f, mpGUI.GetMousePos().y-20.0f, 2.0f));
+		}
+		else if(apData.mMessage == eGuiMessage_MouseDown)
+		{
+			mvOldPos = apWidget.GetLocalPosition();
+		
+			mbLockButtonPressed = true;
+			apWidget.SetPosition(cVector3f(mpGUI.GetMousePos().x-20.0f, mpGUI.GetMousePos().y-20.0f, 2.0f));
+		}
+		else if(apData.mMessage == eGuiMessage_MouseUp)
+		{
+			mbLockButtonPressed = false;
+			
+			float fDistance = (apWidget.GetLocalPosition() - mvOldPos).Length();
+			if(fDistance > 150.0f)
+			{
+				mbScreenUnlocked = true;
+			}
+			
+			if(mbScreenUnlocked)
+			{ 
+				Login(null, null);
+				mbScreenUnlocked = false;
+				mpGUI.GetWidgetFromName("LockScreenCircleActive").SetVisible(false);
+				mpGUI.GetWidgetFromName("LockScreenCircleInActive").SetVisible(true);
+				cWidgetImage@ pLockImage = cast<cWidgetImage>(mpGUI.GetWidgetFromName("LockButton"));
+				pLockImage.SetImage(mBaseObj.GetImage("LockScreenLockLocked"));
+				pLockImage.SetColorMul(cColor(1, 1, 1, 1));
+			}
+			
+			apWidget.SetPosition(mvOldPos);
+		}
+	}
+	
+	void UpdateLockButtonPosition()
+	{
+		iWidget@ pLockButton = mpGUI.GetWidgetFromName("LockButton");
+	
+		pLockButton.SetPosition(cVector3f(mpGUI.GetMousePos().x-20.0f, mpGUI.GetMousePos().y-20.0f, 2.0f));
+		
+		float fDistance = (pLockButton.GetLocalPosition() - mvOldPos).Length();
+		if(fDistance > 150.0f)
+		{
+			mpGUI.GetWidgetFromName("LockScreenCircleActive").SetVisible(true);
+			mpGUI.GetWidgetFromName("LockScreenCircleInActive").SetVisible(false);
+			
+			cWidgetImage@ pLockImage = cast<cWidgetImage>(mpGUI.GetWidgetFromName("LockButton"));
+			pLockImage.SetImage(mBaseObj.GetImage("LockScreenLockUnlocked"));
+			pLockImage.SetColorMul(cColor(0, 1, 0, 1));
+		}
+		else
+		{
+			mpGUI.GetWidgetFromName("LockScreenCircleActive").SetVisible(false);
+			mpGUI.GetWidgetFromName("LockScreenCircleInActive").SetVisible(true);
+			
+			cWidgetImage@ pLockImage = cast<cWidgetImage>(mpGUI.GetWidgetFromName("LockButton"));
+			pLockImage.SetImage(mBaseObj.GetImage("LockScreenLockLocked"));
+			pLockImage.SetColorMul(cColor(1, 1, 1, 1));
+		}
+	}
+	
+	// ------------------------------------------------------
+	
+	//////////////////////////////////////////
+	// BROWSER
+	//////////////////////////////////////////
+	
+	// ------------------------------------------------------
+	
+	void OpenBrowser(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		//Browser program widget name
+		tString sName = apWidget.GetName()+"_app";
+		
+		//Browser program size and position
+		cVector3f vPos = cVector3f(0,0,10);
+		cVector2f vSize = cVector2f(800, 600);
+
+		//Get Label and text entries from .lang
+		tString sLabelCat;
+		tString sLabelEnt;
+		
+		tString sTextCat;
+		tString sTextEnt;
+		
+		tString sURLCat;
+		tString sURLEnt;
+		
+		tString sURLLabelCat;
+		tString sURLLabelEnt;
+		
+		cLux_GetTextCatAndEntryFromString("00_01_apartment GUIBrowserLabel", sLabelCat, sLabelEnt);
+		cLux_GetTextCatAndEntryFromString("00_01_apartment GUIBrowserError", sTextCat, sTextEnt);
+		cLux_GetTextCatAndEntryFromString("00_01_apartment GUIBrowserURL", sURLCat, sURLEnt);
+		cLux_GetTextCatAndEntryFromString("00_01_apartment GUIBrowserURLLabel", sURLLabelCat, sURLLabelEnt);
+		
+		tWString sLabel = cResources_Translate(sLabelCat, sLabelEnt);
+		tWString sText = cResources_Translate(sTextCat, sTextEnt);
+		tWString sURL = cResources_Translate(sURLCat, sURLEnt);
+		tWString sURLLabel = cResources_Translate(sURLLabelCat, sURLLabelEnt);
+		
+		//Create Window
+		mpGUI.CreateWidgetWindow(1, vPos, vSize, sLabel, mpGUI.GetWidgetFromName("Desktop"), sName);
+		
+		iWidget@ pParent = mpGUI.GetWidgetFromName(sName);
+		cWidgetWindow@ pWindow = cast<cWidgetWindow>(mpGUI.GetWidgetFromName(sName));
+		
+		pWindow.SetStatic(true);
+		
+		//Create URL input
+		mpGUI.CreateWidgetLabel(cVector3f(10,32,11), cVector2f(50, 32), sURLLabel,  pParent, sName+"_url_label");
+		mpGUI.CreateWidgetTextBox(cVector3f(65,28,11),cVector2f(600, 32), sURL, pParent, eWidgetTextBoxInputType_Normal, 0, false, sName+"_url");
+		
+		//Create default page
+		mpGUI.CreateWidgetFrame(cVector3f(10,60,11), cVector2f(780, 520), true, pParent, false, true, sName+"_page");
+		mpGUI.CreateWidgetLabel(cVector3f(10,10,12), cVector2f(760, 500), sText,  mpGUI.GetWidgetFromName(sName+"_page"), sName+"_page_content");
+		
+		cWidgetLabel@ pPageContent = cast<cWidgetLabel>(mpGUI.GetWidgetFromName(sName+"_page_content"));
+		pPageContent.SetWordWrap(true);
+		
+		//TODO: EXPAND WITH BASIC ACUTAL APP FUNCTIONALITY, SIMPLE STUFF LIKE QUIT IN MENU ETC.
+	}
+	
+	// ------------------------------------------------------
+	
+	//////////////////////////////////////////
+	// MAIL
+	//////////////////////////////////////////
+	
+	// ------------------------------------------------------
+	
+	void OpenMail(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		//Mail program widget name
+		tString sName = apWidget.GetName()+"_app";
+		
+		//Mail program size and position
+		cVector3f vPos = cVector3f(0,0,10);
+		cVector2f vSize = cVector2f(1024, 640);
+
+		//Get Label and text entries from .lang
+		tString sLabelCat;
+		tString sLabelEnt;
+		
+		cLux_GetTextCatAndEntryFromString("00_01_apartment GUIMailLabel", sLabelCat, sLabelEnt);
+		
+		tWString sLabel = cResources_Translate(sLabelCat, sLabelEnt);
+		
+		//Create Window
+		mpGUI.CreateWidgetWindow(1, vPos, vSize, sLabel, mpGUI.GetWidgetFromName("Desktop"), sName);
+		
+		iWidget@ pParent = mpGUI.GetWidgetFromName(sName);
+		cWidgetWindow@ pWindow = cast<cWidgetWindow>(pParent);
+		
+		pWindow.SetStatic(true);
+
+		//Containter for mailboxes, list of mails and mail contents.
+		mpGUI.CreateWidgetFrame(cVector3f(10,35,10), cVector2f(780, 515), true, pParent, false, false, sName+"_container");
+		iWidget@ pContainer = mpGUI.GetWidgetFromName(sName+"_container");
+		
+		//Mail boxes area
+		mpGUI.CreateWidgetFrame(cVector3f(5,5,11), cVector2f(100, 62), true, pContainer, false, false, sName+"_mailboxes");
+		
+		//Mail box buttons
+		tString[] vMailboxes = {"Inbox", "Sent", "Drafts"};
+		
+		int yButPos = 0;
+		tString sMailBox = "";
+		
+		for(int i=0;i<vMailboxes.length;i++)
+		{
+			sMailBox = vMailboxes[i];
+			
+			cLux_GetTextCatAndEntryFromString("00_01_apartment GUIMailButton"+sMailBox, sLabelCat, sLabelEnt);
+			sLabel = cResources_Translate(sLabelCat, sLabelEnt);
+
+			mpGUI.CreateWidgetButton(cVector3f(-1,yButPos,12), cVector2f(100, 20), sLabel, mpGUI.GetWidgetFromName(sName+"_mailboxes"), false, "mailbox_"+sMailBox);
+			
+			yButPos += 20;
+			
+			AddCallback("mailbox_"+sMailBox, eGuiMessage_ButtonPressed, "SwitchMailBox");
+		}
+		
+		//List of mail area
+		mpGUI.CreateWidgetFrame(cVector3f(110,5,11), cVector2f(665, 115), true, pContainer, false, false, sName+"_maillist");
+		
+		tString[] vMailListLabels = {"Subject", "From", "Date"};
+		int[] vMailListLabelsLength = {370, 150, 150};
+		int[] vMailListLabelsXPos = {5, 375, 525};
+		tString sLabelName = "";
+		
+		for(int i=0;i<vMailListLabels.length;i++)
+		{
+			sLabelName = vMailListLabels[i];
+			cLux_GetTextCatAndEntryFromString("00_01_apartment GUIMailListLabel"+sLabelName, sLabelCat, sLabelEnt);
+			sLabel = cResources_Translate(sLabelCat, sLabelEnt);
+			
+			mpGUI.CreateWidgetLabel(cVector3f(vMailListLabelsXPos[i],2,12), cVector2f(vMailListLabelsLength[i], 10), sLabel, mpGUI.GetWidgetFromName(sName+"_maillist"), sName+"_maillist_label_"+sLabelName);
+			mpGUI.GetWidgetFromName(sName+"_maillist_label_"+sLabelName).SetDefaultFontColor(cColor(0.5,0.5,0.5,0.5));
+		}
+
+		//List of mails
+		int lNrOfMails = 3;
+		int lRowPosY = 0;
+		
+		for(int i=0;i<lNrOfMails;i++)
+		{
+			lRowPosY += 20;
+
+			//Each mail is a button
+			mpGUI.CreateWidgetButton(cVector3f(0,lRowPosY,12), cVector2f(665, 20), tWString(""), mpGUI.GetWidgetFromName(sName+"_maillist"), true, "maillisted_"+i);
+			
+			AddCallback("maillisted_"+i, eGuiMessage_ButtonPressed, "ShowMailAndToggleButtons");
+			
+			//Each button has 3 labels for each row of info.
+			for(int j=0;j<vMailListLabels.length;j++)
+			{
+				sLabelName = vMailListLabels[j];
+			
+				cLux_GetTextCatAndEntryFromString("00_01_apartment GUIMailList"+sLabelName+i, sLabelCat, sLabelEnt);
+				sLabel = cResources_Translate(sLabelCat, sLabelEnt);
+				
+				mpGUI.CreateWidgetLabel(cVector3f(vMailListLabelsXPos[j],2,13), cVector2f(vMailListLabelsLength[j],10), sLabel, mpGUI.GetWidgetFromName("maillisted_"+i), sName+"_maillisted_"+sLabelName+"_"+i);
+			}
+		}
+
+		//Mail contents area
+		mpGUI.CreateWidgetFrame(cVector3f(5,130,11), cVector2f(770, 380), true, pContainer, false, false, "mailcontents");
+		
+		cLux_GetTextCatAndEntryFromString("00_01_apartment GUIMailListContentBlank", sLabelCat, sLabelEnt);
+		sLabel = cResources_Translate(sLabelCat, sLabelEnt);
+		
+		mpGUI.CreateWidgetLabel(cVector3f(5,5,13), cVector2f(760,10), sLabel, mpGUI.GetWidgetFromName("mailcontents"), "mailcontents_blank");
+		mpGUI.GetWidgetFromName("mailcontents_blank").SetDefaultFontColor(cColor(0.3));
+	}
+	
+	// ------------------------------------------------------
+	
+	void SwitchMailBox(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		cVector3f vPos = apWidget.GetLocalPosition();
+		cVector2f vSize = cVector2f(275, 150);
+		
+		vPos.x = vPos.x+20;
+		vPos.y = vPos.y+20;
+		
+		CreateErrorMessageWindow("MailboxError", "00_01_apartment GUIGameServiceLabel", "00_01_apartment GUIMailboxError", vPos, vSize);
+	}
+	
+	// ------------------------------------------------------
+	
+	void ShowMailAndToggleButtons(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		//Only hide email if toggeling the same button off.
+		int lButtonNr = cString_ToInt(cString_GetLastChar(apWidget.GetName()), 0);
+		
+		cWidgetButton@ pButtonClicked = cast<cWidgetButton>(apWidget);
+		
+		if(!pButtonClicked.IsPressed())
+		{
+			cWidgetLabel@ pMailContent = cast<cWidgetLabel>(mpGUI.GetWidgetFromName("mailcontents"+lButtonNr));
+			pMailContent.SetVisible(false);
+			
+			mpGUI.GetWidgetFromName("mailcontents_blank").SetVisible(true);
+			return;
+		}
+		
+		//Remove blank message and continue selecting and displaying mail.
+		mpGUI.GetWidgetFromName("mailcontents_blank").SetVisible(false);
+		
+		int lNrOfMails = 3;
+		
+		tString sMailCat = "";
+		tString sMailEnt = "";
+		tWString sMail = "";
+		
+		for(int i=0;i<lNrOfMails;i++)
+		{
+			//Toggle mail buttons for other mails and hide their messages.
+			if(i != lButtonNr)
+			{
+				cWidgetButton@ pButton = cast<cWidgetButton>(mpGUI.GetWidgetFromName("maillisted_"+i));
+				pButton.SetPressed(false, false);
+				
+				if(mpGUI.GetWidgetFromName("mailcontents"+i) !is null)
+					mpGUI.GetWidgetFromName("mailcontents"+i).SetVisible(false);
+			}
+			
+			//Show mail clicked on.
+			else
+			{
+				cLux_GetTextCatAndEntryFromString("00_01_apartment GUIMailListContent"+lButtonNr, sMailCat, sMailEnt);
+				tWString sMail = cResources_Translate(sMailCat, sMailEnt);
+				
+				mpGUI.CreateWidgetLabel(cVector3f(5,5,13), cVector2f(760,360), sMail, mpGUI.GetWidgetFromName("mailcontents"), "mailcontents"+lButtonNr);
+				
+				cWidgetLabel@ pMailContent = cast<cWidgetLabel>(mpGUI.GetWidgetFromName("mailcontents"+lButtonNr));
+				pMailContent.SetWordWrap(true);
+			}
+		}
+	}
+	
+	// ------------------------------------------------------
+	
+	//////////////////////////////////////////
+	// CALENDER
+	//////////////////////////////////////////
+	
+	// ------------------------------------------------------
+	
+	//TODO: Not only here but in many places I rushed to simlpy display something taht could be used for text.
+	void OpenCalender(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		//Calender program widget name
+		tString sName = apWidget.GetName()+"_app";
+		
+		//Calender program size and position
+		cVector3f vPos = cVector3f(0,0,10);
+		cVector2f vSize = cVector2f(1024, 640);
+
+		//Get Label and text entries from .lang
+		tString sLabelCat;
+		tString sLabelEnt;
+		
+		cLux_GetTextCatAndEntryFromString("00_01_apartment GUICalendarLabel", sLabelCat, sLabelEnt);
+
+		tWString sLabel = cResources_Translate(sLabelCat, sLabelEnt);
+
+		//Create Window
+		mpGUI.CreateWidgetWindow(1, vPos, vSize, sLabel, mpGUI.GetWidgetFromName("Desktop"), sName);
+		
+		iWidget@ pParent = mpGUI.GetWidgetFromName(sName);
+		cWidgetWindow@ pWindow = cast<cWidgetWindow>(mpGUI.GetWidgetFromName(sName));
+		
+		pWindow.SetStatic(true);
+
+		//Create default page
+		tString sTextCat;
+		tString sTextEnt;
+		
+		tWString sText;
+		tString sDay;
+		
+		//x, y postion for each calender day
+		int[][] vPosDay = { 
+			{50,120},{150,120},{250,120},{350,120},{450,120},{550,120},{650,120},
+			{50,195},{150,195},{250,195},{350,195},{450,195},{550,195},{650,195},
+			{50,270},{150,270},{250,270},{350,270},{450,270},{550,270},{650,270},
+			{50,345},{150,345},{250,345},{350,345},{450,345},{550,345},{650,345},
+			{50,420},{150,420},{250,420},{350,420},{450,420},{550,420},{650,420},
+			{50,495},{150,495},{250,495},{350,495},{450,495},{550,495},{650,495}
+		};
+		
+		//Number of days in a month, TODO: Only static use of May at the moment.
+		int[] vMonthDays = {31,28,31,30,31,30,31,31,30,31,30,31};
+		
+		//1 means a .lang entry exists for this day.
+		int[][] vDayWithNote = {
+			{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},	//Jan
+			{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},		//Feb
+			{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},	//Mar
+			{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},	//Apr
+			{0,0,0,1,0,1,1,0,0,1,0,1,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0},	//May
+			{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},	//Jun
+			{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},	//Jul
+			{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},	//Aug
+			{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},	//Sep
+			{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},	//Okt
+			{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},	//Nov
+			{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0}	//Dec
+		};
+		
+		//Network error label at top right.
+		cLux_GetTextCatAndEntryFromString("00_01_apartment GUICalenderError", sTextCat, sTextEnt);
+		sText = cResources_Translate(sTextCat, sTextEnt);
+		mpGUI.CreateWidgetLabel(cVector3f(520,30,12), cVector2f(200, 10), sText, pParent, sName+"_error_notice");
+		mpGUI.GetWidgetFromName(sName+"_error_notice").SetDefaultFontColor(cColor(1, 0, 0, 1));
+		
+		//Current month and year display at top left.
+		cLux_GetTextCatAndEntryFromString("00_01_apartment GUICalenderMonth4", sTextCat, sTextEnt);
+		sText = cResources_Translate(sTextCat, sTextEnt);
+		mpGUI.CreateWidgetLabel(cVector3f(55,45,12), cVector2f(200, 10), sText, pParent, sName+"_month");
+		cWidgetLabel@ pMonthLabel = cast<cWidgetLabel>(mpGUI.GetWidgetFromName(sName+"_month"));
+		pMonthLabel.SetWordWrap(true);
+		mpGUI.GetWidgetFromName(sName+"_month").SetDefaultFontSize( cVector2f(24.0, 24.0) );
+		mpGUI.GetWidgetFromName(sName+"_month").SetDefaultFontColor(cColor(0.3, 0.4, 0.5, 0.5));
+		
+		//Next/previous buttons
+		cLux_GetTextCatAndEntryFromString("00_01_apartment GUICalenderPrevMonth", sTextCat, sTextEnt);
+		sText = cResources_Translate(sTextCat, sTextEnt);
+		mpGUI.CreateWidgetButton(cVector3f(310,60,12), cVector2f(80, 30), sText, pParent, false, sName+"_prev_month");
+		
+		cLux_GetTextCatAndEntryFromString("00_01_apartment GUICalenderNextMonth", sTextCat, sTextEnt);
+		sText = cResources_Translate(sTextCat, sTextEnt);
+		mpGUI.CreateWidgetButton(cVector3f(405,60,12), cVector2f(80, 30), sText, pParent, false, sName+"_next_month");
+		
+		AddCallback(sName+"_prev_month", eGuiMessage_ButtonPressed, "OpenCalenderDay");
+		AddCallback(sName+"_next_month", eGuiMessage_ButtonPressed, "OpenCalenderDay");
+		
+		
+		//Add Sunday to Saturday labels at top.
+		int lDayX = 65;
+		for(int i=0;i<7;++i)
+		{
+			sDay = "00_01_apartment GUICalenderDay"+i;
+			
+			cLux_GetTextCatAndEntryFromString(sDay, sTextCat, sTextEnt);
+			
+			sText = cResources_Translate(sTextCat, sTextEnt);
+			
+			mpGUI.CreateWidgetLabel(cVector3f(lDayX,100,12), cVector2f(100, 10), sText, pParent, sName+"_days");
+			
+			lDayX += 100;
+		}
+		
+		//Create days filling a page, 7 days x 5 rows. TODO: add support to grey out the days not for current month.
+		int lDayCount = 24;		//First day in april visible in May calender.
+		int lMonthCount = 3;	//April day count for start, as few days of it visible in May.
+		int lMonthCurrent = 4;
+		
+		for(int i=0;i<42;++i)
+		{
+			//If current day same as last day of month, being day numbering from 1 and start checking against next month.
+			if(lDayCount == vMonthDays[lMonthCount])
+			{
+				lMonthCount++;
+				lDayCount = 0;
+			}
+				
+			lDayCount++;
+			
+			mpGUI.CreateWidgetFrame(cVector3f(vPosDay[i][0],vPosDay[i][1],11), cVector2f(95, 70), true, pParent, false, false, sName+"_day_"+lDayCount);
+			mpGUI.CreateWidgetLabel(cVector3f(75,0,12), cVector2f(10, 10), tWString(""+lDayCount), mpGUI.GetWidgetFromName(sName+"_day_"+lDayCount), sName+"_daynr_"+lDayCount);
+			
+			//Grey out day numbering for previous/next month.
+			if(lMonthCount != lMonthCurrent)
+					mpGUI.GetWidgetFromName(sName+"_daynr_"+lDayCount).SetDefaultFontColor(cColor(0.3, 0.3, 0.3, 0.3));
+					
+			AddCallback(sName+"_day_"+lDayCount, eGuiMessage_MouseDoubleClick, "OpenCalenderDay");
+			
+			//Add entries to days that are marked as value 1, these have a .lang entry.
+			if(vDayWithNote[lMonthCount][lDayCount-1] == 1)
+			{
+				sDay = "00_01_apartment GUICalenderNote"+lMonthCount+lDayCount;
+			
+				cLux_GetTextCatAndEntryFromString(sDay, sTextCat, sTextEnt);
+			
+				sText = cResources_Translate(sTextCat, sTextEnt);
+				mpGUI.CreateWidgetLabel(cVector3f(0,12,12), cVector2f(95, 70), sText, mpGUI.GetWidgetFromName(sName+"_day_"+lDayCount), sName+"_daycont_"+lDayCount);
+		
+				cWidgetLabel@ pPageContent = cast<cWidgetLabel>(mpGUI.GetWidgetFromName(sName+"_daycont_"+lDayCount));
+				pPageContent.SetWordWrap(true);
+				mpGUI.GetWidgetFromName(sName+"_daycont_"+lDayCount).SetDefaultFontSize(cVector2f(12));
+			}
+
+		}
+
+		//TODO: EXPAND WITH BASIC ACUTAL APP FUNCTIONALITY, SIMPLE STUFF LIKE QUIT IN MENU ETC.
+	}
+	
+	// ------------------------------------------------------
+	
+	void OpenCalenderDay(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		cVector3f vPos = apWidget.GetLocalPosition();
+		cVector2f vSize = cVector2f(275, 150);
+		
+		vPos.x = vPos.x-20;
+		vPos.y = vPos.y-40;
+		
+		CreateErrorMessageWindow("CalenderDay", "00_01_apartment GUIGameServiceLabel", "00_01_apartment GUICalenderDayError", vPos, vSize);
+	}
+	
+	
+	// ------------------------------------------------------
+	
+	//////////////////////////////////////////
+	// LOGIN, LOGOUT AND EXIT
+	//////////////////////////////////////////
+	
+	// ------------------------------------------------------
+	
+	void Login(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		mpLoginScreen.SetVisible(false);
+		mpDesktop.SetVisible(true);
+	}
+	
+	// ------------------------------------------------------
+	
+	void Logout(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		mpLoginScreen.SetVisible(true);
+		mpDesktop.SetVisible(false);
+
+		DropFocus();
+	}
+	
+	// ------------------------------------------------------
+	
+	void BootComputer(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		mbBoot = true;	//Run a boot sequence in OnUpdate
+	}
+	
+	// ------------------------------------------------------
+	
+	//////////////////////////////////////////
+	// DESKTOP ICON AND THEIR PROGRAMS
+	//////////////////////////////////////////
+	
+	// ------------------------------------------------------
+	
+	void OpenGameService(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		cVector3f vPos = apWidget.GetLocalPosition();
+		cVector2f vSize = cVector2f(350, 175);
+		
+		vPos.x = vPos.x-50;
+		vPos.y = vPos.y-50;
+		
+		CreateErrorMessageWindow("GameService", "00_01_apartment GUIGameServiceLabel", "00_01_apartment GUIGameServiceText", vPos, vSize);
+	}
+	
+	// ------------------------------------------------------
+	
+	void OpenDocuments(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		///mpGUI.GetWidgetFromName("MyFolder").SetVisible(true);
+		tString[] vDocuments = {"GUINoteCanada", "GUINoteCriminal", "GUINoteCommonwealth",
+								"GUINoteSmith", "GUINoteJohn"};
+								
+		//Docs  widget name
+		tString sName = apWidget.GetName()+"_app";
+		
+		//Docs program size and position
+		cVector3f vPos = cVector3f(0,0,10);
+		cVector2f vSize = cVector2f(1024, 640);
+
+		//Get Label and text entries from .lang
+		tString sLabelCat;
+		tString sLabelEnt;
+		
+		cLux_GetTextCatAndEntryFromString("00_01_apartment GUIMyFolderLabel", sLabelCat, sLabelEnt);
+		
+		tWString sLabel = cResources_Translate(sLabelCat, sLabelEnt);
+		
+	
+		//Create Window
+		mpGUI.CreateWidgetWindow(1, vPos, vSize, sLabel, mpGUI.GetWidgetFromName("Desktop"), sName);
+		
+		iWidget@ pParent = mpGUI.GetWidgetFromName(sName);
+		cWidgetWindow@ pWindow = cast<cWidgetWindow>(pParent);
+		
+		pWindow.SetStatic(true);
+		
+		mpGUI.CreateWidgetFrame(cVector3f(10,35,10), cVector2f(780, 515), true, pParent, false, false, sName+"_container");
+		iWidget@ pContainer = mpGUI.GetWidgetFromName(sName+"_container");
+
+		//Document list area
+		mpGUI.CreateWidgetFrame(cVector3f(5,5,11), cVector2f(780, 150), true, pContainer, false, false, sName+"_documents");
+		
+		//Documentsbuttons
+		int yButPos = 0;
+		tString sDocument = "";
+		
+		for(int i=0;i<vDocuments.length;i++)
+		{
+			sDocument = vDocuments[i];
+			
+			cLux_GetTextCatAndEntryFromString("00_01_apartment "+sDocument+"Label", sLabelCat, sLabelEnt);
+			sLabel = cResources_Translate(sLabelCat, sLabelEnt);
+
+			mpGUI.CreateWidgetButton(cVector3f(-1,yButPos,12), cVector2f(300, 30), sLabel, mpGUI.GetWidgetFromName(sName+"_documents"), true, "document_"+sDocument);
+			
+			yButPos += 20;
+			
+			AddCallback("document_"+sDocument, eGuiMessage_ButtonPressed, "SwitchDocumentAndToggleButtons");
+		}
+		
+		//Document contents area
+		mpGUI.CreateWidgetFrame(cVector3f(5,130,11), cVector2f(770, 380), true, pContainer, false, false, "documentcontents");
+		
+		cLux_GetTextCatAndEntryFromString("00_01_apartment GUIDocumentContentBlank", sLabelCat, sLabelEnt);
+		sLabel = cResources_Translate(sLabelCat, sLabelEnt);
+		
+		mpGUI.CreateWidgetLabel(cVector3f(5,5,13), cVector2f(760,10), sLabel, mpGUI.GetWidgetFromName("documentcontents"), "documentcontents_blank");
+		mpGUI.GetWidgetFromName("documentcontents_blank").SetDefaultFontColor(cColor(0.3));
+	}
+	
+	// ------------------------------------------------------
+	
+	void SwitchDocumentAndToggleButtons(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+
+		tString[] vDocuments = {"GUINoteCanada", "GUINoteCriminal", "GUINoteCommonwealth",
+								"GUINoteSmith", "GUINoteJohn"};
+
+		cWidgetButton@ pButtonClicked = cast<cWidgetButton>(apWidget);
+		
+		if(!pButtonClicked.IsPressed())
+		{
+	
+			cWidgetLabel@ pMailContent = cast<cWidgetLabel>(mpGUI.GetWidgetFromName("documentcontents"+apWidget.GetName()));
+			pMailContent.SetVisible(false);
+			
+			mpGUI.GetWidgetFromName("documentcontents_blank").SetVisible(true);
+			return;
+		}
+		
+		//Remove blank message and continue selecting and displaying mail.
+		mpGUI.GetWidgetFromName("documentcontents_blank").SetVisible(false);
+		
+		tString sDocumentCat = "";
+		tString sDocumentEnt = "";
+		tString sDocument = "";
+		for(int i=0;i<vDocuments.length;i++)
+		{
+			sDocument = "document_"+vDocuments[i];
+			//Toggle mail buttons for other mails and hide their messages.
+			if(sDocument != apWidget.GetName())
+			{
+				cWidgetButton@ pButton = cast<cWidgetButton>(mpGUI.GetWidgetFromName(sDocument));
+				pButton.SetPressed(false, false);
+				
+				if(mpGUI.GetWidgetFromName("documentcontents"+sDocument) !is null)
+					mpGUI.GetWidgetFromName("documentcontents"+sDocument).SetVisible(false);
+			}
+
+			//Show mail clicked on.
+			else
+			{
+				cLux_GetTextCatAndEntryFromString("00_01_apartment " +vDocuments[i]+"Content", sDocumentCat, sDocumentEnt);
+				tWString sDocumentContent = cResources_Translate(sDocumentCat, sDocumentEnt);
+				
+				mpGUI.CreateWidgetLabel(cVector3f(5,5,13), cVector2f(760,360), sDocumentContent, mpGUI.GetWidgetFromName("documentcontents"), "documentcontents"+sDocument);
+				
+				cWidgetLabel@ pDocumentContent = cast<cWidgetLabel>(mpGUI.GetWidgetFromName("documentcontents"+sDocument));
+				pDocumentContent.SetWordWrap(true);
+			}
+		}
+	}
+	
+	// ------------------------------------------------------
+	
+	//////////////////////////////////////////
+	// PICTURES
+	//////////////////////////////////////////
+	
+	// ------------------------------------------------------
+	void OpenPictures(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		//Pics  widget name
+		tString sName = apWidget.GetName()+"_app";
+		
+		//Pics program size and position
+		cVector3f vPos = cVector3f(0,0,10);
+		cVector2f vSize = cVector2f(1024, 640);
+
+		//Get Label and text entries from .lang
+		tString sLabelCat;
+		tString sLabelEnt;
+		
+		cLux_GetTextCatAndEntryFromString("00_01_apartment GUIPicsLabel", sLabelCat, sLabelEnt);
+		
+		tWString sLabel = cResources_Translate(sLabelCat, sLabelEnt);
+		
+		//Create Window
+		mpGUI.CreateWidgetWindow(1, vPos, vSize, sLabel, mpGUI.GetWidgetFromName("Desktop"), sName);
+		
+		iWidget@ pParent = mpGUI.GetWidgetFromName(sName);
+		cWidgetWindow@ pWindow = cast<cWidgetWindow>(pParent);
+		
+		pWindow.SetStatic(true);
+		
+		mpGUI.CreateWidgetFrame(cVector3f(10,35,10), cVector2f(780, 515), true, pParent, false, false, sName+"_container");
+		iWidget@ pContainer = mpGUI.GetWidgetFromName(sName+"_container");
+		
+		cLux_GetTextCatAndEntryFromString("00_01_apartment GUINoPicsLabel", sLabelCat, sLabelEnt);
+		sLabel = cResources_Translate(sLabelCat, sLabelEnt);
+		
+		mpGUI.CreateWidgetLabel(cVector3f(5,5,13), cVector2f(760,10), sLabel, pContainer, "pictures_blank");
+		mpGUI.GetWidgetFromName("pictures_blank").SetDefaultFontColor(cColor(0.3));
+	}
+	
+	// ------------------------------------------------------
+	
+	//////////////////////////////////////////
+	// APP BOUTIQUE
+	//////////////////////////////////////////
+	
+	// ------------------------------------------------------
+	
+	void OpenAppBoutique(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		//App  widget name
+		tString sName = apWidget.GetName()+"_app";
+		
+		//App program size and position
+		cVector3f vPos = cVector3f(0,0,10);
+		cVector2f vSize = cVector2f(1024, 640);
+
+		//Get Label and text entries from .lang
+		tString sLabelCat;
+		tString sLabelEnt;
+		
+		cLux_GetTextCatAndEntryFromString("00_01_apartment GUIGameServiceIconLabel", sLabelCat, sLabelEnt);
+		
+		tWString sLabel = cResources_Translate(sLabelCat, sLabelEnt);
+		
+	
+		//Create Window
+		mpGUI.CreateWidgetWindow(1, vPos, vSize, sLabel, mpGUI.GetWidgetFromName("Desktop"), sName);
+		
+		iWidget@ pParent = mpGUI.GetWidgetFromName(sName);
+		cWidgetWindow@ pWindow = cast<cWidgetWindow>(pParent);
+		
+		pWindow.SetStatic(true);
+		
+		mpGUI.CreateWidgetFrame(cVector3f(10,35,10), cVector2f(780, 515), true, pParent, false, false, sName+"_container");
+		iWidget@ pContainer = mpGUI.GetWidgetFromName(sName+"_container");
+		
+		cLux_GetTextCatAndEntryFromString("00_01_apartment GUIAppBoutiqueNoConnectionLabel", sLabelCat, sLabelEnt);
+		sLabel = cResources_Translate(sLabelCat, sLabelEnt);
+		
+		mpGUI.CreateWidgetLabel(cVector3f(5,5,13), cVector2f(760,10), sLabel, pContainer, "apps_blank");
+		mpGUI.GetWidgetFromName("apps_blank").SetDefaultFontColor(cColor(0.3));
+	}
+	
+	// ------------------------------------------------------
+	
+	//////////////////////////////////////////
+	// HELPERS
+	//////////////////////////////////////////
+	
+	// ------------------------------------------------------
+	
+	/**
+	 * Create pop up error windows.
+	 * 
+	 * @var tString asName, name of the widget window.
+	 * @var tString asLabel, category and entry in lang for the Window label.
+	 * @var tString asText, category and entry in lang for the window text.
+	 * @var cVector3f avPos, position to put window.
+	 * @var cVector2f avSize, size of window.
+	 **/
+	void CreateErrorMessageWindow(tString &in asName, tString &in asLabel, tString &in asText, cVector3f avPos, cVector2f avSize)
+	{
+		//Get Label and text entries from .lang
+		tString sLabelCat;
+		tString sLabelEnt;
+		
+		tString sTextCat;
+		tString sTextEnt;
+		
+		cLux_GetTextCatAndEntryFromString(asLabel, sLabelCat, sLabelEnt);
+		cLux_GetTextCatAndEntryFromString(asText, sTextCat, sTextEnt);
+		
+		tWString sLabel = cResources_Translate(sLabelCat, sLabelEnt);
+		tWString sText = cResources_Translate(sTextCat, sTextEnt);
+		
+		/**///Put error at high Z index.
+		avPos.z = 100;
+		
+		//Lock screen by enabling a layer covering it.
+		mpGUI.GetWidgetFromName("LockScreen").SetVisible(true); //TODO: DOES NOT WORK FOR SOME REASON IF NOT FROM THE DESKTOP, POSSIBLY A TREE STRUCTURE PROBLEM.
+
+		//Create Window
+		cWidgetWindow@ errorWindow = mpGUI.CreateWidgetWindow(0, avPos, avSize, sLabel, mpGUI.GetWidgetFromName("LockScreen"), asName);
+
+		//Get window, then in it create the text and button, add callback for closing window with button.
+		iWidget@ pParent = mpGUI.GetWidgetFromName(asName);
+
+		mpGUI.CreateWidgetLabel(cVector3f(15, 35, avPos.z+1), cVector2f(avSize.x-30, avSize.y-80), sText, pParent, asName+"_text");
+		
+		cWidgetLabel@ pLabel = cast<cWidgetLabel@> (mpGUI.GetWidgetFromName(asName+"_text"));
+		pLabel.SetWordWrap(true);
+		
+		mpGUI.CreateWidgetButton(cVector3f((avSize.x-64)/2, avSize.y-40, avPos.z+1), cVector2f(64, 32), tWString("OK"), pParent, false, asName+"_button");
+		
+		AddCallback(asName+"_button", eGuiMessage_ButtonPressed, "WindowClose");
+		mpGUI.SetFocusedWidget(pParent);
+		mpGUI.SetWindowOnTop(errorWindow);
+
+		//TODO: Fix so that window has focus without crashing.
+		//CreatePopUp(sLabel, sText, tWString("OK"), tWString("Cancel"), "WindowClose");
+		
+		//CreateTextViewer(sLabel, sTextCat, sTextEnt, "WindowClose", false);
+	}
+	
+	
+	// ------------------------------------------------------
+	
+	void WindowClose(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		apWidget.GetParent().SetVisible(false);
+		mpGUI.GetWidgetFromName("LockScreen").SetVisible(false);
+	}
+	
+	// ------------------------------------------------------
+	
+	//////////////////////////////////////////
+	// VARS
+	//////////////////////////////////////////
+	
+	// ------------------------------------------------------
+	
+	cGuiSet@ mpGUI;
+	iWidget@ mpLoginScreen;
+	iWidget@ mpDesktop;
+	cGuiGfxElement@ mpBootScreen;
+	
+	bool mbBoot;
+}

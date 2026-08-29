@@ -1,0 +1,863 @@
+
+
+//////////////////////
+// START MONSTER ATTACK
+
+void MonsterAttack()
+{
+	//AddSubTitle("GRRR... Monster Attacks first time",1);
+	
+	CreateTimer("attackD",0.9f, "MonsterAttackDelay01", false);
+	CreateTimer("attack",1.6f, "MonsterAttackAgain", false);
+	
+	PlayGuiSound("enemy_holemonster_crawl", 0.8);
+	PlayGuiSound("enemy_holemonster_attack", 1);
+}
+
+void MonsterAttackDelay01(string asTimer)
+{
+	GivePlayerDamage(70, "BloodSplash");
+}
+
+void MonsterAttackDelay02(string asTimer)
+{
+	GivePlayerDamage(150, "BloodSplash");
+}
+
+void MonsterAttackAgain(string asTimer)
+{
+	//AddSubTitle("GRRR... Monster Attacks last time",1);
+	
+	CreateTimer("attackD",0.9f, "MonsterAttackDelay02", false);
+	
+	PlayGuiSound("enemy_holemonster_crawl", 0.8);
+	PlayGuiSound("enemy_holemonster_attack", 1);
+}
+
+
+// STOP MONSTER ATTACK
+//////////////////////
+
+
+//////////////////////
+// START MONSTER AREA01
+
+void SetMonster01Active(bool abActive)
+{
+	SetLampLit("klamp05", !abActive,true);
+	SetLampLit("klamp09", !abActive,true);
+	SetLampLit("klamp03", !abActive,true);
+	
+	SetLocalVar("monster01active", abActive ? 1: 0);
+	
+	SetLocalVar("DoCorpse", 1);
+	
+	if(true)//GetLocalVar("boxinhole") < 2), This var did not work before, so do not want to mess with it now...
+	{
+		SetGameEntityActive("monsterarea01", abActive);
+		
+		SetGameEntityActive("warnmonster1", abActive);
+		
+		if(abActive)	
+		{
+			PlaySoundEntity("monstersound01",false);
+			PlaySoundEntity("monstersoundC01",false);
+			
+		}
+		else
+		{
+			StopSoundEntity("monstersound01",false);
+			StopSoundEntity("monstersoundC01",false);
+		}
+	}
+}
+
+void EnterMonsterArea01(string asParent, string asChild)
+{
+	SetLocalVar("playerinmonster01",1);
+	
+	if( 	GetGameEntityVar("strangehol01","count") > 0 &&
+		GetGameEntityVar("strangehol02","count") > 0)
+	{
+		return;	
+	}
+	
+	RemoveEntityCollideCallback("Enter",asParent,asChild);
+	
+	MonsterAttack();	
+}
+
+void LeaveMonsterArea01(string asParent, string asChild)
+{
+	SetLocalVar("playerinmonster01",0);
+}
+
+
+// STOP MONSTER AREA01
+//////////////////////
+
+
+//////////////////////
+// START MONSTER AREA02
+
+string[] gvMonster02Lamps = {	"klamp014","klamp019","klamp011","klamp018",
+				"klamp016","klamp015","klamp017"};
+int glMonster02LampNum = 7;
+
+//--------------------------------------------
+
+int glMonster02States = 10;
+int[][] gvMonster02Active = { 	{1,1,0,0,0,0,0},
+				{0,1,1,0,0,0,0},
+				{0,0,1,1,0,0,0},
+				{0,0,0,1,1,0,0},
+				{0,0,0,0,1,1,0},
+				{0,0,0,0,0,1,1},
+				{0,0,0,0,1,1,0},
+				{0,0,0,1,1,0,0},
+				{0,0,1,1,0,0,0}, 
+				{0,1,1,0,0,0,0} 
+				};
+	
+
+//--------------------------------------------
+
+void EnterMonsterArea02(string asParent, string asChild)
+{
+	RemoveEntityCollideCallback("Enter",asParent,asChild);
+	
+	MonsterAttack();	
+}
+
+//--------------------------------------------
+
+void SetMonster02SequenceActive(bool abActive)
+{
+	if(abActive)
+	{
+		SetLocalVar("monster02active",1);
+		SetLocalVar("monster02state",0);
+		
+		CreateTimer("monster02",0,"ChangeMonster02State",false);
+		
+		for(int i=0; i<glMonster02LampNum; ++i)
+		{
+			SetLampLit(gvMonster02Lamps[i], false,false);
+			SetGameEntityActive("monsterarea020"+i, true);
+			
+			SetGameEntityActive("warnmonster020"+i, true);
+		}
+	}
+	else
+	{
+		SetLocalVar("monster02active",0);
+		DestroyTimer("monster02");
+		
+		for(int i=0; i<glMonster02LampNum; ++i)
+		{
+			SetLampLit(gvMonster02Lamps[i], false,false);
+			SetGameEntityActive("monsterarea020"+i, true);
+			
+			SetGameEntityActive("warnmonster020"+i, false);
+		}	
+	}
+}
+
+//--------------------------------------------
+
+void ChangeMonster02State(string asTimer)
+{
+	int lState = GetLocalVar("monster02state");
+	
+	for(int i=0; i<glMonster02LampNum; ++i)
+	{
+		bool bOn = gvMonster02Active[lState][i]==1;
+		SetLampLit(gvMonster02Lamps[i], bOn, true);
+		
+		if(bOn)	SetGameEntityActive("monsterarea020"+i, false);
+		else	CreateTimer("monsterarea020"+i,1.9f,"Monster02EnableArea",false);
+	}
+	
+	++lState;
+	if(lState >=  glMonster02States) lState =0;
+	
+	SetLocalVar("monster02state",lState);	
+	
+	CreateTimer("monster02",2.5f,"ChangeMonster02State",false);
+}
+
+//--------------------------------------------
+
+void Monster02EnableArea(string asTimer)
+{
+	SetGameEntityActive(asTimer, true);
+}
+
+
+// START MONSTER AREA02
+//////////////////////
+
+
+//////////////////////
+// START TURN ON / OFF LIGHTS
+
+void InteractControlPanel(bool abLit)
+{
+	if(abLit)
+	{
+		SetMonster02SequenceActive(false);
+		SetMonster01Active(false);
+		SetGameEntityActive("warnmonster1", false);
+	}
+	else
+	{
+		SetMonster02SequenceActive(true);
+		SetMonster01Active(true);
+		SetGameEntityActive("warnmonster1", true);
+		
+		//Autosave once
+		CreateLocalVar("interactcontrols",0);
+		if(GetLocalVar("interactcontrols")==0)
+		{
+			SetLocalVar("interactcontrols",1);
+			AutoSave();
+		}
+	}	
+}
+
+
+// STOP TURN ON / OFF LIGHTS
+//////////////////////
+
+
+
+//////////////////////
+// START BLOCK HOLES
+
+void EnterBoxCoverHole(string asParent, string asChild)
+{
+	AddGameEntityVar(asParent,"count",1);	
+	AddLocalVar("boxinhole",1);	
+}
+
+//--------------------------------
+
+void LeaveBoxCoverHole(string asParent, string asChild)
+{
+	AddLocalVar("boxinhole",-1);
+	AddGameEntityVar(asParent,"count",-1);	
+	
+	if(	GetLocalVar("playerinmonster01")==1 &&
+		GetGameEntityVar(asParent,"count") ==0)
+	{
+		MonsterAttack();
+	}
+}
+
+
+// START BLOCK HOLES
+//////////////////////
+
+
+//////////////////////
+// START SAVING
+
+void EnterSaveArea01(string asParent, string asChild)
+{
+	if(GetLocalVar("monster02active")==0) return;
+	
+	RemoveEntityCollideCallback("Enter",asParent,asChild);
+	AutoSave();
+}
+
+void PickUpKeycard(string asItem)
+{
+	CreateTimer("removecorpse",2,"RemoveCorpse",false);
+	
+	AddRadioMessage("voice_clarence", "17_03_1","voice_clarence_17_03_1.ogg");
+	
+	RemoveNotebookTask("17DarkCorridor");
+	
+	AutoSave();	
+}
+void RemoveCorpse(string asTimer)
+{
+	PlayGuiSound("09_pitch", 0.7f);
+	StartScreenShake(0.25, 0,0.05,0.1);
+	SetGameEntityActive("s01rag", false);
+}
+
+// STOP SAVING
+//////////////////////
+
+//////////////////////
+// START CHECK TUNEL EVENT
+
+void EnterTunnelEvent(string asParent, string asChild)
+{
+	if(GetLocalVar("monster02active")==1) return;
+	
+	RemoveEntityCollideCallback("Enter","Player", "checktunnelevent");
+		
+	PlayGuiSound("enemy_holemonster_amb", 0.7f);
+	CreateSoundEntity("monsterarea0200", "enemy_holemonster_crawl_noran", "monsterarea0200");
+	
+	SetPlayerActive(false);
+	SetWideScreenActive(true);
+	
+	StartPlayerLookAt("monsterarea0200",0.6f,0.6f);
+	
+	AddSubTitleTrans("17_kennel", "EvenLookAtTunnels01",4.5);
+	AddSubTitleTrans("17_kennel", "EvenLookAtTunnels02",4.5);
+	
+	CreateTimer("event",9,"TunnelEventEnd",false);
+}
+void TunnelEventEnd(string asTimer)
+{
+	StopSoundEntity("monsterarea0200", false);
+	
+	SetPlayerActive(true);
+	SetWideScreenActive(false);
+	
+	StopPlayerLookAt();
+	
+	AddNotebookTask("17DarkCorridor", "PersonalNotes", "17DarkCorridor");
+}
+
+//-------------------------------------------------------------
+
+void EnterTunnelEvent02(string asParent, string asChild)
+{
+	if(GetLocalVar("monster01active")==0) return;
+	
+	RemoveEntityCollideCallback("Enter","Player", "checkdarkevent"); 
+	
+	if(GetLocalVar("boxinhole") == 2) return;
+	
+	PlayGuiSound("enemy_holemonster_amb", 0.7f);
+	CreateSoundEntity("strangehol02", "enemy_holemonster_crawl_noran", "strangehol02");
+	
+	SetPlayerActive(false);
+	SetWideScreenActive(true);
+	
+	StartPlayerLookAt("monsterarea01",0.6f,0.6f);
+	
+	AddSubTitleTrans("17_kennel", "EvenLookAtTunnels01",4.5);
+	//AddSubTitleTrans("17_kennel", "EvenLookAtTunnels02",4.5);
+	
+	CreateTimer("event",4.5,"TunnelEvent02End",false);
+}
+
+void TunnelEvent02End(string asTimer)
+{
+	StopSoundEntity("strangehol02", false);
+	
+	SetPlayerActive(true);
+	SetWideScreenActive(false);
+	
+	StopPlayerLookAt();
+}
+
+
+// START CHECK TUNEL EVENT
+//////////////////////
+
+
+/////////////////////////
+//START CLARENCE DIALOGS
+void ClarenceNotLikeCorpses(string asParent, string asChild)
+{
+	//AddRadioMessage("voice_clarence", "17_02_1","voice_clarence_17_02_1.ogg");
+	
+	RemoveEntityCollideCallback("Enter","Player", "clarencecorps");
+}
+
+void EnterStartLocation(string asParent, string asChild)
+{
+	if(asChild == "startleft")
+		SetLocalVar("StartLeft", 1);
+	
+	if(asChild == "startright")
+		SetLocalVar("StartLeft", 0);
+		
+	if(asChild == "startcorpse" && GetLocalVar("DoCorpse") == 1)
+	{
+		CreateSoundEntity("corpsesound", "17_hut_scare", "corpsesound");
+		CreateParticleSystem("corpsesound", "particle_dust_door_open.ps", "corpsesound",1,1,1);
+		
+		StartScreenShake(0.05, 0.5,0.2,0.3);
+		
+		SetGameEntityActive("startcorpse", false);
+		
+		CreateTimer("corpse1",0.05,"CorpseEvents",false);
+		CreateTimer("corpse2",0.5,"CorpseEvents",false);
+		CreateTimer("corpse3",1.5,"CorpseEvents",false);
+	}
+}
+void CorpseEvents(string asTimer)
+{
+	if(asTimer == "corpse1")
+	{
+		StartPlayerLookAt("corpsesound",5,5);
+		SetGameEntityActive("s01rag", true);
+	}	
+	if(asTimer == "corpse2")
+	{
+		StartPlayerLookAt("corpsedust",5,5);
+		CreateParticleSystem("corpsedust", "particle_dust_lid_impact.ps", "corpsedust",1,1,1);
+		FadeOutSoundEntity("corpsesound", 0.8f);
+		PlayGuiSound("player_scare_high", 1);
+		AddRadioMessage("voice_clarence", "17_02_1","voice_clarence_17_02_1.ogg");
+		SetDepthOfFieldActive(true,1);
+		SetupDepthOfField(0,0.1,0.2);
+	}
+	if(asTimer == "corpse3")
+	{
+		StopPlayerLookAt();
+		PlayGuiSound("player_scare_low", 0.8f);
+		SetDepthOfFieldActive(false,2);
+	}
+	
+}
+void BlackHole01(string asParent, string asChild)
+{
+	StartFlash(1, 0.2f, 0.6f);
+	
+	CreateTimer("bh1",0.5,"BlackHole02",false);
+	
+	RemoveEntityCollideCallback("Leave","Player", "beginblackhole");
+}
+void BlackHole02(string asTimer)
+{
+	if(asTimer == "bh1")
+	{
+		SetFogProperties(40, 			//The distance at which fog start
+					 50,  			//The distance at which fog has reach max intensity
+					 0,0,0 //Color of fog (r,g,b)
+									//Setting this to color of the skybox
+					);
+			
+		StopGameMusic(0.5,0);
+		
+		FadeOutSoundEntity("amb1", 0.5);
+		
+		for(int i=1; i<=6; i++)
+			StopSoundEntity("bark"+i, true);
+		
+		SetPlayerActive(false);
+		
+		TeleportPlayerToArea("blackstart"); 
+		
+		StartPlayerLookAt("look1",20, 20);
+		
+		SetPlayerPose("Stand",true);
+		
+		SetFlashlightDisabled(true);
+		
+		CreateTimer("bh2",2,"BlackHole02",false);
+		
+		//No glowstick or flashlight shall be visible (all fails if player uses flare :( )
+		TurnOffGlowStick();
+		SetFlashlightDisabled(true);
+		SetFlashlightDisabled(false);
+	}
+	if(asTimer == "bh2")
+	{
+		AddRadioMessage("voice_clarence", "17_01_0","voice_clarence_17_01_0.ogg");
+		
+		StartPlayerLookAt("look2",0.5, 0.5);
+		
+		CreateTimer("bh3",6,"BlackHole02",false);
+	}
+	if(asTimer == "bh3")
+	{
+		AddRadioMessage("voice_clarence", "17_01_1","voice_clarence_17_01_1.ogg");
+		AddRadioMessage("voice_clarence", "17_01_2","voice_clarence_17_01_2.ogg");
+		AddRadioMessage("voice_clarence", "17_01_3","voice_clarence_17_01_3.ogg");
+		
+		SetRadioOnEndCallback("TalkDone");
+	}
+	if(asTimer == "bh4")
+	{
+		FadeLight3D("bhlight",1,1,1,0,20, 4);
+				
+		AddRadioMessage("voice_clarence", "17_01_4","voice_clarence_17_01_4.ogg");
+		
+		CreateTimer("bh5",4,"BlackHole02",false);
+	}
+	if(asTimer == "bh5")
+	{
+		MoveEntityToArea("platform", "platformend",3.3,3.3,1, "");
+		
+		AddRadioMessage("voice_clarence", "17_01_5","voice_clarence_17_01_5.ogg");
+		
+		SetRadioOnEndCallback("TalkDone02");
+	}
+	if(asTimer == "bh6")
+	{
+		StartFlash(1, 0.5f, 0.5f);
+		
+		CreateTimer("bh7",1,"BlackHole02",false);
+	}
+	if(asTimer == "bh7")
+	{
+		PlayGameMusic("Penumbra_BP_A15", 1,0.3f,true, 0);
+		
+		FadeInSoundEntity("amb1", 0.5);
+		
+		for(int i=1; i<=6; i++)
+			PlaySoundEntity("bark"+i, true);
+			
+		FadeLight3D("bhlight",0,0,0,0,0, 0.5f);
+		
+		AddRadioMessage("voice_clarence", "17_01_6","voice_clarence_17_01_6.ogg");
+		
+		StopPlayerLookAt();
+		
+		if(GetLocalVar("StartLeft") == 1)
+			TeleportPlayerToArea("startleft"); 
+		else
+			TeleportPlayerToArea("startright"); 
+			
+		SetPlayerActive(true);
+		
+		SetFlashlightDisabled(false);
+		
+		SetFogProperties(20, 			//The distance at which fog start
+					 35,  			//The distance at which fog has reach max intensity
+					 0,0,0 //Color of fog (r,g,b)
+									//Setting this to color of the skybox
+					);
+					
+		AutoSave();
+	}
+}
+void TalkDone()
+{
+	CreateTimer("bh4",0.1f,"BlackHole02",false);
+}
+void TalkDone02()
+{
+	CreateTimer("bh6",0.1f,"BlackHole02",false);
+}
+//STOP CLARENCE DIALOGS
+///////////////////////
+
+
+////////////////////////
+//START MONSTER WARNINGS
+void EnterMonsterWarn(string asParent, string asChild)
+{
+	PlayGuiSound("enemy_holemonster_crawl", 0.5f);
+	
+	PlayGuiSound("enemy_holemonster_amb", 0.55f);
+}
+//STOP MONSTER WARNINGS
+///////////////////////
+
+
+/////////////////////////////
+//START INTERACT FENCE & HUTS
+void InteractFence(string asEntity)
+{
+	CreateSoundEntity(asEntity,"imp_fence_med", asEntity);
+}
+void EnterHut(string asParent, string asChild)
+{
+	FadeInSoundEntity("hutscare", 1);
+	
+	StartScreenShake(0.01, 1.4,0.1,0.5);
+}
+void LeaveHut(string asParent, string asChild)
+{
+	FadeOutSoundEntity("hutscare", 2);
+	
+	CreateParticleSystem(asChild, "particle_hut_scare.ps", asChild,1,1,1);
+}
+//STOP INTERACT FENCE & HUTS
+////////////////////////////
+
+/////////////////
+//START DOG SCARE
+void EnterDogScare02(string asParent, string asChild)
+{
+	SetGameEntityActive("startdog", true);
+	
+	RemoveEntityCollideCallback("Enter","Player","startdog2");
+}
+void EnterDogScare(string asParent, string asChild)
+{
+	StartScreenShake(0.5, 0,0.1,0.2);
+	StartFlash(0.1,0.1,0.1);
+	
+	PlayGuiSound("09_pitch", 0.8f);
+	
+	CreateSoundEntity("dogsound","enemy_dog_howl", "dogsound");
+	
+	SetEnemyAttackCallback("dog","VaporizeDog");
+	
+	CreateTimer("dogpuzzlestart", 0.1f, "DogPuzzle",false);
+	
+	CreateTimer("disabledog", 5, "DogPuzzle",false);
+	
+	RemoveEntityCollideCallback("Enter","Player","startdog");
+}
+void VaporizeDog(string asEntity)
+{
+	DestroyTimer("disabledog");
+	
+	CreateTimer("dogpuzzledeath", 0.2f, "DogPuzzle",false);
+	CreateTimer("dogpuzzledeath1", 0.3f, "DogPuzzle",false);
+	
+	CreateTimer("dogpuzzledeath2", 1.5f, "DogPuzzle",false);
+	CreateTimer("dogpuzzledeath3", 4.5f, "DogPuzzle",false);
+}
+void DogPuzzle(string asTimer)
+{
+	if(asTimer == "dogpuzzlestart")
+	{
+		SetGameEntityActive("dog", true);
+	
+		ShowEnemyPlayer("dog");
+	}
+	if(asTimer == "dogpuzzledeath")
+	{
+		CreateParticleSystemOnCamera("WormDeath","worm_death_12");
+	
+		PlayGuiSound("12_break_void", 0.8f);
+	}
+	if(asTimer == "dogpuzzledeath1")
+		SetGameEntityActive("dog",false);
+	
+	if(asTimer == "dogpuzzledeath2")
+	{
+		SetDepthOfFieldActive(true,1);
+		SetupDepthOfField(0,0.1,0.2);
+		PlayGuiSound("player_scare_low", 0.6f);
+	}
+	
+	if(asTimer == "dogpuzzledeath3")
+	{
+		SetDepthOfFieldActive(false,4);
+		
+		PlayGuiSound("player_scare_low", 0.6f);
+	}
+	
+	if(asTimer == "disabledog")
+	{
+		SetGameEntityActive("dog", false);
+		
+		StartScreenShake(0.5, 0,0.1,0.2);
+		StartFlash(0.1,0.1,0.1);
+	
+		PlayGuiSound("09_pitch", 0.8f);
+		
+		CreateTimer("dogpuzzledeath2", 1.5f, "DogPuzzle",false);
+		CreateTimer("dogpuzzledeath3", 4.5f, "DogPuzzle",false);
+	}
+}
+//STOP DOG SCARE
+////////////////
+
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{	
+	//SECTOR INIT
+	
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset012_Hallway.snv", 0.01f);
+	LinkSoundEnvToSector("KennelA", "soundenvs/EnvPreset011_CarpettedHallway.snv", 0.01f,10);
+	LinkSoundEnvToSector("KennelB", "soundenvs/EnvPreset011_CarpettedHallway.snv", 0.01f,10);
+	LinkSoundEnvToSector("Electric", "soundenvs/EnvPreset005_StoneRoom.snv", 0.01f,10);
+	LinkSoundEnvToSector("Corpse", "soundenvs/EnvPreset005_StoneRoom.snv", 0.01f,10);
+	LinkSoundEnvToSector("Small", "soundenvs/EnvPreset003_Bathroom.snv", 0.01f,10);
+	
+	
+	//The darker corridors
+	SetSectorProperties("CorridorB1",0.3,0.3,0.3);
+	SetSectorProperties("Small",0.3,0.3,0.3);
+	SetSectorProperties("CorridorB2",0.3,0.3,0.3);
+	SetSectorProperties("CorrdiorB3",0.3,0.3,0.3);
+	
+	SetSectorProperties("CorridorA1",0.3,0.3,0.3);
+	SetSectorProperties("CorridorA3",0.3,0.3,0.3);
+	SetSectorProperties("CorridorA4",0.3,0.3,0.3);
+	SetSectorProperties("CorridorA5",0.3,0.3,0.3);
+	SetSectorProperties("CorridorA6",0.3,0.3,0.3);
+	
+	//AUDIO INIT
+	StopSoundEntity("hutscare",false);	
+	PreloadSound("17_hut_scare.snt"); 
+	PreloadSound("player_scare_high.snt"); 
+	PreloadSound("player_scare_low.snt"); 
+	
+	//LIGHT INIT
+	SetLight3DOnlyAffectInSector("machineroomlamp01_pointLight1",false);
+	SetLight3DOnlyAffectInSector("klamp01_pointLight1",false);
+	SetLight3DOnlyAffectInSector("klamp016_pointLight1",false);
+	SetLight3DOnlyAffectInSector("klamp018_pointLight1",false);
+	
+	AttachBillboardToLight3D("bhhalo", "bhlight",true);
+	
+	
+	//MAP INIT
+	SetMapGameNameTrans("SaveNames", "level17_kennel");
+	
+	SetAmbientColor(0.12,0.12,0.1); //Röd, Grön och Blå som kan ha värde 0.0 till 1.0, 0 är helt mörkt.
+	
+	SetSkyboxColor(	0.0, 	//Red 
+					0.0, 	//Green
+					0.0, 	//Blue
+					1); 	//Alpha, always set this to 1.
+	
+	SetFogActive(true);			//true eller false. Om det ska vara fog i banan
+	SetFogCulling(true);			//true eller false. Culling är en optimering som gör att saker som är helt täckta av fog inte renderas.
+	SetFogProperties(20, 			//The distance at which fog start
+					 35,  			//The distance at which fog has reach max intensity
+					 0,0,0 //Color of fog (r,g,b)
+									//Setting this to color of the skybox
+					);
+					
+	//CALLBACK INIT
+	SetLampLitChangeCallback("elpanel01","InteractControlPanel");
+	
+	AddEntityCollideCallback("Enter","Player", "checktunnelevent", "EnterTunnelEvent");
+	AddEntityCollideCallback("Enter","Player", "checkdarkevent", "EnterTunnelEvent02");
+	
+	AddEntityCollideCallback("Enter","Player", "startleft", "EnterStartLocation");
+	AddEntityCollideCallback("Enter","Player", "startright", "EnterStartLocation");
+	AddEntityCollideCallback("Enter","Player", "startcorpse", "EnterStartLocation");
+	
+	for(int i=1;i<=16;i++)
+		AddEntityCallback("PlayerInteract","fence"+i,"InteractFence");
+		
+	for(int i=1;i<=4;i++)
+	{
+		AddEntityCollideCallback("Enter","Player", "hut"+i, "EnterHut");
+		AddEntityCollideCallback("Leave","Player", "hut"+i, "LeaveHut");
+	}
+	
+	AddEntityCollideCallback("Enter","Player","startdog","EnterDogScare");
+	AddEntityCollideCallback("Enter","Player","startdog2","EnterDogScare02");
+	
+	SetGameEntityActive("dog", false);
+	SetGameEntityActive("startdog", false);
+	SetGameEntityActive("s01rag", false);
+	
+	//saving
+	AddEntityCollideCallback("Enter","Player", "savearea01", "EnterSaveArea01");
+	AddPickupCallback("keycard","PickUpKeycard");
+	
+	for(int i=1; i<=2; i++)
+	{
+		CreateGameEntityVar("strangehol0"+i,"num", i);
+		CreateGameEntityVar("strangehol0"+i,"count", 0);
+		
+		for(int j=1; j<=2; j++)
+		{
+			AddEntityCollideCallback("Enter","strangehol0"+i, "hmetalbox0"+j, "EnterBoxCoverHole");
+			AddEntityCollideCallback("Leave","strangehol0"+i, "hmetalbox0"+j, "LeaveBoxCoverHole");
+		}
+	}
+	
+	AddEntityCollideCallback("Enter","Player", "clarencecorps", "ClarenceNotLikeCorpses");
+	AddEntityCollideCallback("Leave","Player", "beginblackhole", "BlackHole01");
+	
+	
+	//LINK INIT
+	SetupLink(	"link01", //Link name
+			"level16_infected_corridors.dae", //New map
+			"link02", //Positon on new map
+			"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+			0.5f , 0.5f,//Fade out and in time (seconds).
+			"loadscreen_infectedcorridor.jpg");
+	
+	
+	//VAR INIT
+	CreateLocalVar("playerinmonster01",0);
+		
+					
+	//MONSTER AREA INIT
+	//01
+	StopSoundEntity("monstersoundC01",false);
+	StopSoundEntity("monstersound01",false);				
+	SetGameEntityActive("monsterarea01", false);
+	AddEntityCollideCallback("Enter","Player","monsterarea01","EnterMonsterArea01");
+	AddEntityCollideCallback("Leave","Player","monsterarea01","LeaveMonsterArea01");
+	
+	AddEntityCollideCallback("Enter","Player","warnmonster1","EnterMonsterWarn");
+		SetGameEntityActive("warnmonster1", false);
+		
+	AddEntityCollideCallback("Enter","Player","warnmonster0200","EnterMonsterWarn");
+	AddEntityCollideCallback("Enter","Player","warnmonster0206","EnterMonsterWarn");
+	
+	//02
+	SetMonster02SequenceActive(false);
+	for(int i=0; i<glMonster02LampNum; ++i)
+		AddEntityCollideCallback("Enter","Player","monsterarea020"+i,"EnterMonsterArea02");
+	
+	
+	//VARIABLE INIT
+	CreateLocalVar("boxinhole",0); //Counter to see how many holes have been covered, 2 = all holes covered.
+	CreateLocalVar("monster01active",0); // If the first monster thingy is active
+	CreateLocalVar("monster02state",0); //The current state for the monster02 lamp sequenc
+	CreateLocalVar("monster02active",0); // If the second monster thingy is going...
+	CreateLocalVar("StartLeft", 0);	//Decide where to spawn player after BH event
+	CreateLocalVar("DoCorpse", 0); //Do the corpse scare
+	
+	
+	//AREA INIT
+	SetGameEntityDescriptionOnceTrans("largecrate","17_kennel","DescLargeCrate");
+	SetGameEntityDescriptionOnceTrans("handprints","17_kennel","DescHandPrints");
+	SetGameEntityDescriptionOnceTrans("strangehol01","17_kennel","DescStrangeHole01");
+	SetGameEntityDescriptionOnceTrans("strangehol02","17_kennel","DescStrangeHole02");
+	//SetGameEntityDescriptionOnceTrans("gratelocker","17_kennel","DescGrateLocker");
+	SetGameEntityDescriptionOnceTrans("doglockers","17_kennel","DescDogLocker");
+	SetGameEntityDescriptionOnceTrans("deaddog01","17_kennel","DescDeadDog01");
+	SetGameEntityDescriptionOnceTrans("deaddog02","17_kennel","DescDeadDog02");
+	SetGameEntityDescriptionOnceTrans("deaddog02","17_kennel","DescDeadDog02");
+	SetGameEntityDescriptionOnceTrans("elpanel01","17_kennel","DescElControlPanel");
+	SetGameEntityDescriptionOnceTrans("elcabinet01","17_kennel","DescElCabinet");
+	SetGameEntityDescriptionOnceTrans("elcabinet02","17_kennel","DescElCabinet");
+	SetGameEntityDescriptionOnceTrans("elcabinet03","17_kennel","DescElCabinet");
+	SetGameEntityDescriptionOnceTrans("elcabinet04","17_kennel","DescElCabinet");
+	SetGameEntityDescriptionOnceTrans("desccardcorpse","17_kennel","DescCorpseCard");
+	
+	SetGameEntityDescriptionOnceTrans("dhouse01","17_kennel","DescDogHouse01");
+	SetGameEntityDescriptionOnceTrans("dhouse02","17_kennel","DescDogHouse02");
+	SetGameEntityDescriptionOnceTrans("dhouse03","17_kennel","DescDogHouse03");
+	SetGameEntityDescriptionOnceTrans("dhouse04","17_kennel","DescDogHouse04");
+	
+	
+	AutoSave();
+	
+	//Debug:
+	//RemoveEntityCollideCallback("Leave","Player", "beginblackhole");
+	//SetMonster02SequenceActive(true);
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	PlayGameMusic("Penumbra_BP_A15", 1,0.3f,true, 0);
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+}
+
+
+
+

@@ -1,0 +1,313 @@
+//------------------------------------------------------------
+
+void ClickHowardNote(string asName, string asMessage, int alVal)
+{
+	PlayGuiSound("gui_open_text", 0.6f);
+	
+	CreateGuiTextView(	"GUI", "NoteName_HowardResearch", 
+				"Notes", "howardsnote","DoText");	
+				
+	if(GetLocalVar("HowardMessage") == 1)
+			SetLocalVar("HowardMessage", 0); 
+	
+	if(GetLocalVar("FirstRead") == 0)	
+	{
+		PlayGameMusic("Penumbra_BP_PS4.ogg", 0.8f,0.4f,false, 10);
+		SetLocalVar("FirstRead", 1); 
+	}
+}
+
+void DoText()
+{
+	PlayGuiSound("gui_close_text", 0.6f);
+}
+void DoSound()
+{
+	PlayGuiSound("gui_close_icon", 0.4f);
+}
+void DoSound2(int xButton)
+{
+	PlayGuiSound("gui_close_icon", 0.4f);
+}
+//------------------------------------------------------------
+
+void ClickSecurityImage(string asName, string asMessage, int alVal)
+{
+	PlayGuiSound("gui_open_icon", 0.4f);
+	
+	SetWidgetBool("SecurityWindow","Visible",true);
+	SetWidgetBool("SecurityWindow","Enabled",true);
+	SetAttentionWidget("SecurityWindow");	
+}
+
+void CloseSecurityWindow(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("SecurityWindow","Visible",false);
+	SetWidgetBool("SecurityWindow","Enabled",false);
+	SetAttentionWidget("");	
+	
+	PlayGuiSound("gui_close_icon", 0.4f);
+}
+
+//------------------------------------------------------------
+
+void ClosePasswordWindow(string asName, string asMessage, int alVal)
+{
+	if(GetWidgetString("PasswordText", "Text") == "1167")
+	{
+		SetAttentionWidget("SecurityWindow");	
+		CreateGuiPopUpTrans(	"GUI","Success",
+					"GUI","Door unlocked!",
+					"GUI","OK",
+					"", "",
+					"OKSound");
+					
+		PlayGuiSound("gui_button_on", 0.7f);
+		
+		SetWidgetBool("UnlockButton","Visible",false);
+		SetWidgetBool("UnlockButton","Enabled",false);
+		
+		SetWidgetBool("DoorLabelLocked","Visible",false);
+		SetWidgetBool("DoorLabelLocked","Enabled",false);
+		
+		SetWidgetBool("DoorLabelOpen","Visible",true);
+		SetWidgetBool("DoorLabelOpen","Enabled",true);
+		
+		SetDoorLocked("storagedoor02", false);
+		SetLocalVar("storagedoor02_locked",0);
+		
+		CreateSoundEntity("kitchenscare", "04_unlock_door","kitchenscare");
+	}
+	else
+	{
+		SetAttentionWidget("SecurityWindow");	
+		CreateGuiPopUpTrans(	"GUI","Error",
+					"GUI","Incorrect password!",
+					"GUI","OK", 
+					"","",
+					"OKSound");
+					
+		PlayGuiSound("gui_button_off", 1);
+	}
+		
+	SetWidgetBool("PasswordWindow","Visible",false);
+	SetWidgetBool("PasswordWindow","Enabled",false);
+	
+}
+void OKSound(int xButton)
+{
+	PlayGuiSound("gui_button_ok", 1);
+}
+//------------------------------------------------------------
+
+void Slide01Over()
+{
+	SetWidgetString("Slide","Image","Slide02");
+	AddRadioMessage("voice_narrator", "04_01_3","voice_narrator_04_01_3.ogg");
+	SetRadioOnEndCallbackGui("Slide02Over");
+}
+
+void Slide02Over()
+{
+	SetWidgetString("Slide","Image","Slide03");
+	AddRadioMessage("voice_narrator", "04_01_4","voice_narrator_04_01_4.ogg");
+	AddRadioMessage("voice_narrator", "04_01_5","voice_narrator_04_01_5.ogg");
+	SetRadioOnEndCallbackGui("Slide03Over");
+}
+
+void Slide03Over()
+{
+	SetWidgetString("Slide","Image","Slide04");
+	AddRadioMessage("voice_narrator", "04_01_6","voice_narrator_04_01_6.ogg");	
+	SetRadioOnEndCallbackGui("Slide04Over");
+}
+
+void Slide04Over()
+{
+	SetWidgetString("Slide","Image","Slide05");
+	AddRadioMessage("voice_narrator", "04_01_7","voice_narrator_04_01_7.ogg");
+	SetRadioOnEndCallbackGui("Slide05Over");
+}
+
+void Slide05Over()
+{
+	SetWidgetString("Slide","Image","Slide06");
+	AddRadioMessage("voice_narrator", "04_01_8","voice_narrator_04_01_8.ogg");
+	SetRadioOnEndCallbackGui("Slide06Over");
+}
+
+void Slide06Over()
+{
+	SetWidgetString("Slide","Image","Slide07");
+	AddRadioMessage("voice_narrator", "04_01_9","voice_narrator_04_01_9.ogg");
+	SetRadioOnEndCallbackGui("Slide07Over");
+}
+
+void Slide07Over()
+{
+	SetWidgetBool("SlidesWindow","Visible",false);
+	SetWidgetBool("SlidesWindow","Enabled",false);
+	
+	SetWidgetBool("CDWindow","Visible",true);
+	SetWidgetBool("CDWindow","Enabled",true);
+	SetAttentionWidget("CDWindow");
+}
+
+
+//------------------------------------------------------------
+
+void ClickCDImage(string asName, string asMessage, int alVal)
+{
+	PlayGuiSound("gui_open_icon", 0.4f);
+	
+	if(GetLocalVar("cd_inserted")==1)
+	{
+		if(GetLocalVar("cd_first_run") == 0)
+		{
+			AddRadioMessage("voice_narrator", "04_01_1","voice_narrator_04_01_1.ogg");
+			AddRadioMessage("voice_narrator", "04_01_2","voice_narrator_04_01_2.ogg");
+			
+			SetRadioOnEndCallbackGui("Slide01Over");
+			
+			SetWidgetBool("SlidesWindow","Visible",true);
+			SetWidgetBool("SlidesWindow","Enabled",true);
+			SetAttentionWidget("SlidesWindow");
+			
+			SetLocalVar("cd_first_run", 1);
+		}
+		else
+		{
+			SetWidgetBool("CDWindow","Visible",true);
+			SetWidgetBool("CDWindow","Enabled",true);
+			SetAttentionWidget("CDWindow");	
+		}
+	}
+	else
+	{
+		CreateGuiPopUpTrans(	"GUI","Error",
+					"GUI","No CD found in drive.",
+					"GUI","OK", 
+					"","",
+					"OKSound");
+	}
+}
+
+//------------------------------------------------------------
+
+void CloseCDWindow(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("CDWindow","Visible",false);
+	SetWidgetBool("CDWindow","Enabled",false);
+	SetAttentionWidget("");	
+	
+	PlayGuiSound("gui_close_icon", 0.4f);
+}
+
+void ClickPasswordFile(string asName, string asMessage, int alVal)
+{
+	PlayGuiSound("gui_open_text", 0.6f);
+	
+	CreateGuiTextView(	"GUI", "NoteName_PasswordFile", 
+				"Notes", "passwordchanges","DoText");	
+}
+
+void ClickIntroductionFile(string asName, string asMessage, int alVal)
+{
+	PlayGuiSound("gui_open_text", 0.6f);
+	
+	CreateGuiTextView(	"GUI", "NoteName_ShelterOrientation", 
+				"Notes", "sectorientation","DoText");	
+}
+
+//------------------------------------------------------------
+
+void PressUnlock(string asName, string asMessage, int alVal)
+{
+	PlayGuiSound("gui_open_icon", 0.4f);
+	
+	SetWidgetBool("PasswordWindow","Visible",true);
+	SetWidgetBool("PasswordWindow","Enabled",true);
+	SetAttentionWidget("PasswordWindow");
+	
+	SetWidgetString("PasswordText", "Text","");	
+}
+
+//------------------------------------------------------------
+
+void PressCloseTerminal(string asName, string asMessage, int alVal)
+{
+	CloseScreenGui();	
+}
+
+//------------------------------------------------------------
+
+///////////////////////////////////////
+/*This function is run once, when gui is loaded*/
+/* (This means all callbacks etc should be done here)*/
+void OnLoad()
+{
+	PlayGuiSound("gui_login", 0.8f);
+	
+	SetWidgetCallback("CloseTerminal","ButtonPressed","PressCloseTerminal");
+	
+	
+	///////////////////
+	//Icons
+	SetWidgetCallback("HowardResearchImage","MouseDoubleClick","ClickHowardNote");
+	SetWidgetCallback("SecurityImage","MouseDoubleClick","ClickSecurityImage");
+	SetWidgetCallback("CDImage","MouseDoubleClick","ClickCDImage");
+	
+	///////////////////
+	//CD Folder Window
+	SetWidgetCallback("CloseCDWindow","ButtonPressed","CloseCDWindow");
+	SetWidgetCallback("PasswordFile","MouseDoubleClick","ClickPasswordFile");
+	SetWidgetCallback("IntroductionFile","MouseDoubleClick","ClickIntroductionFile");
+	
+	
+	///////////////////
+	//Security Window
+	SetWidgetCallback("CloseSecurityWindow","ButtonPressed","CloseSecurityWindow");
+	SetWidgetCallback("UnlockButton","ButtonPressed","PressUnlock");
+	
+	
+	if(GetLocalVar("storagedoor02_locked")==0)
+	{
+		SetWidgetBool("UnlockButton","Visible",false);
+		SetWidgetBool("UnlockButton","Enabled",false);
+		
+		SetWidgetBool("DoorLabelLocked","Visible",false);
+		SetWidgetBool("DoorLabelLocked","Enabled",false);
+		
+		SetWidgetBool("DoorLabelOpen","Visible",true);
+		SetWidgetBool("DoorLabelOpen","Enabled",true);	
+	}
+	
+	///////////////////
+	//Password Window
+	SetWidgetCallback("PasswordWindowOK","ButtonPressed","ClosePasswordWindow");
+	
+	CreateLocalVar("FirstRead", 0); 
+	CreateLocalVar("cd_first_run", 0);
+}
+
+///////////////////////////////////////
+/*This function is run when gui is started*/
+void OnStart()
+{
+	
+}
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+
+}
+
+///////////////////////////////////////
+/*This function is run when gui exits*/
+void OnExit()
+{
+	PlayGuiSound("gui_logout", 0.5f);
+	SetLampLit("terminal01", false, true);
+}

@@ -1,0 +1,534 @@
+/*This function is run when a new game i started */
+void OnInit()
+{
+//----SOUND INIT---------------------
+
+//----MSIC INIT---------------------
+
+	SetLowPowerCallback("@StartFlashlightTut", 10);
+//----ITEMS-------------------------------------
+	
+	//for(int i=0; i< 10; ++i)
+		//GiveItem("battery","item_battery.ent", -1);
+	GiveItem("notebook","item_notebook.ent", -1);
+	
+	
+//---- GLOBAL VARIABLES ------------
+
+	
+//TESTING
+	return;
+	for(int i=0; i< 10; ++i)
+		GiveItem("flare01","items_flare.ent", -1);
+	//for(int i=0; i< 10; ++i)
+		//GiveItem("dynamite01","item_dynamite.ent", -1);
+	//for(int i=0; i< 10; ++i)
+		//GiveItem("meat01","item_meat.ent", -1);
+	GiveItem("flashlight","item_flashlight.ent", -1);
+	GiveItem("glowstick","item_glowstick.ent",-1);
+	//GiveItem("gasmask","item_gask_mask.ent",-1);
+	
+	//GiveItem("swansonkey","item_keycard.ent",-1);
+	
+	
+	//for(int i=1; i<= 6; ++i)
+		//GiveItem("chemjar0"+i,"lab_chemical_jar_acetone.ent",-1);	
+		
+	//GiveItem("subcontainer01","items_substance_container",-1);
+	//GiveItem("subcontainer_full","items_substance_container_full",-1);
+	
+	//GiveItem("syringe01","item_syringe.ent",-1);
+	//GiveItem("syringe01clean","item_syringe.ent",-1);
+	//GiveItem("chemicalx01","items_chemicalx",-1);
+	
+	//GiveItem("sodacan01","item_sodacan.ent",-1);
+	
+	//GiveItem("card3","item_circuit_card_blue",-1);
+	//GiveItem("card2","item_circuit_card_red",-1);
+	//GiveItem("card1","item_circuit_card_green",-1);
+	
+	//GiveItem("saw01","item_saw.ent",-1);
+	
+	//GiveItem("hand01","item_hand.ent",-1);
+	//GiveItem("head01","item_head.ent",-1);
+	
+	//GiveItem("sheltercd1","item_head.ent",-1);
+
+	//return;
+	//GiveItem("coin01","item_coin.ent",-1);
+	//GiveItem("coin03","item_coin_flat.ent",-1);	
+	
+	//GiveItem("alkohol01","item_medical_alkohol.ent",-1);
+}	
+
+/*This function is run everytime a map is loaded for the first time*/
+void OnMapStart()
+{
+	//---- GLOBAL COMBOS-------------------
+	/*Clean the syringe with the alcohol.
+	 */
+	AddCombineCallback("alkohol01","syringe01", "@SyringeAlcoholCombine01");
+	AddCombineCallback("alkohol01","syringe01clean", "@SyringeAlcoholCombine01");
+	AddCombineCallback("alkohol01","syringe01blood", "@SyringeAlcoholCombine01");
+	
+	/*Combine the chemical from level 11 with syringe
+	 */
+	AddCombineCallback("syringe01","chemicalx01", "@SyringeDirtyChemicalXCombine01");
+	AddCombineCallback("syringe01clean","chemicalx01", "@SyringeChemicalXCombine01");
+	
+	//---- GLOBAL USE ITEMS ---------------------
+	AddUseCallback("syringe01chemical", "", "@UseSyringeChemical");		//Player uses the syringe filled with chemical on self.
+	AddUseCallback("syringe01clean", "Player", "@UseSyringeOnSelf");	//Allow player to use syringe on self.
+	AddUseCallback("syringe01", "Player", 	"@UseSyringeOnSelf");		//Allow player to use syringe on self, no good as it's dirty.
+	AddUseCallback("syringe01blood", "Player", 	"@UseSyringeOnSelf");	//Allow player to use syringe on self, no good as it's filled.
+	AddUseCallback("chemicalx01", "Player", 	"@UseChemicalXOnSelf");	//Allow player to use chemical x on self, no good unless injected though.
+	AddUseCallback("wristband", "", "@UseWristBand");
+	
+	//misc fun stuff
+	AddUseCallback("alkohol01","Player", "@UseAlcoholeOnSelf");
+	AddUseCallback("coin02","Player", "@UseCoinOnSelf");
+	AddUseCallback("sodacan01","Player", "@UseSodaOnSelf");
+	AddUseCallback("spraycan01","Player", "@UseSprayOnSelf");
+	AddUseCallback("hand01","Player", "@UseHandOnSelf");
+	AddUseCallback("head01","Player", "@UseHeadOnSelf");
+	
+	//---- GLOBAL VARIABLES
+	CreateGlobalVar("03_infected_left", 0); //Variable to see if infected has left the map after searching rooms.
+	CreateGlobalVar("03_can_fill_syringe_with_own_blood", 0); //Variable to see if you can fill syringe with own blood. Set to 1 in 03 and 0 in 04.
+	CreateGlobalVar("07_security_door", 0); //Variable to enable security door in level 07 from level 08 computer.
+	CreateGlobalVar("07_remove_infected_08", 0); //Remove infected when player completes level 08.
+	CreateGlobalVar("07_KnowAboutGas", 0);	//Different desc on window in 09 if player knows about gas in 07.
+	CreateGlobalVar("TurnOffGas", 0);		//Turn of particles and damage areas in level 07 if player stoped flow in level10.
+	CreateGlobalVar("syringechemical", 0);	//If player used chemical syringe on himself or not.
+	CreateGlobalVar("inlevel11", 0);	//If player is in level 11 or not.
+	CreateGlobalVar("WristBandOn", 0);	//If wrist band is on or off.
+	CreateGlobalVar("NoMoreFloat", 2);	//To reset float for heart beat in level 11
+	CreateGlobalVar("Level01Music", 0);	//Check what music track to play in level 01
+	CreateGlobalVar("ClarenceAwake", 0);	//If Clarence has been given a body and awakened
+	CreateGlobalVar("19_DoorOpen", 0);	//If the door that leads further into 19 is open or not.
+	CreateGlobalVar("20_BeenToHiveMind", 0);//If the player has visited the hivemind
+	CreateGlobalVar("07_BeenToLevel13", 0);	//If the player has visited level 13
+	CreateGlobalVar("13_BeenToLevel14", 0);	//If the player has visited level 14
+	CreateGlobalVar("PlayClarence", 0);		//Play clarence when entering a new level
+	CreateGlobalVar("MentalRealm",0);		//Start clarence dialog in sewer when getting back from menal realm
+	CreateGlobalVar("18_SwansonDead",0);	//Play clarence and move infected in 16
+}
+
+
+/*This function is run everytime a map is loaded */
+void OnMapLoad()
+{	
+	/*So that heart sounds will always play correctly
+	 */
+	 if(GetGlobalVar("NoMoreFloat") == 0)
+		fbeat=1.0f;
+}
+
+
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{
+
+}
+
+
+//////////////////////
+/*CALLBACK FUNCTIONS*/
+
+///////////////////////////////
+//MISC STUFF ON SELF
+void UseCoinOnSelf(string asItem, string asEntity)
+{
+	AddSubTitleTrans("Global", "EventMiscCoinOnSelf",3.5f);	
+}
+void UseSodaOnSelf(string asItem, string asEntity)
+{
+	AddSubTitleTrans("Global", "EventMiscSodaOnSelf",3.5f);	
+}
+void UseSprayOnSelf(string asItem, string asEntity)
+{
+	AddSubTitleTrans("Global", "EventMiscSprayOnSelf",3.5f);	
+}
+void UseHandOnSelf(string asItem, string asEntity)
+{
+	AddSubTitleTrans("Global", "EventMiscHandOnSelf",3.5f);	
+}
+void UseHeadOnSelf(string asItem, string asEntity)
+{
+	AddSubTitleTrans("Global", "EventMiscHeadOnSelf",3.5f);	
+}
+void UseAlcoholeOnSelf(string asItem, string asEntity)
+{
+	CreateGlobalVar("drinkalchol",0);
+	if(GetGlobalVar("drinkalchol")==0)
+	{
+		SetGlobalVar("drinkalchol",1);
+		AddSubTitleTrans("Global", "EventDrinkAlcohol01_1",3);
+		AddSubTitleTrans("Global", "EventDrinkAlcohol01_2",3.5f);
+	}
+	else
+	{
+		AddSubTitleTrans("Global", "EventDrinkAlcohol02_1",3.5f);	
+	}
+}
+
+//DRINK ALCOHOLE
+///////////////////////////////
+
+
+//////////////////
+//FLASHLIGHT TUT
+
+void StartFlashlightTut()
+{
+	//AddSubTitleTrans("Global", "TutorialFlashlight01",4);
+	//AddSubTitleTrans("Global", "TutorialFlashlight02",5);
+	//AddSubTitleTrans("Global", "TutorialFlashlight03",6.5);
+	
+	AddMessageTrans("Global", "TutorialFlashlight01");
+	AddMessageTrans("Global", "TutorialFlashlight02");
+	AddMessageTrans("Global", "TutorialFlashlight03");
+}
+
+//FLASHLIGHT TUT
+//////////////////
+
+//////////////////
+//USING WRIST BAND
+void UseWristBand(string asItem, string asEntity)
+{
+	RemoveItem("wristband");
+	
+	PlayGuiSound("global_attach_ewb", 1);	
+	
+	SetGlobalVar("WristBandOn", 1);
+	
+	AddMessageTrans("Global","WristBandOn");
+}
+//USING WRIST BAND
+//////////////////
+
+
+/////////////////////////////////////////////////////////////////////////
+//START USING THE SYRING ON SELF BETWEEN BLOOD LOCK AND BEFORE CHEMICAL X
+void UseSyringeOnSelfAfterBloodLock(string asItem, string asEntity)
+{
+	AddSubTitleTrans("Global", "EventUseSyringOnSelfAfterBloodLock", 4);
+}
+//STOP USING THE SYRINGE ON SELF BETWEEN....
+////////////////////////////////////////////
+
+
+///////////////////////////////
+//FILL SYRINGE WITH CHEMICAL X
+void UseChemicalXOnSelf(string asItem, string asEntity)
+{
+	AddSubTitleTrans("Global", "EventUseChemicalXOnSelf",5.5f);
+}
+
+void SyringeDirtyChemicalXCombine01(string asItem1, string asItem2, int alSlot)
+{
+	SetInventoryMessageTrans("Global", "CombineDirtySyringeChemical");		
+}
+
+void SyringeChemicalXCombine01(string asItem1, string asItem2, int alSlot)
+{
+	RemoveItem("syringe01clean");
+	RemoveItem("chemicalx01");
+	
+	PlayGuiSound("03_insert_blood", 1);
+	
+	GiveItem("syringe01chemical","item_syringe_chemical.ent", -1);
+	
+	SetInventoryMessageTrans("Global", "CombineSyringeChemical");
+}
+
+void UseSyringeChemical(string asItem, string asEntity)
+{
+	if(GetGlobalVar("inlevel11") == 1)
+	{
+		if(GetGlobalVar("WristBandOn") == 1)
+		{
+			PlayGuiSound("03_get_blood", 1);
+		
+			PlayGameMusic("Penumbra_BP_C3", 1,0.5f,false, 1);
+			
+			DestroyTimer("clarencecleaning1");
+			DestroyTimer("clarencecleaning2");
+			
+			StopAllRadioMessages(0.1f);
+
+			CreateTimer("dazer", 0.5f, "@DazingOut",true);
+		
+			RemoveItem("syringe01chemical");
+		
+			/*Prevent some actions while passing out
+			 */
+			SetLampLitChangeCallback("terminal01","");
+			SetGameEntityActive("link01", false);
+		
+			return;
+		}
+		else
+			AddMessageTrans("Global","Level11MustHaveEWB");
+	}
+	
+	else
+		AddMessageTrans("Global","Level11Required");
+}
+
+float fbeat=1.0f;	//Plays a heart beat in timer DazingOut->heartbeat
+void DazingOut(string asTimer)
+{
+	if(asTimer == "dazer")
+	{
+		FadeOut(16);
+		
+		StartPlayerFearFilter(0.1f);
+		
+		CreateTimer("headspin1", 1.5f, "@DazingOut",true);
+	}
+	if(asTimer == "headspin1")
+	{
+		StartPlayerLookAt("headspin1",0.1f, 0.1f);
+	
+		StartPlayerFearFilter(0.5f);
+		
+		PlayGuiSound("11_breath", 0.4f);
+		
+		CreateTimer("headspin2", 2, "@DazingOut",true);
+	}
+	
+	if(asTimer == "headspin2")
+	{
+		StartPlayerLookAt("headspin3",0.13f, 0.13f);
+		
+		StartPlayerFearFilter(1.0f);
+		
+		PlayGuiSound("11_breath", 0.6f);
+		
+		CreateTimer("headspin3", 2.5f, "@DazingOut",true);
+	}
+	
+	if(asTimer == "headspin3")
+	{
+		StartPlayerLookAt("headspin2",0.16f, 0.16f);
+		
+		StartPlayerFearFilter(1.5f);
+		
+		PlayGuiSound("11_breath", 0.8f);
+		
+		CreateTimer("headspin4", 2, "@DazingOut",true);
+	}
+	
+	if(asTimer == "headspin4")
+	{
+		StartPlayerLookAt("headspin4",0.19f, 0.19f);
+		
+		StartPlayerFearFilter(2.5f);
+		
+		PlayGuiSound("11_breath", 0.6f);
+		
+		CreateTimer("playerfall", 2.5f, "@DazingOut",true);
+	}
+	if(asTimer == "playerfall")
+	{
+		StartPlayerLookAt("headspin5",0.7f, 0.7f);
+		
+		StartPlayerFearFilter(5.0f);
+		
+		PlayGuiSound("11_breath", 0.5f);
+		
+		SetPlayerPose("Crouch", false);
+			
+		SetFlashlightDisabled(true);
+			
+		SetPlayerActive(false);
+		
+		CreateTimer("playerdown", 0.5f, "@DazingOut",true);
+		
+		CreateTimer("heartbeat", 1.5f, "@DazingOut",true);
+	}
+		if(asTimer == "heartbeat")
+		{
+			if(fbeat == 1)
+				PlayGuiSound("11_breath", 0.4f);
+			
+			if(fbeat == 5)
+				PlayGuiSound("horror_1_whisper_infirmary", 1);
+				
+			if(fbeat <= 5)
+			{
+				PlayGuiSound("11_heartbeat", 1.0f-(fbeat/15));
+		
+				CreateTimer("heartbeat", 1.5f+(fbeat/2), "@DazingOut",true);
+		
+				fbeat = fbeat+1.0;
+			}
+		}
+		
+	if(asTimer == "playerdown")
+	{
+		StopGameMusic(0.1f, 1);
+		StopGameMusic(1, 0);
+		
+		PlayGuiSound("11_body_fall", 1);
+		
+		StopSoundEntity("incomingchat", false);
+		FadeOutSoundEntity("amb1", 1);
+		FadeOutSoundEntity("ehum1", 1);
+		FadeOutSoundEntity("ehum2", 1);
+		FadeOutSoundEntity("lbuzz1", 1);
+		FadeOutSoundEntity("wdrip1", 1);
+		for(int i=1;i<=3;i++)
+			FadeOutSoundEntity("vent"+i, 1);
+		
+		SetLampLit("wallflour01", false, false); 
+		
+		CreateTimer("playerwake", 17, "@DazingOut",true);
+	}
+	
+	if(asTimer == "playerwake")
+	{
+		StopPlayerFearFilter();
+		
+		SetLampLit("wallflour01", true, false); 
+		
+		if(GetLocalVar("PlayClarence") == 0)
+			CreateSoundEntityAt("Entity","terminal01", "incomingchat","gui_chat_incoming");
+		FadeInSoundEntity("amb1", 0.3f);
+		FadeInSoundEntity("ehum1", 0.3f);
+		FadeInSoundEntity("ehum2", 0.3f);
+		FadeInSoundEntity("lbuzz1", 0.3f);
+		FadeInSoundEntity("wdrip1", 0.3f);
+		for(int i=1;i<=3;i++)
+			FadeInSoundEntity("vent"+i, 0.3f);
+		
+		PlayGuiSound("water_gasp",0.7f);
+		
+		PlayGameMusic("Penumbra_BP_A8", 1,0.5f,true, 0);
+		
+		SetGlobalVar("syringechemical", 1);
+		
+		SetLampLit("hlamp", false, false);
+		//TeleportPlayerToArea("wakefromdeath");
+		
+		SetDepthOfFieldActive(true,0);
+		SetupDepthOfField(0,0.1,0.2);
+		SetWideScreenActive(true);
+		StopPlayerLookAt();
+		
+		FadeIn(3);
+		
+		StartPlayerLookAt("headnormal",0.35f, 0.35f);
+		
+		CreateTimer("playerwake2", 3, "@DazingOut",true);
+	}
+	if(asTimer == "playerwake2")
+	{
+		SetPlayerPose("Stand", false);
+		
+		SetDepthOfFieldActive(false,4);
+		
+		CreateTimer("playerwake3", 3, "@DazingOut",true);
+	}
+	if(asTimer == "playerwake3")
+	{
+		SetWideScreenActive(false);
+		
+		SetPlayerActive(true);
+		
+		StopPlayerLookAt();
+		
+		SetFlashlightDisabled(false);
+		
+		/*Add back the disabled events
+		 */
+		SetLampLitChangeCallback("terminal01","InteractComputerTerminal");
+		SetGameEntityActive("link01", true);
+		
+		SetGlobalVar("NoMoreFloat", 1);
+		
+		AddRadioMessage("voice_clarence", "11_03_1","voice_clarence_11_03_1.ogg");
+		
+		AutoSave();
+	}
+}
+//FILL SYRINGE WITH CHEMICAL X
+///////////////////////////////
+
+
+///////////////
+//CLEAN SYRINGE
+void SyringeAlcoholCombine01(string asItem1, string asItem2, int alSlot)
+{
+	if(asItem1 == "syringe01blood" || asItem2 == "syringe01blood")
+	{
+		SetInventoryMessageTrans("Global", "CombinesyringeBloodAlcohol");
+	}
+	
+	if(asItem1 == "syringe01clean" || asItem2 == "syringe01clean")
+	{
+		SetInventoryMessageTrans("Global", "CombinesyringeCleanAlcohol");
+	}
+	
+	if(asItem1 == "syringe01" || asItem2 == "syringe01")
+	{
+		RemoveItem("syringe01");
+	
+		PlayGuiSound("global_clean_syringe", 1);
+	
+		CreateTimer("syringedelay1", 0.5f, "@SyringeDelay1",true);
+	
+		SetInventoryMessageTrans("Global", "CombinesyringeAlcohol");
+	}
+}
+void SyringeDelay1(string asTimer)
+{
+	GiveItem("syringe01clean","item_syringe_clean.ent", -1);
+	
+	DestroyTimer("syringedelay1");
+}
+//CLEAN SYRINGE
+///////////////
+
+/////////////////////
+//USE SYRINGE ON SELF
+void UseSyringeOnSelf(string asItem, string asEntity)
+{
+	/*Can't fill it as syringe is dirty
+	 */
+	if(asItem == "syringe01")
+	{
+		PlayGuiSound("03_get_blood_fail", 0.6f);
+		
+		AddSubTitleTrans("Global", "EventUseSyringOnSelf", 6);
+	}
+	/*Fills it with own blood
+	 */
+	if(asItem == "syringe01clean")
+	{
+		if(GetGlobalVar("03_can_fill_syringe_with_own_blood")==1)
+		{
+			//FYLL THE SYRINGE WITH PLAYER BLOOD
+			PlayGuiSound("03_get_blood", 0.8f);
+			
+			AddSubTitleTrans("Global", "EventUseSyringOnSelfFillIt", 4);
+			
+			RemoveItem("syringe01clean");
+			GiveItem("syringe01playerblood","item_syringe_blood.ent", -1);
+		}
+		else
+		{
+			AddSubTitleTrans("Global", "EventUseSyringOnSelfAfterBloodLock", 4);	
+		}
+	}
+	/*Can't fill it as it is already filled with corpse blood
+	 */
+	if(asItem == "syringe01blood")
+	{
+		AddSubTitleTrans("Global", "EventUseSyringOnSelfHasCorpseBlood", 4);
+	}
+}
+//STOP USE SYRINGE ON SELF
+//////////////////////////

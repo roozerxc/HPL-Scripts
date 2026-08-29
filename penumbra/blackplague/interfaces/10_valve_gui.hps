@@ -1,0 +1,186 @@
+//---------------------------------------------
+
+void ButtonPressOn(string asName, string asMessage, int alVal)
+{
+	SetLampLit("vlight", true, false);
+	SetGameEntityDescriptionOnceTrans("vlight","","");
+	
+	
+	PlayGuiSound("gui_button_on",0.8f);
+	
+	SetWheelStuck("valve", 0);
+	
+	SetWidgetString("ButtonOff", "Font","Normal");
+	SetWidgetString("ButtonOn", "Font","NormalGreen");
+	
+	RemoveEntityCallback("PlayerInteract","valve");
+	
+	SetLocalVar("valvestuck",0);
+}
+
+void ButtonPressOff(string asName, string asMessage, int alVal)
+{
+	SetLampLit("vlight", false, false);
+	SetGameEntityDescriptionOnceTrans("vlight","10_machine_room","DescVLight");
+			
+	
+	PlayGuiSound("gui_button_off",0.8f);
+	
+	SetWheelStuck("valve", -1);
+	
+	SetWidgetString("ButtonOn", "Font","Normal");
+	SetWidgetString("ButtonOff", "Font","NormalRed");
+	
+	AddEntityCallback("PlayerInteract","valve","ValveStuck");
+	
+	SetLocalVar("valvestuck",1);
+}
+
+//---------------------------------------------
+
+void ClickSteamOpsFile(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("ValveOpsWindow","Visible",true);
+	SetWidgetBool("ValveOpsWindow","Enabled",true);
+	SetAttentionWidget("ValveOpsWindow");
+
+	PlayGuiSound("gui_open_icon", 0.4f);	
+}
+
+void CloseValveOpsWindow(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("ValveOpsWindow","Visible",false);
+	SetWidgetBool("ValveOpsWindow","Enabled",false);
+	SetAttentionWidget("");	
+		
+	PlayGuiSound("gui_close_icon", 0.4f);
+}
+
+//---------------------------------------------
+
+void ClickPressureStatsFile(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("ValveStatsWindow","Visible",true);
+	SetWidgetBool("ValveStatsWindow","Enabled",true);
+	SetAttentionWidget("ValveStatsWindow");	
+	
+	PlayGuiSound("gui_open_icon", 0.4f);
+}
+
+void CloseValveStatsWindow(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("ValveStatsWindow","Visible",false);
+	SetWidgetBool("ValveStatsWindow","Enabled",false);
+	SetAttentionWidget("");		
+
+	PlayGuiSound("gui_close_icon", 0.4f);
+}
+
+
+//---------------------------------------------
+
+void PressManualModeButton(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("ButtonOn","Enabled",true);
+	SetWidgetBool("ButtonOff","Enabled",true);
+	
+	SetWidgetBool("ManualModeButton","Enabled",false);
+	SetWidgetBool("ManualModeButton","Visible",false);
+	
+	SetWidgetBool("ModelLabelAuto","Visible",false);
+	SetWidgetBool("ModelLabelManual","Visible",true);
+	
+	CreateGuiPopUpTrans(	"GUI","Warning",
+				"GUI","ValveManualError",
+				"GUI","OK", 
+				"","",
+				"OKsound");
+	
+	PlayGuiSound("gui_button_off",0.8f);
+	
+	SetLocalVar("manualmode",1);
+}
+
+void OKsound(int alButton)
+{
+	PlayGuiSound("gui_button_ok",0.8f);
+}
+//---------------------------------------------
+
+void PressCloseTerminal(string asName, string asMessage, int alVal)
+{
+	CloseScreenGui();	
+}
+
+//------------------------------------------------------------
+
+
+///////////////////////////////////////
+/*This function is run once, when gui is loaded*/
+/* (This means all callbacks etc should be done here)*/
+void OnLoad()
+{
+	CreateLocalVar("manualmode",0);
+	CreateLocalVar("valvestuck",1);
+	
+	if(GetLocalVar("valvestuck")==1)
+	{
+		SetWidgetString("ButtonOn", "Font","Normal");
+		SetWidgetString("ButtonOff", "Font","NormalRed");
+	}
+	else
+	{
+		SetWidgetString("ButtonOff", "Font","Normal");
+		SetWidgetString("ButtonOn", "Font","NormalGreen");
+	}
+	
+	if(GetLocalVar("manualmode")==1)
+	{
+		SetWidgetBool("ButtonOn","Enabled",true);
+		SetWidgetBool("ButtonOff","Enabled",true);
+		
+		SetWidgetBool("ManualModeButton","Enabled",false);
+		SetWidgetBool("ManualModeButton","Visible",false);
+		
+		SetWidgetBool("ModelLabelAuto","Visible",false);
+		SetWidgetBool("ModelLabelManual","Visible",true);	
+	}
+	
+	PlayGuiSound("gui_login", 0.8f);
+	
+	SetWidgetCallback("CloseTerminal","ButtonPressed","PressCloseTerminal");
+	
+	//Files
+	SetWidgetCallback("PressureOperationsFile","MouseDoubleClick","ClickSteamOpsFile");
+	SetWidgetCallback("PressureStatsFile","MouseDoubleClick","ClickPressureStatsFile");
+	
+	
+	//Buttons
+	SetWidgetCallback("ButtonOn","ButtonPressed","ButtonPressOn");
+	SetWidgetCallback("ButtonOff","ButtonPressed","ButtonPressOff");
+	SetWidgetCallback("CloseValveOpsWindow","ButtonPressed","CloseValveOpsWindow");
+	SetWidgetCallback("CloseValveStatsWindow","ButtonPressed","CloseValveStatsWindow");
+	SetWidgetCallback("ManualModeButton","ButtonPressed","PressManualModeButton");
+}
+
+///////////////////////////////////////
+/*This function is run when gui is started*/
+void OnStart()
+{
+	
+}
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+
+}
+
+///////////////////////////////////////
+/*This function is run when gui exits*/
+void OnExit()
+{
+	SetLampLit("vterminal", false, true);
+	PlayGuiSound("gui_logout", 0.5f);
+}

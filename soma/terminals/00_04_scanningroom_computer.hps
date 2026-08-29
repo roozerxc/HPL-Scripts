@@ -1,0 +1,234 @@
+#include "interfaces/GuiSet_Interface.hps"
+#include "helper_eventdb.hps"
+#include "helper_player.hps"
+
+/*---------------------------------------------------------------------/
+ * TRIGGERS QUERIED FROM THIS TERMINAL
+ * 
+ * PlayerTriesLoggingIn:
+ * Queried when the player tries to log in.
+ *--------------------------------------------------------------------*/
+
+//-----------------------------------------------
+
+class cScrScanningroomComputer: iScrGuiSetBase
+{
+	//------------------------------------------------------------
+
+	///////////////////////////////////////
+	/*This function is run once, when gui is loaded*/
+	/* (This means all callbacks etc should be done here)*/
+	void OnLoad()
+	{
+		@mpLoginScreen = GetSet().GetWidgetFromName("LoginWindowBackground");
+		
+		GetSet().GetWidgetFromName("LockScreen").SetVisible(false);
+		GetSet().GetWidgetFromName("LockScreen").SetColorMul(cColor(0, 0, 0, 0));
+						
+		mpLoginScreen.SetVisible(true);
+
+		mbInteracted = false;
+		mbSleeping = true;
+		mfSleepFade = 3.0f;
+		mlSleepState = 0;
+		mlDialoguesStarted = 0;
+				
+		//SETUP CALLBACKS
+		AddCallback("Login", eGuiMessage_ButtonPressed, "Login");
+		AddCallback("Sleep", eGuiMessage_ButtonPressed, "Sleep");
+	}
+
+	///////////////////////////////////////
+	/*This function is run when gui is started*/
+	void OnStart()
+	{
+	}
+
+	///////////////////////////////////////
+	/*This function is run 60 times a sec*/
+	int mlSleepState;
+	float mfSleepFade;
+	void OnUpdate(float afTimeStep)
+	{	
+		if(mlSleepState != 0)
+			UpdateSleepState(afTimeStep);
+			
+		if (!mbInteracted && mBaseObj.GetProp().IsInteractedWith())
+		{
+			mbInteracted = true;
+			WakeUp();
+		}
+		else if (mbInteracted && !mBaseObj.GetProp().IsInteractedWith())
+		{
+			mbInteracted = false;
+		}
+	}
+
+	///////////////////////////////////////
+	/*This function is run when gui exits*/
+	void OnExit()
+	{
+
+	}
+	
+	// ------------------------------------------------------
+	
+	//////////////////////////////////////////
+	// LOGIN
+	//////////////////////////////////////////
+	
+	// ------------------------------------------------------
+	
+	void Login(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		GetSet().GetWidgetFromName("LoginPass").SetText(tWString(""));
+		
+		cScript_RunGlobalFunc("00_04_scanningroom", "cScrMap", "_Global_IsDialogueOngoing");
+		if (!cScript_GetGlobalReturnBool())
+		{
+			EventDB_QueryToAll(0, "PlayerTriesLoggingIn");
+			
+			int lNrOfLines = 3;
+			if (mlDialoguesStarted == 1)
+				lNrOfLines = 6;
+			else if (mlDialoguesStarted == 2)
+				lNrOfLines = 2;
+				
+			cScript_SetGlobalArgInt(0, lNrOfLines);
+			cScript_RunGlobalFunc("00_04_scanningroom", "cScrMap", "_Global_DialogueStart");
+			
+			mlDialoguesStarted++;
+		}
+		
+		CreateErrorMessageWindow(
+			"Error", 
+			"00_04_scanningroom GUILoginErrorLabel", "00_04_scanningroom GUILoginErrorText", 
+			cVector3f(300, 180, 100), cVector2f(200, 150)
+		);
+	}
+	
+	// ------------------------------------------------------
+	
+	//////////////////////////////////////////
+	// SLEEP MODE
+	//////////////////////////////////////////
+	
+	// ------------------------------------------------------
+	
+	void UpdateSleepState(float afTimeStep)
+	{
+		mfSleepFade += afTimeStep * mlSleepState;
+		
+		if(mlSleepState < 0 && mfSleepFade < 0)
+		{
+			GetSet().GetWidgetFromName("SleepScreen").SetColorMul(cColor(0,0,0,0));
+			GetSet().GetWidgetFromName("SleepScreen").SetVisible(false);
+			mlSleepState = 0;
+			mfSleepFade = 0;
+		}
+		else if (mfSleepFade < 1.f)
+		{
+			GetSet().GetWidgetFromName("SleepScreen").SetColorMul(cColor(0, 0, 0, mfSleepFade));
+		}
+	}
+	
+	//------------------------------------------------------------
+
+	void Sleep(iWidget@ apWidget, cGuiMessageData@ apData)
+	{		
+		mbSleeping = true;
+		mlSleepState = 1;
+		GetSet().GetWidgetFromName("SleepScreen").SetVisible(true);
+		
+		mBaseObj.GetProp().SetFocusTerminal(false);
+		Player_ChangeStateToNormal();
+	}
+	
+	//------------------------------------------------------------
+	
+	void WakeUp()
+	{
+		mlSleepState = -1;
+		mbSleeping = false;
+	}
+	
+	// ------------------------------------------------------
+	
+	//////////////////////////////////////////
+	// HELPERS
+	//////////////////////////////////////////
+	
+	// ------------------------------------------------------
+	
+	/**
+	 * Create pop up error windows.
+	 * 
+	 * @var tString asName, name of the widget window.
+	 * @var tString asLabel, category and entry in lang for the Window label.
+	 * @var tString asText, category and entry in lang for the window text.
+	 * @var cVector3f avPos, position to put window.
+	 * @var cVector2f avSize, size of window.
+	 **/
+	void CreateErrorMessageWindow(tString &in asName, tString &in asLabel, tString &in asText, cVector3f avPos, cVector2f avSize)
+	{
+		//Put error at high Z index.
+		avPos.z = 100;
+		
+		//Get Label and text entries from .lang
+		tString sLabelCat;
+		tString sLabelEnt;
+		
+		tString sTextCat;
+		tString sTextEnt;
+		
+		cLux_GetTextCatAndEntryFromString(asLabel, sLabelCat, sLabelEnt);
+		cLux_GetTextCatAndEntryFromString(asText, sTextCat, sTextEnt);
+		
+		tWString sLabel = cResources_Translate(sLabelCat, sLabelEnt);
+		tWString sText = cResources_Translate(sTextCat, sTextEnt);
+		
+		//Lock screen by enabling a layer covering it.
+		GetSet().GetWidgetFromName("LockScreen").SetVisible(true); //TODO: DOES NOT WORK FOR SOME REASON IF NOT FROM THE DESKTOP, POSSIBLY A TREE STRUCTURE PROBLEM.
+
+		//Create Window
+		GetSet().CreateWidgetWindow(0, avPos, avSize, sLabel, GetSet().GetWidgetFromName("LockScreen"), asName);
+
+		//Get window, then in it create the text and button, add callback for closing window with button.
+		iWidget@ pParent = GetSet().GetWidgetFromName(asName);
+
+		GetSet().CreateWidgetLabel(cVector3f(15, 35, avPos.z+1), cVector2f(avSize.x-30, avSize.y-80), sText, pParent, asName+"_text");
+		
+		cWidgetLabel@ pLabel = cast<cWidgetLabel@> (GetSet().GetWidgetFromName(asName+"_text"));
+		pLabel.SetWordWrap(true);
+		
+		GetSet().CreateWidgetButton(cVector3f((avSize.x-64)/2, avSize.y-40, avPos.z+1), cVector2f(64, 32), tWString("OK"), pParent, false, asName+"_button");
+		
+		AddCallback(asName+"_button", eGuiMessage_ButtonPressed, "WindowClose");
+
+		//TODO: Fix so that window has focus without crashing.
+		//GetSet().SetFocusedWidget(pParent);
+	}
+	
+	// ------------------------------------------------------
+	
+	void WindowClose(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		apWidget.GetParent().SetVisible(false);
+		GetSet().GetWidgetFromName("LockScreen").SetVisible(false);
+	}
+	
+	// ------------------------------------------------------
+	
+	//////////////////////////////////////////
+	// VARS
+	//////////////////////////////////////////
+	
+	// ------------------------------------------------------
+	
+	iWidget@ mpLoginScreen;
+	
+	bool mbSleeping;
+	bool mbInteracted;
+	
+	int mlDialoguesStarted;
+}

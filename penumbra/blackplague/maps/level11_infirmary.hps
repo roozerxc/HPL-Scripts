@@ -1,0 +1,605 @@
+//////////////////////
+/*CALLBACK FUNCTIONS*/
+
+
+////////////////////////
+//START THE LIGHT SWITCH
+void InteractLightSwitch(string asEntity)
+{
+	if(asEntity == "lightswitch")
+	{
+		if(GetLocalVar("lighton") == 1)
+		{
+			SetLampLit("florescent02", false, false);
+			
+			SetSectorProperties("01",0.65,0.65,0.65);
+			
+			PlayGuiSound("interact_lamp",0.8f);
+		
+			SetLocalVar("lighton", 0);
+			return;
+		}
+		if(GetLocalVar("lighton") == 0)
+		{
+			SetLampLit("florescent02", true, false);
+		
+			SetSectorProperties("01",0.85,0.85,0.85);
+			
+			PlayGuiSound("interact_lamp",0.8f);
+		
+			SetLocalVar("lighton", 1);
+			return;
+		}
+	}
+	
+	if(asEntity == "lightswitch2")
+	{
+		PlayGuiSound("interact_lamp",0.6f);
+	
+		AddSubTitleTrans("11_infirmary","InteractBrokenLightSwitch",1);
+	}
+}
+//STOP THE LIGHT SWITCH
+///////////////////////
+
+
+/////////////////////
+//START AIR LOCK DOOR
+void EnterAirDoor(string asParent, string asChild)
+{
+	if(GetGlobalVar("syringechemical") == 1)
+	{
+		SetJointControllerActive("airlockdoor01_joint1","closed", false);
+		SetJointControllerActive("airlockdoor01_joint2","closed", false);
+	
+		SetJointControllerActive("airlockdoor01_joint1","opened", true);
+		SetJointControllerActive("airlockdoor01_joint2","opened", true);
+		
+		CreateLocalVar("doorlockedtodoremove",0);
+		if(GetLocalVar("doorlockedtodoremove")==0)
+		{
+			SetLocalVar("doorlockedtodoremove",1);
+			RemoveNotebookTask("11LockedDoor");
+		}
+	}
+	else
+	{
+		PlayGuiSound("door_code_incorrect",0.8f);
+		
+		CreateLocalVar("doorlockedtodo",0);
+		if(GetLocalVar("doorlockedtodo")==0)
+		{
+			SetLocalVar("doorlockedtodo",1);
+			AddNotebookTask("11LockedDoor", "PersonalNotes", "11LockedDoor");
+		}
+	}
+}
+void LeaveAirDoor(string asParent, string asChild)
+{
+	if(GetGlobalVar("syringechemical") == 1)
+	{
+		SetJointControllerActive("airlockdoor01_joint1","opened", false);
+		SetJointControllerActive("airlockdoor01_joint2","opened", false);
+	
+		SetJointControllerActive("airlockdoor01_joint1","closed", true);
+		SetJointControllerActive("airlockdoor01_joint2","closed", true);
+	}
+}
+//STOP AIR LOCK DOOR
+////////////////////
+
+
+//////////////////////////
+//START THE LOCKED CABINET
+void InteractLockedCabinet(string asEntity)
+{
+	PlayGuiSound("interact_locked_cabinet",0.8f);
+	
+	if(GetLocalVar("HasMedNote") == 0)
+		AddSubTitleTrans("11_infirmary","InteractLockedCabinet", 3);
+	if(GetLocalVar("HasMedNote") == 1)
+		AddSubTitleTrans("11_infirmary","InteractLockedCabinet02", 4);
+	
+	RemoveEntityCallback("PlayerInteract","infcabinet01");
+	
+	CreateTimer("delayinteract", 1, "DelayInteract", false);
+}
+void DelayInteract(string asTimer)
+{
+	AddEntityCallback("PlayerInteract","infcabinet01","InteractLockedCabinet");
+}
+void PickMedicalNote(string asEntity)
+{
+	SetLocalVar("HasMedNote", 1);
+	
+	SetGameEntityDescriptionOnceTrans("airlockdoor01","11_infirmary","DescAirLockDoor02");
+	
+	AddPickupCallback("medicalinfo", ""); //Uhm varför satt jag denna?
+}
+//STOP THE LOCKED CABINET
+//////////////////////////
+
+
+/////////////////////////
+//START COMPUTER TERMINAL 
+void InteractComputerTerminal(bool abActive)
+{
+	if(abActive)
+	{
+		OpenScreenGui("11_terminal_gui.gui");
+	}
+	else
+	{
+		CreateLocalVar("PlayClarence", 0);
+		
+		if(GetLocalVar("PlayClarence") == 0 && GetLocalVar("chat_started")== 1)
+		{
+			CreateTimer("clarencecleaning1", 20, "ClarenceCleaning", false);
+			
+			SetLocalVar("PlayClarence", 1);
+		}
+	}
+}
+void ClarenceCleaning(string asTimer)
+{
+	if(asTimer == "clarencecleaning1")
+	{
+		AddRadioMessage("voice_clarence", "11_02_1","voice_clarence_11_02_1.ogg");
+		
+		SetRadioOnEndCallback("TalkDone");
+	}
+	if(asTimer == "clarencecleaning2")
+		AddRadioMessage("voice_clarence", "11_02_2","voice_clarence_11_02_2.ogg");
+}
+void TalkDone()
+{
+	StartFlash(0.4f, 0.15f, 1);
+	
+	CreateTimer("clarencecleaning2", 0.6f, "ClarenceCleaning", false);
+}
+//STOP COMPUTER TERMINAL
+////////////////////////
+
+
+///////////////////
+//START DOOR PANELS
+void InteractDoorPanel(bool abActive)
+{
+	if(abActive)
+	{
+		PlayGuiSound("07_scan_fail",0.3f);
+		
+		AddSubTitleTrans("11_infirmary","InteractBrokenLightSwitch",1);
+		
+		SetLampLitChangeCallback("doorpanel01","");
+		SetLampLitChangeCallback("doorpanel02","");
+	}
+}
+//STOP DOOR PANELS
+//////////////////
+
+
+////////////////////////
+//START PICKING E W BAND
+void PickMWristBand(string asEntity)
+{
+	AddSubTitleTrans("11_infirmary","PickEWB",6);
+}
+//STOP PICKING E W BAND
+///////////////////////
+
+////////////////////////
+//START HEAD TUBE
+
+void LeverHeadTubeMax(string asName, int alType, int alState)
+{
+	if(alState != 1) return;
+	if(GetLocalVar("HeadTubeOpen")==1) return;
+	
+	SetLocalVar("HeadTubeOpen",1);
+
+	CreateSoundEntity("headtubearea", "11_open_chamber", "headtubearea");
+	
+	PlayGameMusic("Penumbra_BP_C4", 0.8f,0.4f,false, 1);
+	
+	ChangeJointController("headtube01_joint1", "open");
+	
+	CreateParticleSystem("smoke", "particle_cryo_smoke","headtubearea",1,1,1);
+	
+	//SetLocalVar("HeadActive",1); //aDo not activate this until the head is still...
+	
+	//AddRadioMessage("voice_clarence", "11_04_1","voice_clarence_11_04_1.ogg");
+}
+
+//------------------------------------------------------
+
+void InteractHead(string asEntity)
+{
+	//AddSubTitle("interact!",2);
+	
+	//PlayGameMusic("Penumbra_BP_C4", 1,1,false, 1);
+	
+	//AddRadioMessage("voice_clarence", "","voice_clarence_11_04_1.ogg");
+	//PlayGuiSound("voice_clarence_11_04_",1);
+	
+	RemoveEntityCallback("PlayerInteract",asEntity);
+		
+	StartHeadShake();
+}
+
+void InteractHeadMoving(string asEntity)
+{
+	AddSubTitleTrans("11_infirmary","EventMovingHead", 4);
+	
+	RemoveEntityCallback("PlayerInteract",asEntity);
+	
+	//StartHeadShake();	
+}
+
+//------------------------------------------------------
+
+void StartHeadShake()
+{
+	//AddEntityCallback("PlayerInteract","headalive01","InteractHeadMoving");
+	
+	CreateTimer("HeadShake", 0.1, "HeadShake",false);
+}
+
+void StopHeadShake()
+{
+	DestroyTimer("HeadShake");
+}
+
+void HeadShake(string asTimer)
+{
+	
+	float fNext = 0.15f;
+	int count = GetLocalVar("HeadShakeCount");
+	
+	switch(count)
+	{
+	case 0:	SetPlayerActive(false);
+		SetPlayerActive(true);
+		fNext =0;
+		break;
+	
+	case 1:
+		PlayGuiSound("imp_organic_low", 1);
+		AddBodyImpulse("headalive01_throat","World",0,0,15);
+		break;	
+	case 2:
+		PlayGuiSound("imp_organic_med", 1);
+		AddBodyImpulse("headalive01_throat","World",0,0,-15);
+		break;	
+	case 3:
+		PlayGuiSound("imp_organic_low", 1);
+		AddBodyImpulse("headalive01_throat","World",15,0,0);
+		break;	
+	case 4:
+		AddBodyImpulse("headalive01_throat","World",-15,0,0);
+		break;	
+	case 5:
+		PlayGuiSound("imp_organic_low", 1);
+		AddBodyImpulse("headalive01_throat","World",0,0,15);
+		break;	
+	case 6:
+		PlayGuiSound("imp_organic_med", 1);
+		AddBodyImpulse("headalive01_throat","World",0,0,-15);
+		break;	
+	case 7:
+		AddBodyImpulse("headalive01_throat","World",15,0,0);
+		break;	
+	case 8:
+		PlayGuiSound("imp_organic_high", 1);
+		AddBodyImpulse("headalive01_throat","World",-15,0,0);
+		break;	
+	}
+	
+	++count;
+	if(count == 9)
+	{
+		CreateTimer("HeadShakeOver", 3, "HeadShakeOver",false);
+		return;	
+	}
+		
+	SetLocalVar("HeadShakeCount",count);
+	CreateTimer("HeadShake", fNext, "HeadShake",false);
+}
+
+
+void HeadShakeOver(string asTimer)
+{
+	SetLocalVar("HeadActive",1);
+}
+
+void PickHead(string asEntity)
+{
+	PlayGameMusic("Penumbra_BP_PS8.ogg", 1,2,false, 2);
+}
+
+//STOP HEAD TUBE
+////////////////////////
+
+
+////////////////////////
+//START SCANNER
+
+void InteractScanner(string asEntity)
+{
+	AddMessageTrans("11_infirmary", "EventScannerOnPlayer");
+	
+	SetLampLit("scanner01", true, true);	
+	
+	RemoveEntityCallback("PlayerInteract","scanner01");
+	RemoveUseCallback("UseHandOnScanner");
+	
+	DestroyTimer("scanoff");
+	CreateTimer("scanoff",1,"TurnOffScanner",false);
+}
+
+void UseHandOnScanner(string asItem,string asEntity)
+{
+	AddMessageTrans("11_infirmary", "EventScannerOnHand");	
+	
+	SetLampLit("scanner01", true, true);
+	
+	RemoveEntityCallback("PlayerInteract","scanner01");
+	RemoveUseCallback("UseHandOnScanner");
+	
+	DestroyTimer("scanoff");
+	CreateTimer("scanoff",1,"TurnOffScanner",false);
+}
+
+void TurnOffScanner(string asTimer)
+{
+	AddEntityCallback("PlayerInteract","scanner01","InteractScanner");
+	AddUseCallback("hand01", "scanner01", "UseHandOnScanner");
+	
+	SetLampLit("scanner01", false, true);
+}
+
+
+//STOP SCANNER
+////////////////////////
+
+
+/////////////////////
+//START BATH INTERACT
+void PlayerInteractBath(string asEntity)
+{
+	if(asEntity == "handwash")
+		PlayGuiSound("interact_sink", 0.6f);
+	if(asEntity == "toilet")
+		PlayGuiSound("interact_toilet", 0.9f);
+}
+//STOP BATH INTERACT 
+////////////////////
+
+
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	//TEMP////
+	//GiveItem("syringe01","item_syringe.ent",-1);
+	//////////
+	
+	
+	//LEVEL INIT
+	SetMapGameNameTrans("SaveNames", "level11_infirmary");
+	
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset002_Room.snv", 0.01f);
+	LinkSoundEnvToSector("CRYO", "soundenvs/EnvPreset005_StoneRoom.snv", 0.01f,10);
+	LinkSoundEnvToSector("CRYO2", "soundenvs/EnvPreset005_StoneRoom.snv", 0.01f,10);
+	LinkSoundEnvToSector("TOILET", "soundenvs/EnvPreset003_Bathroom.snv", 0.01f,10);
+	
+	
+	SetAmbientColor(0.14,0.17,0.14);
+	
+	SetSectorProperties("EXAMINATION",0.9,0.9,1);
+	SetSectorProperties("TOILET",1,1,0.9);
+	SetSectorProperties("01",0.85,0.85,0.85);
+	//SetSectorProperties("CRYO2",3.1,3.2,4);
+	
+	SetSkyboxActive(false);
+			
+	SetFogActive(true);
+	SetFogCulling(true);
+	SetFogProperties(14, 		//The distance at which fog start
+			20,  		//The distance at which fog has reach max intensity
+			0.07,0.1,0.07   	//Color of fog (r,g,b)
+					//Setting this to color of the skybox
+			);
+
+			
+	//AREA INIT 
+	AddEntityCollideCallback("Enter","Player","airdoor","EnterAirDoor");
+	AddEntityCollideCallback("Leave","Player","airdoor","LeaveAirDoor");
+	
+	//CreateSoundEntityAt("Entity","terminal01", "incomingchat","gui_chat_incoming");
+	
+
+	//ENTITY INIT
+	SetLampLit("florescent01", false, false);
+	SetLampLit("wlamp05", false, false); 
+	SetLampLit("terminal01", false, false);
+	SetLampLit("doorpanel01", false, false);
+	SetLampLit("doorpanel02", false, false);
+	SetLampLit("scanner01", false, false);
+	SetLampLit("desklamp01", false, false);
+	
+	
+	SetGameEntityActive("head01",false);
+	SetJointProperty("headalive01_joint1","MinLimit",-0.08);
+	
+	//CALLBACK INIT
+	SetLeverCallback("eleclever01", "Enter", "LeverHeadTubeMax");
+	
+	AddEntityCallback("PlayerInteract","scanner01","InteractScanner");
+	AddUseCallback("hand01", "scanner01", "UseHandOnScanner");
+
+	AddEntityCallback("PlayerInteract","headalive01","InteractHead");
+	
+	AddEntityCallback("PlayerInteract","lightswitch","InteractLightSwitch");
+	AddEntityCallback("PlayerInteract","lightswitch2","InteractLightSwitch");
+	
+	AddEntityCallback("PlayerInteract","handwash","PlayerInteractBath");
+	AddEntityCallback("PlayerInteract","toilet","PlayerInteractBath");
+	
+	AddEntityCallback("PlayerInteract","infcabinet01","InteractLockedCabinet");
+	
+	AddPickupCallback("medicalinfo", "PickMedicalNote");
+	AddPickupCallback("wristband", "PickMWristBand");
+	AddPickupCallback("head01", "PickHead");
+	
+	SetLampLitChangeCallback("terminal01","InteractComputerTerminal");
+	SetLampLitChangeCallback("doorpanel01","InteractDoorPanel");
+	SetLampLitChangeCallback("doorpanel02","InteractDoorPanel");
+	
+	
+	/*Lock the medical cabinet, to lazy to do new entity.. which would be faster done than doing this. oh well.
+	 */
+	SetJointProperty("infcabinet01_joint1", "MinLimit", 0);
+	SetJointProperty("infcabinet01_joint1", "MaxLimit", 1);
+	SetJointProperty("infcabinet01_joint2", "MinLimit", 0);
+	SetJointProperty("infcabinet01_joint2", "MaxLimit", 1);
+
+	
+	//LIGHT INIT
+	SetLight3DFlicker("sparkdoor",
+                          0,0, 0, 0,
+                          0,		//radius
+                          0.3, 1.6,
+                          "electric_spark","particle_spark_broken_light", 	//on sound and ps
+                          0.5, 1.3,
+                          "","", 	//off sound and ps
+                          false,		//fade
+                          2.2, 1.8);	//Fade time on/off
+	SetLight3DFlickerActive("sparkdoor", true);
+	
+	SetLight3DOnlyAffectInSector("pointLight5", false);
+	SetLight3DOnlyAffectInSector("pointLight4",false);
+		
+	
+	//LINK INIT
+	SetupLink(	"link01", //Link name
+				"level07_residental_corridors.dae", //New map
+				"link05", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"loadscreen_corridor.jpg");
+
+	
+	//TEXT INIT 
+	SetGameEntityDescriptionOnceTrans("airlockdoor01","11_infirmary","DescAirLockDoor");
+	SetGameEntityDescriptionOnceTrans("crate02","11_infirmary","DescCrates");
+	SetGameEntityDescriptionOnceTrans("crate03","11_infirmary","DescCrates");
+	SetGameEntityDescriptionOnceTrans("handwash","11_infirmary","DescHandwash");
+	SetGameEntityDescriptionOnceTrans("tchair01","11_infirmary","DescToilet");
+	SetGameEntityDescriptionOnceTrans("descpapperswall","11_infirmary","DescPaperWall");
+	SetGameEntityDescriptionOnceTrans("infcabinet01","11_infirmary","DescCabinet");
+	SetGameEntityDescriptionOnceTrans("autotable01","11_infirmary","DescAutoTable");
+	SetGameEntityDescriptionOnceTrans("bucket01","11_infirmary","DescBucket");
+	SetGameEntityDescriptionOnceTrans("descxray","11_infirmary","DescXray");
+	SetGameEntityDescriptionOnceTrans("terminal01","11_infirmary","DescComputer");
+	SetGameEntityDescriptionOnceTrans("tv01","11_infirmary","DescTV");
+	SetGameEntityDescriptionOnceTrans("headtube01","11_infirmary","DescHeadTube");
+	SetGameEntityDescriptionOnceTrans("headalive01","11_infirmary","DescHead");
+	SetGameEntityDescriptionOnceTrans("crypbtube04","11_infirmary","DescCryoTube01");
+	SetGameEntityDescriptionOnceTrans("crypbtube01","11_infirmary","DescCryoTube02");
+	SetGameEntityDescriptionOnceTrans("crypbtube03","11_infirmary","DescCryoTube03");
+	SetGameEntityDescriptionOnceTrans("scanner01","11_infirmary","DescScanner");
+	SetGameEntityDescriptionOnceTrans("cryosign","11_infirmary", "DescCryoSign");
+		
+	
+	//VARIABLE INIT
+	CreateLocalVar("lighton", 1);	//To turn light on and off.
+	CreateLocalVar("HasMedNote", 0); //If player has note about medicals, then change interact message.
+	SetGlobalVar("NoMoreFloat", 0);	//Float for heart beat in global will be reset on every map load until level complete.
+	CreateLocalVar("HeadTubeOpen",0); //Head tube open or not.
+	CreateLocalVar("HeadShakeCount",0);
+	CreateLocalVar("HeadActive",0); 
+	
+	AutoSave();
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	PlayGameMusic("Penumbra_BP_A8", 1,0.1f,true, 0);
+	
+	/*Make sure syringe can only be used in level 11
+	 */
+	SetGlobalVar("inlevel11", 1);
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+int lForceCount =0;
+void OnUpdate()
+{
+	if(GetLocalVar("HeadActive")==1)
+	{
+		float dist = GetJointProperty("headalive01_joint1","Distance");	
+		//Print("Dist: "+FloatToString(dist)+"\n");
+		
+		if(dist < -0.05)
+		{
+			lForceCount++;
+			if(lForceCount == 10)
+			{
+				//Print("Head off!\n");
+				/*SetGameEntityActive("headalive01",false);
+				SetGameEntityActive("head01",true);
+				AddBodyImpulse("head01_throat","World",25,8,0);*/
+				
+				SetLocalVar("HeadActive",0);
+				
+				SetBodyProperty("headalive01_neck","Mass",2);
+				AddBodyImpulse("headalive01_neck","World",0,2,0);
+				SetJointProperty("headalive01_joint1","MinLimit",-0.01);
+				SetJointProperty("headalive01_joint1","MaxLimit",0.01);
+				
+				CreateTimer("grabhead",2,"DropHead",false);
+				
+				CreateSoundEntity("splash","11_loose_head.snt","headtubearea");
+				CreateParticleSystem("splushihead", "particle_cryo_splat","headtubearea",1,1,1);
+			}
+			
+		}
+	}
+}
+
+void DropHead(string asTimer)
+{
+	SetPlayerActive(false);
+	SetPlayerActive(true);
+	
+	AddEntityCallback("PlayerInteract", "headalive01", "GrabHead");
+	//SetAreaCustomIcon("headalive01","PickUp");
+}
+
+void GrabHead(string asEntity)
+{
+	PlayGuiSound("imp_meat",1);
+	SetGameEntityActive("headalive01",false);
+	AddSubTitleTrans("Items", "Head",3);
+	GiveItem("head01","lab_cryo_head_item.ent", -1);
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+	/*Make sure syringe can only be used in level 11
+	 */
+	SetGlobalVar("inlevel11", 0);
+}
+
+
+
+

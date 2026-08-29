@@ -1,0 +1,381 @@
+//////////////////////
+/*CALLBACK FUNCTIONS*/
+
+
+/////////////////////////
+//START THE WHEIGHT PLANK
+void AttachPlank(string asArea, string asBody)
+{
+	if(StringContains(asBody, "14dplank"))
+	{
+		AllowAttachment();
+		
+		CreateTimer(asBody, 0.55f, "ReplaceDelay", false);
+		CreateTimer("bobo", 1, "ReplaceDelay2", false);
+		if(GetLocalVar("InCrush") == 1)
+		{
+			SetGameEntityActive("pushplayer",true);
+			SetBodyProperty("14plank01_plankShape", "CollideCharacter", 0);
+			SetBodyProperty("14dplank1_plankShape", "CollideCharacter", 0);
+		}
+	}
+}
+void ReplaceDelay(string asTimer)
+{
+	SetGameEntityActive(asTimer, false);
+	SetGameEntityActive("14plank01", true);
+	SetGameEntityActive("stickplank", false);
+	SetGameEntityActive("pushplayer",false);
+}
+void ReplaceDelay2(string asTimer)
+{	
+	SetBodyProperty("14plank01_plankShape", "CollideCharacter", 1);
+}
+//STOP THE WEIGHT PLANK
+///////////////////////
+
+/////////////////////////////////
+//START THE LEVER TO LOWER LADDER
+void PullLever(string asName, int alType, int alState)
+{
+	if(alState == 1)
+	{
+		CreateParticleSystem("levereffects", "particle_spark_broken_light.ps", "levereffects",1,1,1);
+		
+		CreateLightFlashAtArea("levereffects",1,1,0.9,0.5,1,0.1f,1); //radius,r,g,b,a,in,ut
+			
+		SetLeverCallback("lever01","", "");
+		SetLeverStuck("lever01", 1);
+		
+		CreateTimer("elecbackon", 1, "ElecBackOn01",false);
+		CreateTimer("delayladder", 0.5f, "ElecBackOn01",false);
+		CreateTimer("delayladder2", 1.5f, "ElecBackOn01",false);
+		
+		SetJointControllerActive("ladder01_joint1","up", false);
+		SetJointControllerActive("ladder01_joint1","down", true);
+		
+		CreateSoundEntity("laddereffect1","14_ladder_down", "laddereffect1");
+		
+		SetGameEntityActive("ladderclimb1", true);
+	}
+}
+void ElecBackOn01(string asTimer)
+{
+	SetLeverCallback("lever01","Enter", "PullLever");
+	
+	SetLeverStuck("lever01", 0);
+	
+	SetLeverCallback("lever01","Enter", "");
+	
+	if(asTimer == "delayladder")
+		CreateSoundEntity("laddereffect1","14_ladder_down", "laddereffect1");
+	if(asTimer == "delayladder2")
+		CreateSoundEntity("laddereffect2","14_ladder_impact", "laddereffect2");
+}
+//STOP THE LEVER TO LOWER LADDER
+////////////////////////////////
+
+
+///////////////////////
+//START THE METAL BOARD
+void MetalBoardHitGround(string asParent, string asChild)
+{
+	CreateParticleSystem("part1", "particle_dust_board_impact.ps", "part1",1,1,1);
+	CreateParticleSystem("part2", "particle_dust_board_impact.ps", "part2",1,1,1);
+}
+//STOP THE METAL BOARD
+//////////////////////
+
+//////////////////////////////////
+//START THE LAST PUZZLE AND CORPSE
+void StartFinalShake(string asParent, string asChild)
+{
+	PlayGuiSound("horror_rock_worm", 0.8f);
+	
+	FadeInSoundEntity("rumble1",1);
+	
+	CreateTimer("rumbleoff", 3, "RumbleStop",false);
+	
+	CreateTimer("delaybody", 0.2f, "DelayBody",false);
+	
+	for(int i=1;i<=4;i++)
+		CreateParticleSystem("partw"+i, "particle_worm_dust_falling_14.ps", "partw"+i,1,1,1);
+		
+	StartScreenShake(0.05,0.5,2,3);
+	
+	SetBodyProperty("ladderpiece01","Mass",15);
+	
+	MoveEntityToArea("ladderpiece01", "movepiece",4,10,0, "DropPiece");
+	MoveEntityToArea("starock01", "movestarock",10,10,0, "DropStarock");
+		CreateParticleSystem("starockeffects2", "particle_worm_dust_break_14.ps", "starockeffects2",1,1,1);
+	
+	CreateSoundEntity("starockeffects2","14_starock_fall", "starockeffects2");
+	
+	AddBodyImpulse("ladderpiece01","world",2,-3,-3);
+
+	SetupDepthOfField(0,0.1,0.2);
+	SetDepthOfFieldActive(true,1.5f);
+	
+	RemoveEntityCollideCallback("Enter","Player","shakebody");
+}
+void DelayBody(string asTimer)
+{
+	StartPlayerLookAt("movebody2",10,10);
+	
+	SetGameEntityActive("s02rag",true);
+	MoveEntityToArea("s02rag", "movebody",1,20,0, "DropDead");
+}
+void DropPiece(string asEntity)
+{
+	StopPlayerLookAt();
+	
+	SetGameEntityActive("movepiece", false);
+}
+void DropStarock(string asEntity)
+{
+	SetDepthOfFieldActive(false,1.5f);
+	
+	SetGameEntityActive("starock01", false);
+	SetGameEntityActive("starock02", true);
+	
+	CreateSoundEntity("starockeffects","14_starock_impact", "starockeffects");
+	
+	CreateParticleSystem("starockeffects", "particle_worm_dust_14.ps", "starockeffects",1,1,1);
+}
+void DropDead(string asEntity)
+{
+	SetGameEntityActive("movebody", false);
+	
+	
+	MoveEntityToArea("s02rag", "movebody2",10,10,0, "DropDead2");
+}
+void DropDead2(string asEntity)
+{
+	SetGameEntityActive("movebody2", false);
+}
+void RumbleStop(string asTimer)
+{
+	FadeOutSoundEntity("rumble1",0.25f);
+	
+	AddRadioMessage("voice_clarence", "14_01_1","voice_clarence_14_01_1.ogg");
+}
+void StarockImpacts(string asParent, string asChild)
+{
+	CreateSoundEntity("starockeffects3","14_starock_impact", "starockeffects3");
+	
+	CreateParticleSystem("starockeffects3", "particle_worm_dust_break_14.ps", "starockeffects3",1,1,1);
+	
+	StartScreenShake(0.02,0.5,0.1,0.4);
+	
+	AddRadioMessage("voice_clarence", "14_02_1","voice_clarence_14_02_1.ogg");
+	
+	RemoveEntityCollideCallback("Enter","Player","laddermessage");
+	
+	RemoveEntityCollideCallback("Enter","starock02","starockeffects3");
+}
+void DisplayLadderMessage(string asParent, string asChild)
+{
+	AddSubTitleTrans("14_cave", "EventLadderMessage", 3);
+}
+//STOP THE LAST PUZZLE AND CORPSE
+/////////////////////////////////
+
+////////////////////
+//START THE COMPUTER
+void InteractComputer(bool abActive)
+{
+	if(abActive)
+	{
+		OpenScreenGui("14_swanson_gui.gui");	
+	}
+}
+//STOP THE COMPUTER
+///////////////////
+
+
+///////////////////////
+//START THE WORM SOUNDS
+void WormSounds(string asTimer)
+{
+	PlaySoundEntity(asTimer, false);
+	
+	StartScreenShake(0.01,0.5,0.25,1);
+}
+//STOP THE WORM SOUNDS
+//////////////////////
+
+//////////////////////////////////////////
+//START THE SAFETY NET OF NONE CRUSHABLES
+void EnterMoveDude(string asParent, string asChild)
+{
+	SetLocalVar("InCrush", 1);
+}
+void LeaveMoveDude(string asParent, string asChild)
+{
+	SetLocalVar("InCrush", 0);
+}
+void TeleportPlaya(string asParent, string asChild)
+{
+	PlayGuiSound("09_pitch", 0.7f);
+	StartScreenShake(0.1f, 0,0.1,0.1);
+	TeleportPlayerToArea("teleporthere");
+}
+//STOP THE SAFETY NEXT OF NONE CRUSHERS
+///////////////////////////////////////
+
+
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	//---- MAP INIT ------------
+	SetMapGameNameTrans("SaveNames", "level14_cave");
+	
+	StopGameMusic(0.5,0);
+	StopGameMusic(0.5,10);
+	
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset018_Quarry.snv", 0.01f);
+	LinkSoundEnvToSector("1", "soundenvs/EnvPreset099_City_Subway.snv", 0.01f,10);
+	
+	
+	// LEVEL INIT
+	SetAmbientColor(0.15,0.18,0.15);
+	SetSkyboxActive(false);
+	
+	SetFogActive(true);
+	SetFogCulling(true);
+	SetFogProperties(12, 		//The distance at which fog start
+			24,  		//The distance at which fog has reach max intensity
+			0.15,0.18,0.15   	//Color of fog (r,g,b)
+					//Setting this to color of the skybox
+			);
+	
+	//---- AREA INIT -----------------------
+	AddEntityCollideCallback("Enter","board02","part1","MetalBoardHitGround");
+	AddEntityCollideCallback("Enter","Player","shakebody","StartFinalShake");
+	AddEntityCollideCallback("Enter","Player","laddermessage","DisplayLadderMessage");
+	AddEntityCollideCallback("Enter","starock02","starockeffects3","StarockImpacts");
+	
+	AddEntityCollideCallback("Enter","Player","teleport","TeleportPlaya");
+	
+	AddEntityCollideCallback("Enter","Player","ohmove","EnterMoveDude");
+	AddEntityCollideCallback("Leave","Player","ohmove","LeaveMoveDude");
+	
+	SetupForceArea("pushplayer",2, 20,
+					  1, 20, 
+					  true, false, 
+					  false, true);
+	SetGameEntityActive("pushplayer",false);
+	
+	
+	//---- AUDIO INIT ----------------------
+	StopSoundEntity("rumble1", false);
+	for(int i=1;i<=3;i++)
+		StopSoundEntity("worm"+i, false);
+	
+	CreateSoundEntityAt("Entity","terminal01", "incomingchat","gui_chat_incoming");
+	
+	PreloadSound("horror_rock_worm.snt"); PreloadSound("14_starock_fall.snt"); 
+	PreloadSound("14_starock_impact.snt");
+
+	
+	
+	//---- ENTITY INIT ---------------------
+	SetLampLit("doorlight", false, false);
+	SetLampLit("terminal01", false, false);
+	
+	SetLampLitChangeCallback("terminal01","InteractComputer");
+	
+	SetLeverCallback("lever01","Enter", "PullLever");
+	
+	SetGameEntityActive("ladderclimb1", false);
+	SetGameEntityActive("14plank01", false);
+	SetGameEntityActive("starock02", false);
+	
+	SetGameEntityActive("s02rag",false);
+	
+	SetupStickArea( "stickplank", false,
+		true, true,
+		false, 0.5f,
+		"14_place_wood", "",
+		"", "",
+		"AttachPlank", "");
+		
+	//---- LINK INIT -----------------------
+	SetupLinkLockedProp("link02","interact_locked_metal_door","14_cave","LockedOutsideDoor");
+			SetLinkLocked("link02", true);
+			
+	SetupLink(	"link01", //Link name
+			"level13_library.dae", //New map
+			"link02", //Positon on new map
+			"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+			0.5f , 0.5f,//Fade out and in time (seconds).
+			"loadscreen_corridor.jpg");
+	
+	SetupLinkLoadText("link02", //Link name
+			"level15_outside.dae", //New map
+			"link01", //Positon on new map
+			"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+			0.5f , 0.5f,//Fade out and in time (seconds).
+			"LoadTexts", "14_to_15",
+			"loadscreen_outside.jpg");
+	
+
+	//---- TEXT INIT -----------------------
+	SetGameEntityDescriptionOnceTrans("14plank01","14_cave","DescPlank01");
+	SetGameEntityDescriptionOnceTrans("14dplank1","14_cave","DescPlank02");
+	SetGameEntityDescriptionOnceTrans("board02","14_cave","DescMetalBoard");
+	SetGameEntityDescriptionOnceTrans("starock02","14_cave","DescStaRock");
+	SetGameEntityDescriptionOnceTrans("ladder01","14_cave","DescLadder");
+	SetGameEntityDescriptionOnceTrans("lever01","14_cave","DescLever");
+	SetGameEntityDescriptionOnceTrans("terminal01","14_cave","DescTerminal");
+	SetGameEntityDescriptionOnceTrans("s02rag","14_cave","DescBody");
+	SetGameEntityDescriptionOnceTrans("descpipe","14_cave","DescPipe");
+	for(int i=1;i<=3;i++)
+		SetGameEntityDescriptionOnceTrans("crate0"+i,"14_cave","DescBoxes");
+		
+	//---- TIMER INIT ----------------------
+	CreateTimer("worm1", 10, "WormSounds",false);
+	CreateTimer("worm2", 30, "WormSounds",false);
+	CreateTimer("worm3", 60, "WormSounds",false);
+	
+	CreateLocalVar("InCrush", 0); //Do a bit of things to not squish what should not be squished.
+	
+	SetGlobalVar("13_BeenToLevel14", 1);
+	
+	RemoveNotebookTask("13LockedDoor");
+	
+	AutoSave();
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+
+
+
+
+
+
+
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{	
+}
+
+
+
+

@@ -1,0 +1,654 @@
+//////////////////////
+/*CALLBACK FUNCTIONS*/
+
+//////////////////
+//START FLOOR TRAP
+/*player walks on floor and breaks it
+ */
+void TouchTrapFloor01(string asParent, string asChild)
+{
+	//PLAY SOUND CREAKS
+	
+	if(GetLocalVar("makecrash") == 1)
+	{
+		SetEntityHealth("venttrap01", 0);
+	
+		StartScreenShake(0.05f, 0,0.4,0.1);
+	}
+	
+	SetLocalVar("makecrash", 0);
+	
+	CreateTimer("crashtimer", 0.08f, "CrashTimer01",false);
+	
+	RemoveEntityCollideCallback("Enter","Player","venttrap01");
+}
+/*A delay before it crashes, crash will not happen if player moves away within 0.08 sec.
+ */
+void CrashTimer01(string asTimer)
+{
+	SetLocalVar("makecrash", 1);
+	
+	CreateTimer("crashtimer2", 0.07f, "CrashTimer02",false);
+	
+	AddEntityCollideCallback("Enter","Player","venttrap01","TouchTrapFloor01");
+	
+	DestroyTimer("crashtimer");
+}
+void CrashTimer02(string asTimer)
+{
+	SetLocalVar("makecrash", 0);
+	
+	DestroyTimer("crashtimer2");
+}
+/*player dies as he falls down on spikes
+ */
+void SpikeDeath01(string asParent, string asChild)
+{
+	PlayGuiSound("02_vent_death", 1);
+	
+	GivePlayerDamage(200,"BloodSplash");
+	
+	StartScreenShake(0.05f, 0,0.4,0.1);
+}
+//STOP FLOOR TRAP
+/////////////////
+
+
+/////////////////////////////
+//START LEVEL ENTRANCE & EXIT
+/*Areas that makes sure the player is crouching when entering level in ventilation
+ */
+void LeaveVentCrouch(string asParent, string asChild)
+{
+	SetLocalVar("crouching", 0); 
+}
+void EnterVentCrouch(string asParent, string asChild)
+{
+	SetLocalVar("crouching", 1); 
+}
+void EnterExit(string asParent, string asChild)
+{
+	if(asChild == "exit0201")
+		ChangeMap(	"level01_cells.dae", //New map
+				"link03", //Positon on new map
+				"player_exit_vent","", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"","",//Load text (cat and entry);
+				"loadscreen_vents.jpg"); 
+	
+	if(asChild == "exit0203")
+	{
+		ChangeMap(	"level03_messhall_entrance.dae", //New map
+				"link01", //Positon on new map
+				"player_exit_vent","", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"","", //Load text (cat and entry);
+				"loadscreen_vents.jpg"); 
+				
+		RemoveNotebookTask("02_steampassage");
+	}
+}
+//STOP LEVEL ENTRANCE & EXIT
+////////////////////////////
+
+
+/////////////////////////
+//START SODACAN AND TERMO
+/*A button sound is played as player touches machine
+ */
+void PlayerInteractSodaMachine(string asEntity)
+{
+	CreateTimer("sodamessage1", 0.3f, "SodaMessage01",false);
+	
+	CreateSoundEntity("vendbutton","02_vend_machine_button", "vendbutton");
+	
+	RemoveEntityCallback("PlayerInteract","sodamachine01");
+}
+void SodaMessage01(string asTimer)
+{
+	AddSubTitleTrans("02_vents", "EventTouchSodaMachine", 3.5f);
+	
+	AddEntityCallback("PlayerInteract","sodamachine01","PlayerInteractSodaMachine");
+}
+/*Sound is played as coin is inserted and can falls out
+ */
+void UseCoin03onSodamachine01(string asItem, string asEntity)
+{
+	if(asEntity == "sodamachine01")
+	{
+		CreateSoundEntity("vendcoin","02_vend_machine_coin", "vendcoin");
+	
+		SetLocalVar("whack", 1); //Hitting machine with stone will only produce sound now
+	
+		RemoveItem("coin03");
+	
+		CreateTimer("cansound", 0.3f, "CanSound",false);
+	}
+	if(asEntity == "sodamachine01_broken")
+	{
+		CreateSoundEntity("vendcoin","02_vend_machine_coin", "vendcoin");
+		AddSubTitleTrans("18_research_room", "EventCoinOnSodaMachine", 3.5f);	
+		RemoveItem("coin03");
+	}	
+}
+void CanSound(string asTimer)
+{
+	CreateSoundEntity("vendcan","02_vend_machine_can", "vendcan");
+	
+	DestroyTimer("dropcan"); //Just incase player does both
+	CreateTimer("dropcan", 1, "DropCan01",false);
+}
+/*Player is brutal and whacks machine to get can
+ */
+void WhackSodamachine01(string asEntity)
+{
+	if(GetLocalVar("whack") == 0)
+	{
+		AddUseCallback("coin03", "sodamachine01_broken", "UseCoin03onSodamachine01");
+		
+		CreateSoundEntity("vendcan","02_vend_machine_can", "vendcan");
+		
+		SetLocalVar("whack", 1);
+		
+		DestroyTimer("dropcan"); //Just incase player does both
+		CreateTimer("dropcan", 1, "DropCan01",false);
+	}
+	if(GetLocalVar("whack") == 1)
+	{
+		//PLAY SOUND (impact, faulty thuddeling)
+	}
+}
+void DropCan01(string asTimer)
+{
+	SetGameEntityActive("sodacan01", true);
+	
+	AddBodyImpulse("sodacan01","World",0.01f,0.01f,0.01f);
+}
+void PickSodaCan(string asEntity)
+{
+	PlayGameMusic("Penumbra_BP_PS3", 0.8f,0.3f,false, 10);
+	
+	AutoSave();
+}
+/*Player places soda can on thermostat
+ */
+void UseSodacan01onThermostat01(string asItem, string asEntity)
+{
+	PlayGuiSound("02_getting_cold", 0.5);
+	
+	RemoveEntityCallback("PlayerExamine","descsteam");
+	
+	AddSubTitleTrans("02_vents", "EventUseSodaOnThermostat",4);
+	
+	PlayGameMusic("Penumbra_BP_PS3", 0.8f,0.5f,false, 10);
+	
+	KillParticleSystem("steam01");
+	KillParticleSystem("steam02");
+	
+	FadeOutSoundEntity("ventsteam1", 0.5f);
+	
+	SetGameEntityActive("steamdamage", false);
+	SetGameEntityActive("descsteam", false);
+
+	RemoveUseCallback("UseSodacan01onThermostat01");
+	
+	AddUseCallback("sodacan01", "coldthermo", "UseSodacan01onThermostat012");
+	
+	CreateTimer("littledelay1", 0.4f, "DelayChange01",false);
+	
+	CreateTimer("startfreeze", 20, "StartFreeze01",false);
+	
+	CreateLightFlashAtArea("termolight",0.4,0.6,0.8,1,0,0.5,1); //radius,r,g,b,a,in,ut
+	
+	SetLocalVar("steamon", 0);
+	
+	AutoSave();
+}
+void DelayChange01(string asTimer)
+{
+	ReplaceEntity("thermostat01", "", "coldthermo", "tech_thermostat_cold.ent");
+	
+	SetGameEntityDescriptionOnceTrans("coldthermo","02_vents","DescThermostatCold");
+}
+/*Using soda can on thermostat when it is alreayd cold
+ */
+void UseSodacan01onThermostat012(string asItem, string asEntity)
+{
+	AddMessageTrans("02_vents", "EventAlreadyUsedSoda");
+}
+/*The pipes are off as it's cold enough
+ */
+void StartFreeze01(string asTimer)
+{
+	CreateLightFlashAtArea("termolight",0.2,1,0.9,0.6,0,0.5,1); //radius,r,g,b,a,in,ut
+	
+	CreateSoundEntity("termolight", "02_warmth_back", "termolight");
+	
+	CreateTimer("littledelay2", 0.4f, "DelayChange02",false);
+	
+	if(GetLocalVar("steamblocked") == 0)
+	{
+		CreateParticleSystem("steam01", "particle_air_cold.ps", "steam01",1,1,1);
+		SetGameEntityActive("steamdamage", true);
+		SetGameEntityActive("descsteam", true);
+	}
+	
+	FadeInSoundEntity("ventsteam1", 0.5f);
+	
+	RemoveUseCallback("UseSodacan01onThermostat012");
+	
+	AddUseCallback("sodacan01", "thermostat01", "UseSodacan01onThermostat01");
+	
+	SetLocalVar("steamon", 1);
+	
+	DestroyTimer("startfreeze");	
+}
+void DelayChange02(string asTimer)
+{
+	FadeOutSoundEntity("termolight", 1);
+	
+	ReplaceEntity("coldthermo", "", "thermostat01", "tech_thermostat.ent");
+	
+	SetGameEntityDescriptionOnceTrans("thermostat01","02_vents","DescThermostat");
+}
+/* Plays death sound in steam
+ */
+void PlayerEnterSteam(string asParent, string asChild)
+{
+	PlayGuiSound("02_steam_death", 1);
+}
+//STOP SODACAN AND TERMO
+////////////////////////
+
+
+///////////////////////////////////////
+//START LOCKED DOOR WITH INFECTED SPOOK
+void DoInfectedScare(string asParent, string asChild)
+{
+	AddEntityCallback("PlayerLook", "storagedoor01", "LookAtDoor");
+	
+	CreateSoundEntity("infectedeffect", "02_infected_rumble", "infectedeffect");
+	
+	CreateTimer("lookdelay", 0.2f, "LookDelay",false);
+
+	RemoveEntityCollideCallback("Enter","Player","doscare");
+}
+void LookDelay(string asTimer)
+{
+	StartPlayerLookAt("infectedeffect",10,10);
+}	
+void LookAtDoor(string asEntity)
+{
+	FadeOutSoundEntity("infectedeffect", 2);
+	
+	StopPlayerLookAt();
+	
+	SetupDepthOfField(0,0.1,0.2);
+	SetDepthOfFieldActive(true,2);
+	
+	SetGameEntityActive("infected", true);
+	
+	AddEnemyPatrolNode("infected","g2",0,"");
+	AddEnemyPatrolNode("infected","g1",0,"");
+	
+	CreateSoundEntityAt("Entity","infected", "infgroan","infected_angry");
+	
+	CreateTimer("scareevents1", 0.9f, "ScareEvents01",false);
+	CreateTimer("scareevents2", 1.3f, "ScareEvents02",false);
+	CreateTimer("scareevents3", 1.7f, "ScareEvents03",false);
+	
+	RemoveEntityCallback("PlayerLook", "storagedoor01");
+}
+void ScareEvents01(string asTimer)
+{
+	StopPlayerLookAt();
+	
+	CreateLightFlashAtArea("infectedeffect",2,1,1,1,1,0.2,1); //radius,r,g,b,a,in,ut
+}
+void ScareEvents02(string asTimer)
+{
+	SetDepthOfFieldActive(false,0.4f);
+	
+	SetGameEntityDescriptionOnceTrans("storagedoor01","02_vents","DescLockedDoor");
+	
+	CreateSoundEntity("infectedeffect", "interact_closed_door","infectedeffect");
+	
+	PlayGuiSound("horror_thump", 0.8f);
+	
+	PlayGameMusic("Penumbra_BP_C1", 1,2,false, 10);
+}
+void ScareEvents03(string asTimer)
+{
+	PlayGuiSound("player_scare_high", 0.5f);
+}
+void TurnOffInfected(string asParent, string asChild)
+{
+	SetGameEntityActive("infected", false);
+}
+/*void PlayerInteractLockedDoor(string asEntity)
+{
+	CreateTimer("lockmessage1", 0.2f, "LockMessage01",false);
+	
+	PlayGuiSound("interact_closed_door", 0.8f);
+	
+	RemoveEntityCallback("PlayerInteract","lockeddoor");
+}
+void LockMessage01(string asTimer)
+{
+	AddSubTitleTrans("02_vents", "EventLockedDoor", 5.5f);
+	
+	AddEntityCallback("PlayerInteract","lockeddoor","PlayerInteractLockedDoor");
+}*/
+//STOP LOCKED DOOR WITH INFECTED SPOOK
+//////////////////////////////////////
+
+
+/////////////////////////////
+//START PLAYER INFECTED SPOOK
+void EnterPlayerInfect(string asParent, string asChild)
+{
+	//PLAY A RINGING SOUND
+	//MAKE THE SCREEN TURN RED
+	//SOME SORT OF SHACKY/TWIST EFFECT
+	
+	RemoveEntityCollideCallback("Enter","Player","eventplayerinfect");
+}
+//STOP PLAYER INFECTED SPOOK
+////////////////////////////
+
+
+/////////////////////////////
+//START PLAYER DEJA VU SPOOK
+void EnterPlayerDeja(string asParent, string asChild)
+{
+	StartScreenShake(0.1, 0,0.12,0.05);
+		
+	PlayGuiSound("09_pitch", 0.6f);
+	
+	TeleportPlayerToArea("doflick");
+	
+	RemoveEntityCollideCallback("Enter","Player","eventplayerdeja");
+}
+//START PLAYER DEJA VU SPOOK
+////////////////////////////
+
+
+////////////////////////////
+//START ADD NOTE ABOUT STEAM
+void PlayerSteamNote(string asEntity)
+{
+	AddNotebookTask("02_steampassage","PersonalNotes","02SteamPassage");
+	
+	RemoveEntityCallback("PlayerExamine","descsteam");
+}
+//STOP ADD NOTE ABOUT STEAM
+///////////////////////////
+
+
+/////////////////////////////////////////
+//START MAKING VENT BREAKABLE BY WHEIGHT
+void EnterBreak(string asParent, string asChild)
+{
+	if(StringContains(asParent, "junkh"))
+		AddLocalVar("junk", 3);
+	else
+		AddLocalVar("junk", 1);
+		
+	if(GetLocalVar("junk") == 6)
+	{
+		SetEntityHealth("venttrap01", 0);
+		StartScreenShake(0.05f, 0,0.4,0.1);
+	}
+}
+void LeaveBreak(string asParent, string asChild)
+{
+	if(StringContains(asParent, "junkh"))
+		AddLocalVar("junk", -3);
+	else
+		AddLocalVar("junk", -1);
+}
+//STOP MAKING VENT BREAKABLE BY WHEIGHT
+///////////////////////////////////////
+
+///////////////
+//START WHISPER
+void DoWhisper(string asParent, string asChild)
+{
+	PlayGuiSound("horror_whisper_vent", 0.8f);
+	
+	RemoveEntityCollideCallback("Enter","Player","dowhisper");
+}
+void DoSave(string asParent, string asChild)
+{
+	RemoveEntityCollideCallback("Enter","Player","dosave");
+	
+	AutoSave();
+}
+//STOP WHUISPER
+///////////////
+
+
+/////////////////////////////////////////
+//START BLOCKING STEAM WITH DEBRIS
+void EnterSteamArea(string asParent, string asChild)
+{
+	if(GetLocalVar("steamon") == 1)
+	{
+	KillParticleSystem("steam02");
+	KillParticleSystem("steam01");
+	CreateParticleSystem("steam02", "particle_air_cold_off.ps", "steam01",1,1,1);
+	
+	SetGameEntityActive("steamdamage", false);
+	SetGameEntityActive("descsteam", false);
+	}
+	
+	SetLocalVar("steamblocked", 1);
+}
+void LeaveSteamArea(string asParent, string asChild)
+{
+	if(GetLocalVar("steamon") == 1)
+	{
+		KillParticleSystem("steam02");
+		KillParticleSystem("steam01");
+		CreateParticleSystem("steam02", "particle_air_cold_fast.ps", "steam01",1,1,1);
+	
+		SetGameEntityActive("steamdamage", true);
+		SetGameEntityActive("descsteam", true);
+	}
+	
+	SetLocalVar("steamblocked", 0);
+}
+//STOP BLOCKING STEAM WITH DEBRIS
+///////////////////////////////////////
+
+
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	//SetPlayerPose("Crouch", true);
+
+	//---- MAP INIT ------------
+	SetMapGameNameTrans("SaveNames", "level02_vents");
+	
+	SetLight3DOnlyAffectInSector("flicklight_light1", false);
+	
+	
+	// ---- SOUND ENVIRONMENTS INIT -----------
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset001j_Vent.snv", 0.01f);
+	LinkSoundEnvToSector("Corridor", "soundenvs/EnvPreset012_Hallway.snv", 0.01f,10);
+	LinkSoundEnvToSector("Corridor02", "soundenvs/EnvPreset012_Hallway.snv", 0.01f,10);
+	LinkSoundEnvToSector("A", "soundenvs/EnvPreset104_DustyRoom.snv", 0.01f,8);
+	LinkSoundEnvToSector("B", "soundenvs/EnvPreset012_Hallway.snv", 0.01f,10);
+	LinkSoundEnvToSector("C", "soundenvs/EnvPreset104_DustyRoom.snv", 0.01f,10);
+	LinkSoundEnvToSector("Vent05", "soundenvs/EnvPreset001j_Vent.snv", 0.01f,8);
+	LinkSoundEnvToSector("Vent02", "soundenvs/EnvPreset001j_Vent.snv", 0.01f,10);
+	LinkSoundEnvToSector("Freezer", "soundenvs/EnvPreset003_Bathroom.snv", 0.01f,10);
+	
+	
+	// AREA INIT
+	SetupDamageArea("steamdamage",200,4,1,false,false,"ice","");
+	
+	SetGameEntityMaxExamineDist("descsalvation",2);
+	
+	
+	// ENTITY INIT
+	PreloadSound("02_infected_rumble.snt"); PreloadSound("infected_angry.snt"); 
+	PreloadSound("interact_closed_door.snt"); PreloadSound("horror_thump.snt");
+	PreloadSound("player_scare_high.snt");
+	
+	SetGameEntityActive("sodacan01", false);
+	
+	//AddInfectedFlashlight("infected");
+	SetGameEntityActive("infected", false);
+	
+	SetDoorLocked("storagedoor01", true);
+		SetDoorLockedProperties("storagedoor01", 
+				"02_vents","EventLockedDoor",
+				"interact_closed_door",
+				true);
+	
+	
+	// INTERACT INIT
+	AddEntityCollideCallback("Enter","Player","dosave","DoSave");
+	AddEntityCollideCallback("Enter","Player","dowhisper","DoWhisper");
+	
+	AddEntityCollideCallback("Enter","infected","offinfected","TurnOffInfected");
+	AddEntityCollideCallback("Enter","Player","doscare","DoInfectedScare");
+	
+	AddEntityCollideCallback("Enter","Player","venttrap01","TouchTrapFloor01");
+	AddEntityCollideCallback("Enter","Player","spikedeath","SpikeDeath01");
+	
+	AddEntityCollideCallback("Enter","Player","descsteam","PlayerEnterSteam");
+	
+	AddEntityCollideCallback("Enter","Player","crouch1","EnterVentCrouch");
+	AddEntityCollideCallback("Leave","Player","crouch1","LeaveVentCrouch");
+	AddEntityCollideCallback("Enter","Player","exit0201","EnterExit");
+	
+	AddEntityCollideCallback("Enter","Player","crouch2","EnterVentCrouch");
+	AddEntityCollideCallback("Leave","Player","crouch2","LeaveVentCrouch");
+	AddEntityCollideCallback("Enter","Player","exit0203","EnterExit");
+	
+	AddEntityCollideCallback("Enter","Player","eventplayerinfect","EnterPlayerInfect");
+	AddEntityCollideCallback("Enter","Player","eventplayerdeja","EnterPlayerDeja");
+	
+	AddEntityCollideCallback("Enter","Player","exit0203","EnterExit");
+	
+	
+	for(int i=1;i<=9;i++)
+	{
+		AddEntityCollideCallback("Enter","junk"+i,"breakarea","EnterBreak");
+		AddEntityCollideCallback("Leave","junk"+i,"breakarea","LeaveBreak");
+		AddEntityCollideCallback("Enter","junk"+i,"steam02","EnterSteamArea");
+		AddEntityCollideCallback("Leave","junk"+i,"steam02","LeaveSteamArea");
+	}
+	for(int i=1;i<=6;i++)
+	{
+		AddEntityCollideCallback("Enter","junkh"+i,"breakarea","EnterBreak");
+		AddEntityCollideCallback("Leave","junkh"+i,"breakarea","LeaveBreak");
+		AddEntityCollideCallback("Enter","junkh"+i,"steam02","EnterSteamArea");
+		AddEntityCollideCallback("Leave","junkh"+i,"steam02","LeaveSteamArea");
+	}
+	for(int i=1;i<=2;i++)
+	{
+		AddEntityCollideCallback("Enter","steamblock"+i,"steam02","EnterSteamArea");
+		AddEntityCollideCallback("Leave","steamblock"+i,"steam02","LeaveSteamArea");
+	}
+	
+	AddEntityCallback("PlayerInteract","sodamachine01","PlayerInteractSodaMachine");
+	//AddEntityCallback("PlayerInteract","lockeddoor","PlayerInteractLockedDoor");
+	AddEntityCallback("PlayerExamine","descsteam","PlayerSteamNote");
+	
+	AddUseCallback("coin03", "sodamachine01", "UseCoin03onSodamachine01");
+	AddUseCallback("sodacan01", "thermostat01", "UseSodacan01onThermostat01");
+	
+	AddEntityCallback("OnBreak","sodamachine01","WhackSodamachine01");
+	
+	AddPickupCallback("sodacan01", "PickSodaCan");
+	
+	
+	// LEVEL INIT
+	SetAmbientColor(0.1,0.11,0.13);
+	SetSectorProperties("Vent01",0.6,0.6,0.6);
+	SetSectorProperties("Vent03",0.6,0.6,0.6);
+	SetSectorProperties("Vent04",0.6,0.6,0.6);
+	SetSectorProperties("Vent05",0.6,0.6,0.6);
+	SetSectorProperties("A",0,0,0);
+	SetSkyboxActive(false);
+	
+	
+	// PARTICLE INIT
+	CreateParticleSystem("steam01", "particle_air_cold.ps", "steam01",1,1,1);
+	
+	
+	// TEXT INIT 
+	SetGameEntityDescriptionOnceTrans("descsteam","02_vents","DescSteam");
+	SetGameEntityDescriptionOnceTrans("sodamachine01","02_vents","DescSodaMachine");
+	SetGameEntityDescriptionOnceTrans("thermostat01","02_vents","DescThermostat");
+	SetGameEntityDescriptionOnceTrans("descventrubble1","02_vents","DescVentRubble");
+	SetGameEntityDescriptionOnceTrans("descventrubble2","02_vents","DescVentRubble");
+	SetGameEntityDescriptionOnceTrans("descrubble1","02_vents","DescRubble");
+	SetGameEntityDescriptionOnceTrans("descrubble2","02_vents","DescRubble");
+	SetGameEntityDescriptionOnceTrans("descchild","02_vents","DescChild");
+	//SetGameEntityDescriptionOnceTrans("lockeddoor","02_vents","DescLockedDoor");
+	SetGameEntityDescriptionOnceTrans("descsalvation","02_vents","DescSalvation");
+	SetGameEntityDescriptionOnceTrans("descwatchstep","02_vents","DescWatchStep");
+	SetGameEntityDescriptionOnceTrans("desccollapsed","02_vents","DescCollapsed");
+	SetGameEntityDescriptionOnceTrans("rottenmeat01","02_vents","DescMeat");
+	SetGameEntityDescriptionOnceTrans("rottenmeat02","02_vents","DescMeat");
+	SetGameEntityDescriptionOnceTrans("rottenmeat03","02_vents","DescMeat");
+	
+	
+	// VARIABLE INIT
+	CreateLocalVar("crouching", 1);	//Make sure player crouch in ventilation
+	CreateLocalVar("whack", 0);	//Give sodacan if player not already received it
+	CreateLocalVar("makecrash", 0);	//Gives a 1 sec delay before vent floor breaks
+	CreateLocalVar("junk", 0);	//Checks if floor should break in vent due to much junk on it
+	CreateLocalVar("steamon", 1); //Allow blocking of steam if the steam has not been disabled with soda can
+	CreateLocalVar("steamblocked", 0); //Start steam on level load as long as steam is not blocked
+	AutoSave();
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	PlayGameMusic("Penumbra_BP_A1", 1,0.1f,true, 0);
+	
+	if(GetLocalVar("crouching") == 1)
+		SetPlayerPose("Crouch", true);
+	if(GetLocalVar("crouching") == 0)
+		SetPlayerPose("Stand", false);
+		
+	
+	if(GetLocalVar("steamblocked") == 0)
+	{
+		KillParticleSystem("steam01");
+	
+		FadeOutSoundEntity("ventsteam1", 10);
+	
+		SetGameEntityActive("steamdamage", false);
+		SetGameEntityActive("descsteam", false);
+	
+		CreateTimer("startfreeze", 1, "StartFreeze01",false);
+	}
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+}
+
+
+
+

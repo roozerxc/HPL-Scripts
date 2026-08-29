@@ -1,0 +1,144 @@
+//------------------------------------------------------------
+
+void ClickVirusFile(string asName, string asMessage, int alVal)
+{
+	PlayGuiSound("gui_open_text", 0.6f);
+	
+	CreateGuiTextView(	"GUI", "NoteName_VirusResearch2", 
+				"Notes", "virus02","DoSound");	
+}
+
+void DoSound()
+{
+	PlayGuiSound("gui_close_text", 0.6f);
+}
+//------------------------------------------------------------
+
+void OpenChat(int alButton)
+{
+	SetLocalVar("chat_started",1);
+		
+	PlayGuiSound("general_chat_start", 1);
+		
+	SetWidgetBool("ChatWindow","Visible",true);
+	SetWidgetBool("ChatWindow","Enabled",true);
+	SetAttentionWidget("ChatWindow");	
+	
+	//PlayGameMusic("Penumbra_BP_A3.ogg",0.6f,0.1f, true, 0);
+	StopGameMusic(0.05f, 0);
+	
+	//Message
+		AddRadioMessage(" ", " ","general_static_start1.ogg");
+	AddRadioMessage("voice_swanson", "06_01_1","voice_swanson_06_01_1.ogg");
+		AddRadioMessage(" ", " ","general_static_misc3.ogg");
+	AddRadioMessage("voice_swanson", "06_01_2","voice_swanson_06_01_2.ogg");
+		AddRadioMessage("voice_clarence", "06_01_1","voice_clarence_06_01_1.ogg");
+	AddRadioMessage("voice_swanson", "06_01_3","voice_swanson_06_01_3.ogg");
+	AddRadioMessage("voice_swanson", "06_01_4","voice_swanson_06_01_4.ogg");
+		AddRadioMessage(" ", " ","general_static_misc1.ogg");
+	AddRadioMessage("voice_swanson", "06_01_5","voice_swanson_06_01_5.ogg");
+	AddRadioMessage("voice_swanson", "06_01_6","voice_swanson_06_01_6.ogg");
+		AddRadioMessage(" ", " ","general_static_misc2.ogg");
+	AddRadioMessage("voice_swanson", "06_01_7","voice_swanson_06_01_7.ogg");
+		AddRadioMessage("voice_clarence", "06_01_2","voice_clarence_06_01_2.ogg");
+	AddRadioMessage("voice_swanson", "06_01_8","voice_swanson_06_01_8.ogg");
+		AddRadioMessage("voice_clarence", "06_01_3","voice_clarence_06_01_3.ogg");
+	AddRadioMessage("voice_swanson", "06_01_9","voice_swanson_06_01_9.ogg");
+	
+	SetRadioOnEndCallbackGui("ChatOver");
+	
+	StopSoundEntity("incomingchat", false);	
+}
+
+void ChatOver()
+{
+	//StopGameMusic(0.1f, 0);
+	
+	PlayGuiSound("gui_chat_error", 1);
+
+	SetWidgetBool("ChatWindow","Visible",false);
+	SetWidgetBool("ChatWindow","Enabled",false);
+	SetAttentionWidget("");	
+	
+	SetWidgetBool("VirusFile","Visible",true);
+	SetWidgetBool("VirusFile","Enabled",true);
+	
+	SetLinkLocked("link01", false);
+	
+	CreateSoundEntity("unlock", "06_unlock_door", "unlock");
+	
+	AddNotebookTask("06FindLibrary","PersonalNotes","06FindLibrary");
+	AddNotebookTask("06FindSurvivor","PersonalNotes","06FindSurvivor");
+}
+
+//------------------------------------------------------------
+
+void PressCloseTerminal(string asName, string asMessage, int alVal)
+{
+	CloseScreenGui();	
+}
+
+//------------------------------------------------------------
+
+
+///////////////////////////////////////
+/*This function is run once, when gui is loaded*/
+/* (This means all callbacks etc should be done here)*/
+void OnLoad()
+{
+	PlayGuiSound("gui_login", 0.8f);
+	
+	SetWidgetCallback("CloseTerminal","ButtonPressed","PressCloseTerminal");
+	
+	CreateLocalVar("chat_started",0);
+	CreateLocalVar("firststart",1);
+	
+	if(GetLocalVar("chat_started")==0)
+	{
+		CreateGuiPopUpTrans(	"GUI","Attention",
+					"GUI","IncomingChat",
+					"GUI","Answer",
+					"", "",
+					"OpenChat");
+					
+		
+		SetWidgetBool("VirusFile","Visible",false);
+		SetWidgetBool("VirusFile","Enabled",false);
+	}
+	
+	
+	///////////////////
+	//Icons
+	SetWidgetCallback("VirusFile","MouseDoubleClick","ClickVirusFile");
+	
+	
+}
+
+///////////////////////////////////////
+/*This function is run when gui is started*/
+void OnStart()
+{
+	
+}
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+
+}
+
+///////////////////////////////////////
+/*This function is run when gui exits*/
+void OnExit()
+{
+	PlayGuiSound("gui_logout", 0.5f);
+	
+	if( GetLocalVar("firststart") ==1)
+	{
+		SetLocalVar("firststart",0);
+		AddSubTitleTrans("06_dr_swansons_room", "EventAfterSwansonChat",3);	
+	}
+	
+	SetLampLit("comscreen", false, true);
+}

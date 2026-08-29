@@ -1,0 +1,852 @@
+//////////////////////////////////////////
+//START COLD PAIN LOOP & SHEDS FOR SHELTER
+void ColdPainEvent01(string asTimer)
+{
+	/*Player is out in the cold and freezing
+	 */
+	if(GetLocalVar("ColdOn") == 1)
+	{
+		if(asTimer == "ColdPain1")
+		{
+			GivePlayerDamage(8, "Ice");
+			PlayGuiSound("player_cold_pain", 0.4);
+		}
+		else
+		{
+			GivePlayerDamage(5, "Ice");
+			PlayGuiSound("player_cold_pain", 0.3);
+		}
+		
+		/*Messages that player is getting to cold
+	     */	
+		if(GetPlayerHealth() <= 50 && GetPlayerHealth() >= 40 && GetLocalVar("FreezeMessage") == 3)
+		{
+			AddSubTitleTrans("15_outside","EventFreezing", 3);
+			SetLocalVar("FreezeMessage", 2);
+		}
+		if(GetPlayerHealth() < 40 && GetPlayerHealth() >= 30 && GetLocalVar("FreezeMessage") == 2)
+		{
+			AddSubTitleTrans("15_outside","EventFreezing02", 3);
+			SetLocalVar("FreezeMessage", 1);
+		}
+		if(GetPlayerHealth() < 30 && GetPlayerHealth() >= 15 && GetLocalVar("FreezeMessage") == 1)
+		{
+			AddSubTitleTrans("15_outside","EventFreezing03", 3);
+			SetLocalVar("FreezeMessage", 0);
+		}
+	}
+	
+	/*Player is in shelter with a fire burning and regaining strength
+	 */
+	if(GetLocalVar("ColdOn") == 0)
+	{
+		if(GetPlayerHealth() > 40 && GetPlayerHealth() <= 50)
+		{
+			AddSubTitleTrans("15_outside","EventGettingWarm03", 4);
+			SetPlayerHealth(55);
+			SetLocalVar("FreezeMessage", 3);
+		}
+		if(GetPlayerHealth() > 30 && GetPlayerHealth() <= 40)
+		{
+			AddSubTitleTrans("15_outside","EventGettingWarm02", 4);
+			SetPlayerHealth(45);
+			SetLocalVar("FreezeMessage", 3);
+		}
+		if(GetPlayerHealth() >= 1 && GetPlayerHealth() <= 30)
+		{
+			AddSubTitleTrans("15_outside","EventGettingWarm", 4);
+			SetPlayerHealth(35);
+			SetLocalVar("FreezeMessage", 2);
+		}
+		
+		/*Only add some health for each loop to "warm" the player more quickly
+		 */
+		if(GetPlayerHealth() > 55)
+			SetPlayerHealth(GetPlayerHealth() + 6.5f);
+	}
+	
+	/*Do nothing this timer loop as player is in shelter and health is quite OK
+	 */
+	if(asTimer == "ColdPain1")
+		CreateTimer("ColdPain2", 7.2f, "ColdPainEvent01",false);
+	else
+		CreateTimer("ColdPain1", 5.6f, "ColdPainEvent01",false);
+}
+/*Textual hint about getting fires in shelters
+ */
+void EnterShedNoFire(string asPartent, string asChild)
+{
+	if(asChild == "shed1" && HasItem("lighter") != true)
+		AddSubTitleTrans("15_outside","EventEntetShelter1", 8);
+		
+	if(asChild == "shed2")
+		AddSubTitleTrans("15_outside","EventEntetShelter2", 6);
+	
+	RemoveEntityCollideCallback("Enter","Player",asChild);
+}
+/*Player enters or leaves a shelter with fire burning
+ */
+void EnterShed(string asPartent, string asChild)
+{
+	SetLocalVar("ColdOn", 0);
+}
+void LeaveShed(string asPartent, string asChild)
+{
+	SetLocalVar("ColdOn", 1);
+}
+/*Player starts a fire in a shelter
+ */
+void BurnBarrelInShed(string asItem, string asEntity)
+{
+	AddUseCallback("lighter", asEntity, "BarrelInShedBurning");
+	AddUseCallback("flamethrower", asEntity, "BarrelInShedBurning");
+	
+	if(asItem == "lighter")
+		DoLighter(asEntity+"li");
+		
+	if(asItem == "flamethrower")
+		DoFlameThrower(asEntity+"ft");
+	
+	//FadeLight3D(asEntity+"l",0.950,0.839,0.614,0.8, 5.5, 0.3f);
+	SetLight3DVisible(asEntity+"l", true);
+	
+	CreateTimer(asEntity+"l", 0.5f, "DelayFire",false);
+	
+	CreateParticleSystem(asEntity+"p", "particle_fire01_start.ps", asEntity+"p",1,1,1);
+
+	PlaySoundEntity(asEntity+"s", false);
+	
+	SetGameEntityActive(asEntity+"d", true);
+		
+	if(asEntity == "shedfire1")
+		SetGameEntityActive("shedarea1", true);
+	if(asEntity == "shedfire2")
+		SetGameEntityActive("shedarea2", true);
+	if(asEntity == "shedfire3")
+		SetGameEntityActive("shedarea3", true);
+}
+void DelayFire(string asTimer)
+{
+	SetLight3DFlickerActive(asTimer, true);
+}
+/*Player tries to light a fire already burning
+ */
+void BarrelInShedBurning(string asItem, string asEntity)
+{
+	AddSubTitleTrans("15_outside","EventShedBarrelBurning", 3);
+}
+//STOP COLD PAIN LOOP & SHEDS FOR SHELTER
+/////////////////////////////////////////
+
+
+//////////////////////////////////////
+//START THE ITEMS CLOTH, ZIPPO & SPRAY
+/*Messages for picking important items
+ */
+void PickSprayCan(string asEntity)
+{
+	if(HasItem("lighter") == true)
+		AddMessageTrans("15_outside", "PickSpraycan01");
+		//AddSubTitleTrans("15_outside","PickSpraycan01", 5);
+	else
+		AddMessageTrans("15_outside", "PickSpraycan02");
+		//AddSubTitleTrans("15_outside","PickSpraycan02", 7);
+}
+void PickLighter(string asEntity)
+{
+	if(HasItem("spraycan01") == true)
+		AddMessageTrans("15_outside", "PickLighter01");
+		//AddSubTitleTrans("15_outside","PickLighter01", 4);
+	else
+		AddMessageTrans("15_outside", "PickLighter02");
+		//AddSubTitleTrans("15_outside","PickLighter02", 5);
+	
+	PlayGuiSound("lighter_burst", 1);
+}
+void PickCloth(string asEntity)
+{
+	//AddSubTitleTrans("15_outside","PickCloth", 4);
+	AddMessageTrans("15_outside", "PickCloth");
+}
+
+/*Make the flame thrower
+ */
+void SpraycanCombineLighter(string asItem1, string asItem2, int alSlotIndex)
+{
+	RemoveItem("spraycan01");
+	
+	PlayGuiSound("player_load_battery", 0.8f);
+	PlayGuiSound("global_attach_ewb", 0.6f);
+	
+	SetInventoryMessageTrans("15_outside", "CombineLighterSprayCan");
+	
+	GiveItem("flamethrower","item_flamethrower.ent", -1);
+}
+
+/*Soak the cloth with alcohol
+ */
+void ClothCombineAlkohol(string asItem1, string asItem2, int alSlotIndex)
+{
+	RemoveItem("cloth01");
+	RemoveItem("alkohol01");
+	
+	SetInventoryMessageTrans("15_outside", "CombineClothAlkohol");
+	
+	PlayGuiSound("interact_soak_combination", 1); 
+	
+	SetLocalVar("ClothSoaked", 1);
+	
+	GiveItem("cloth02","items_cloth02.ent", -1);
+}
+
+/*Error messages for bad combinations and usages
+ */
+void SprayCanOnShelterBarrel(string asItem, string asEntity)
+{
+	//AddSubTitleTrans("15_outside","EventUsingSpraycanShelterBarrel", 4);
+	AddMessageTrans("15_outside", "EventUsingSpraycanShelterBarrel");
+}
+void ClothOnShelterBarrel(string asItem, string asEntity)
+{
+	//AddSubTitleTrans("15_outside","EventUsingClothShelterBarrel", 4);
+	AddMessageTrans("15_outside", "EventUsingClothShelterBarrel");
+}
+void LighterCombineCloth(string asItem1, string asItem2, int alSlotIndex)
+{
+	SetInventoryMessageTrans("15_outside", "LighterCombineCloth");
+}
+void LighterCombineCloth02(string asItem1, string asItem2, int alSlotIndex)
+{
+	SetInventoryMessageTrans("15_outside", "LighterCombineCloth02");
+}
+void SpraycanCombineAlkohol(string asItem1, string asItem2, int alSlotIndex)
+{
+	SetInventoryMessageTrans("15_outside", "SpraycanCombineAlkohol");
+}
+void FlameThrowerCombineAlkohol(string asItem1, string asItem2, int alSlotIndex)
+{
+	SetInventoryMessageTrans("15_outside", "FlameThrowerCombineAlkohol");
+}
+void LighterCombineAlkohol(string asItem1, string asItem2, int alSlotIndex)
+{
+	SetInventoryMessageTrans("15_outside", "LighterCombineAlkohol");
+}
+
+/*Pretty flame thrower and lighter usage effects
+ */
+void DoFlameThrower(string asEntity)
+{
+	CreateParticleSystem(asEntity, "particle_fire_flamethrower.ps",asEntity,1,1,1);
+
+	PlayGuiSound("interact_flamthrower", 1);
+}
+void DoLighter(string asEntity)
+{
+	CreateParticleSystem(asEntity,"particle_fire_lighter.ps",asEntity,1,1,1);
+	
+	PlayGuiSound("lighter_burst", 1);
+}
+//STOP THE ITEMS CLOTH, ZIPPO & SPRAY
+/////////////////////////////////////
+
+
+///////////////////////////
+//START THE BREAKING BRIDGE
+void EnterBreakBridge(string asParent, string asChild)
+{
+	StartScreenShake(0.1, 0.5,0.1,1);
+	
+	FadeInSoundEntity("rumble",3);
+	
+	CreateTimer("breakbridge", 0.5f, "BreakBridge",false);
+	
+	RemoveEntityCollideCallback("Enter","Player","breakbridge");
+}
+void BreakBridge(string asTimer)
+{
+	SetBodyProperty("icebridge","Mass",100);
+	
+	CreateParticleSystem("bridgeeffect1", "particle_snow_explosion_downwards.ps","bridgeeffect1",1,1,1);
+	
+	for(int i=1;i<=6;i++)
+		CreateParticleSystem("faith"+i, "particle_snow_faith.ps","faith"+i,1,1,1);
+	
+	CreateSoundEntity("faith4","15_faith", "faith4");
+	
+	SetGameEntityActive("turnofhints", true);
+	
+	FadeOutSoundEntity("rumble",0.5f);
+	
+	CreateSoundEntity("bridgeeffect1","break_large_rock", "bridgeeffect1");
+	CreateSoundEntity("bridgeeffect2","general_ice_explosion", "bridgeeffect2");
+	
+	MoveEntityToArea("icebridge", "bridgemove",10,5,0,"MoveBridge");
+	
+	CreateTimer("clar",3,"ClarenceCommentOnBridge",false);
+	
+	AutoSave();
+}
+
+void ClarenceCommentOnBridge(string asTimer)
+{
+	AddRadioMessage("voice_clarence", "15_01_1","voice_clarence_15_01_1.ogg");
+	AddRadioMessage("voice_clarence", "15_01_2","voice_clarence_15_01_2.ogg");
+	AddRadioMessage("voice_clarence", "15_01_3","voice_clarence_15_01_3.ogg");
+}
+
+void MoveBridge(string asEntity)
+{
+	SetGameEntityActive("bridgemove", false);
+	
+	AddBodyForce("icebridge","World",-20000,-5000,20000);
+}
+
+void InteractJunk(string asEntity)
+{
+	AddLocalVar("Junk", 1);
+	
+	if(GetLocalVar("Junk") == 10)
+		AddSubTitleTrans("15_outside","EventPuzzleHelp1", 3);
+		
+	if(GetLocalVar("Junk") == 25)
+		AddSubTitleTrans("15_outside","EventPuzzleHelp2", 6);
+		
+	if(GetLocalVar("Junk") == 30)
+	{
+		CreateTimer("puzzlehelp", 120, "PuzzleHelp",false);
+		
+		for(int i=1;i<=15;i++)
+			RemoveEntityCallback("PlayerInteract", "junk"+i); 
+	}
+}
+void PuzzleHelp(string asTimer)
+{
+	AddSubTitleTrans("15_outside","EventPuzzleHelp3", 7);
+}
+void EnterTurnOfHints(string asParent, string asChild)
+{
+	SetGameEntityActive("turnofhints", false);
+	
+	for(int i=1;i<=15;i++)
+			RemoveEntityCallback("PlayerInteract", "junk"+i); 
+			
+	for(int i=1;i<=6;i++)
+		KillParticleSystem("faith"+i);
+	
+	FadeOutSoundEntity("faith4",0.5f);
+	
+	DestroyTimer("puzzlehelp");
+}
+//STOP THE BREAKING BRIDGE
+///////////////////////////
+
+
+////////////////////////
+//START FALLING TO DEATH
+void EnterFallDeath(string asParent, string asChild)
+{
+	//PLAY SCREAM AND ADD A SHORT TIMER THEN DEATH
+	
+	SetPlayerHealth(0);
+}
+//STOP FALLING TO DEATH
+///////////////////////
+
+/////////////////////////////////
+//START THE FINAL BARRELS AND ICE
+/*Attach cloath to barrel, either soaked or not
+ */
+void AttachClothToBarrel(string asItem, string asEntity)
+{
+	ReplaceEntity(asEntity, "polySurfaceShape1", "clothbarrel", "container_rbarrel_cloth.ent");
+	
+	PlayGuiSound("15_place_cloth", 1); 
+	
+	RemoveItem("cloth01");
+	RemoveItem("cloth02");
+} 
+/*The cloth was not soaked so player soaks it after its in the barrel
+ */
+void SoakClothAfterPlacedInBarrel(string asItem, string asEntity)
+{
+	PlayGuiSound("interact_soak_combination", 1); 
+	
+	//AddSubTitleTrans("15_outside", "CombineClothAlkohol", 3);
+	AddMessageTrans("15_outside", "CombineClothAlkohol");
+	
+	RemoveItem("alkohol01");
+	
+	SetLocalVar("ClothSoaked", 1);
+}
+/*The barrel is not properly placed to explode
+ */
+void NoGoodBarrelNotInPlace(string asItem, string asEntity)
+{
+	//AddSubTitleTrans("15_outside","EventBarrelNotInPlace", 7);
+	AddMessageTrans("15_outside", "EventBarrelNotInPlace");
+}
+/*The barrel is correctly placed and if cloth soaked it can begin to explode
+ */
+void AlignBarrelToIce(string asArea, string asBody)
+{
+	if(StringContains(asBody, "clothbarrel"))
+	{
+		AllowAttachment();
+		
+		RemoveUseCallback("NoGoodBarrelNotInPlace");
+		
+		AddUseCallback("lighter", "clothbarrel", "BurnClothBarrel");
+		AddUseCallback("flamethrower", "clothbarrel", "BurnClothBarrel");
+	}
+}
+void BurnClothBarrel(string asItem, string asEntity)
+{
+	if(GetLocalVar("ClothSoaked") == 1)
+	{		
+		if(asItem == "lighter")
+			DoLighter("barrelburn");
+		
+		if(asItem == "flamethrower")
+			DoFlameThrower(asEntity+"ft");
+			
+		CreateParticleSystem("barrelburn", "particle_fire01_start.ps","barrelburn",1,1,1);
+		
+		CreateSoundEntity("barrelburn","general_fire_burning_start", "barrelburn");
+		
+		CreateTimer("startburn", 7, "BurningBarrel",false);
+	}
+	else
+		AddMessageTrans("15_outside", "EventNeedToSoakCloth");
+		//AddSubTitleTrans("15_outside","EventNeedToSoakCloth", 5);
+}
+void BurningBarrel(string asTimer)
+{
+	if(asTimer == "startburn")
+	{
+		KillParticleSystem("barrelburn");
+		FadeOutSoundEntity("barrelburn", 1);
+		
+		CreateParticleSystem("iceeffects", "particle_snow_explosion.ps","iceeffects",1,1,1);
+		CreateParticleSystem("barreleffects", "particle_dynamite_explosion.ps","barreleffects",1,1,1);
+		
+		CreateSoundEntity("iceeffects","general_ice_explosion", "iceeffects");
+		CreateSoundEntity("barreleffects","explosion_barrel", "barreleffects");
+		
+		CreateSplashDamage("barrelburn", 8, 60, 120,5000, 10000, 250, 5);
+		
+		StartScreenShake(0.2, 0.1,0.5,0.9);
+		
+		CreateTimer("exploded", 0.5f, "BurningBarrel",false);
+		
+		CreateTimer("ice", 0.2f, "ExplodAll",false);
+		
+		if(GetLocalVar("b1") == 1)
+			CreateTimer("b1", 0.2f, "ExplodAll",false);
+		if(GetLocalVar("b2") == 1)
+			CreateTimer("b2", 0.4f, "ExplodAll",false);
+		if(GetLocalVar("b3") == 1)
+			CreateTimer("b3", 0.6f, "ExplodAll",false);
+	}
+	if(asTimer == "exploded")
+	{
+		SetLinkLocked("link02", false);
+		
+		SetGameEntityActive("chunkice01", false);
+		SetGameEntityActive("clothbarrel", false);
+	}
+}
+void ExplodAll(string asTimer)
+{
+	if(asTimer == "ice")
+		SetEntityHealth("icelarge", 0);
+	if(asTimer == "b1")
+		SetEntityHealth("rbarrel01", 0);
+	if(asTimer == "b2")
+		SetEntityHealth("rbarrel02", 0);
+	if(asTimer == "b3")
+		SetEntityHealth("rbarrel03", 0);
+}
+/*Error messages that this will only kill the player
+ */
+void NoGoodLighterOnBarrel(string asItem, string asEntity)
+{
+	//AddSubTitleTrans("15_outside","EventUsingLighterOnBarrelCloth", 5);
+	AddMessageTrans("15_outside", "EventUsingLighterOnBarrelCloth");
+}
+void NoGoodLighterSprayOnBarrel(string asItem, string asEntity)
+{
+	//AddSubTitleTrans("15_outside","EventUsingFlameThrowerOnBarrelCloth", 5);
+	AddMessageTrans("15_outside", "EventUsingFlameThrowerOnBarrelCloth");
+}
+//STOP THE FINAL BARRELS AND ICE
+////////////////////////////////
+
+///////////////////////////////
+//START BRIDGE PUZZLE
+
+void PullLever(string asName, int alType, int alState)
+{
+	if(alState != 1) return;
+	
+	PlaySoundEntity("bsound", true);
+	StartScreenShake(0.01, 4,2,2);
+	MoveEntityToArea("bridge01","bridgestop", 1, 1, 0.1,"StopMoving");
+}
+void StopMoving(string asEntity)
+{
+	StopSoundEntity("bsound", true);
+}
+void PlayerInteractLever(string asEntity)
+{
+	PlayGuiSound("key_turn_back", 0.7f);
+	
+	AddSubTitleTrans("15_outside", "EventLeverStuck",3.5);	
+}
+
+void UseFlameThrowerOnLever(string asItem, string asEntity)
+{
+	if(GetLocalVar("LeverWorking")==0)
+	{
+		SetLocalVar("LeverWorking",1);
+		SetLeverStuck("blever01",0);
+		
+		AddSubTitleTrans("15_outside", "EventBurnLever", 3);
+		
+		DoFlameThrower("leverflame");
+		
+		RemoveEntityCallback("PlayerInteract","blever01");
+		
+		AutoSave();
+	}
+	else
+	{
+		AddSubTitleTrans("15_outside", "EventBurnWorkingLever", 3.5f);
+	}
+		
+}
+
+
+//STOP BRIDGE PUZZLE
+///////////////////////////////
+
+///////////////////////////////
+//START CLARENCE COMMENTS
+
+void ClarenceComplainsOnCold(string asTimer)
+{
+	AddRadioMessage("voice_clarence", "15_02_1","voice_clarence_15_02_1.ogg");
+}
+
+void EnterClarenceTalkAboutRed(string asParent, string asChild)
+{
+	RemoveEntityCollideCallback("Enter", asParent, asChild);
+	
+	AddRadioMessage("voice_clarence", "15_03_1","voice_clarence_15_03_1.ogg");
+	AddRadioMessage("voice_clarence", "15_03_2","voice_clarence_15_03_2.ogg");
+}
+
+//STOP CLARENCE COMMENTS
+///////////////////////////////
+
+
+/////////////////////////
+//START MISC USE CALLBACKS
+void MiscUseCallbacks(string asItem, string asEntity)
+{
+	if(asItem == "alkohol01")
+		//AddSubTitleTrans("15_outside", "EventUseAlcoholrOnLever", 3.5f);
+		AddMessageTrans("15_outside", "EventUseAlcoholrOnLever");
+	if(asItem == "lighter")
+		//AddSubTitleTrans("15_outside", "EventUseLighterOnLever", 3.5f);
+		AddMessageTrans("15_outside", "EventUseLighterOnLever");
+	if(asItem == "spraycan01")
+		//AddSubTitleTrans("15_outside", "EventUseSprayOnLever", 3.5f);
+		AddMessageTrans("15_outside", "EventUseSprayOnLever");
+}
+void UseOnChunckIce(string asItem, string asEntity)
+{
+	if(asItem == "lighter")
+		AddMessageTrans("15_outside", "EventUseLighterOnLever");
+	if(asItem == "flamethrower")
+		AddMessageTrans("15_outside", "EventUseFlamerrOnIce");
+}
+//STOP MISC USE CALLBACKS
+/////////////////////////
+void EnterBarrelExplosion(string asParent, string asChild)
+{
+	if(asParent == "rbarrel01")
+		SetLocalVar("b1", 1);
+	if(asParent == "rbarrel02")
+		SetLocalVar("b2", 1);
+	if(asParent == "rbarrel03")
+		SetLocalVar("b3", 1);
+}
+void LeaveBarrelExplosion(string asParent, string asChild)
+{
+	if(asParent == "rbarrel01")
+		SetLocalVar("b1", 0);
+	if(asParent == "rbarrel02")
+		SetLocalVar("b2", 0);
+	if(asParent == "rbarrel03")
+		SetLocalVar("b3", 0);
+}
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{
+	//TEMP
+	//GiveItem("alkohol01","item_medical_alkohol.ent",-1);
+	//GiveItem("lighter","item_lighter.ent",-1);
+	//GiveItem("cloth01","items_cloth.ent",-1);
+	//GiveItem("spraycan01","items_spray_can.ent",-1);	
+	///////////////
+	
+	
+	//---- LEVEL INIT ------------------------------------------
+	SetMapGameNameTrans("SaveNames", "level15_outside");
+	
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset083_Outdoors_RollingPlains.snv", 0.01f);
+	
+	SetSkyboxActive(true);
+	SetSkyboxColor(	0.65, 	//Red 
+			0.68, 	//Green
+			0.7, 	//Blue
+			1); 	//Alpha, always set this to 1.
+	
+	SetAmbientColor(0.4,0.4,0.4);
+	SetFogActive(true);
+	SetFogProperties(0, //The distance at which fog start
+			16,  //The distance at which fog has reach max intensity
+			0.65,0.68,0.7 //Color of fog (r,g,b)
+			);
+			
+	
+	//---- AREA INIT ----------------------------------------
+	for(int i=1;i<=3;i++)
+	{
+		AddEntityCollideCallback("Enter","rbarrel0"+i,"allbarrelblow","EnterBarrelExplosion");
+		AddEntityCollideCallback("Leave","rbarrel0"+i,"allbarrelblow","LeaveBarrelExplosion");
+		CreateLocalVar("b"+i, 1);
+	}
+	
+	AddEntityCollideCallback("Enter","Player","breakbridge","EnterBreakBridge");
+	AddEntityCollideCallback("Enter","Player","turnofhints","EnterTurnOfHints");
+	AddEntityCollideCallback("Enter","Player","falldeath","EnterFallDeath");
+
+	AddEntityCollideCallback("Enter","Player","redarea","EnterClarenceTalkAboutRed");
+	
+	/*Add some helpful messages about fire in barrels during entering a shelter the first time
+	 */
+	AddEntityCollideCallback("Enter","Player","shed1","EnterShedNoFire");
+	AddEntityCollideCallback("Enter","Player","shed2","EnterShedNoFire");
+	
+	/*Check if player is in the warm sheds with fire or not
+	 */
+	for(int i=1;i<=3;i++)
+		AddEntityCollideCallback("Enter","Player","shedarea"+i,"EnterShed");
+	for(int i=1;i<=3;i++)
+		AddEntityCollideCallback("Leave","Player","shedarea"+i,"LeaveShed");
+	
+	for(int i=1;i<=3;i++)
+		SetupDamageArea("shedfire"+i+"d", 15, 1, 1, false, false, "BloodSplash", "player_burn");
+	
+	/*Area that sticks the barrel in the last puzzle
+	 */
+	SetupStickArea( "attachbarrel", false,
+		true, true,
+		false, 0.8f,
+		"MOVE BARREL SOUND", "",
+		"", "",
+		"AlignBarrelToIce", "");
+		
+	
+	//---- ENTITY INIT ---------------------------------------
+	/*Misc usecallbacks for hints
+	 */
+	 AddUseCallback("alkohol01", "blever01", "MiscUseCallbacks");
+	 AddUseCallback("lighter", "blever01", "MiscUseCallbacks");
+	 AddUseCallback("spraycan01", "blever01", "MiscUseCallbacks");
+	 
+	/*Attach the cloth or the soaked cloth to a barrel for last puzzle
+	 */
+	for(int i=1;i<=3;i++)
+		AddUseCallback("cloth01", "rbarrel0"+i, "AttachClothToBarrel");	
+	for(int i=1;i<=3;i++)
+		AddUseCallback("cloth02", "rbarrel0"+i, "AttachClothToBarrel");	
+	
+	/*Lit the barrels in the 3 sheds with either the lighter or flame thrower
+	 */
+	for(int i=1;i<=3;i++)
+		AddUseCallback("lighter", "shedfire"+i, "BurnBarrelInShed");
+	for(int i=1;i<=3;i++)
+		AddUseCallback("flamethrower", "shedfire"+i, "BurnBarrelInShed");	
+		
+	/*Warnings that using lighter/flamethrower on barrels in last puzzle is no good with out cloth in place
+	 */
+	for(int i=1;i<=3;i++)
+		AddUseCallback("lighter", "rbarrel0"+i, "NoGoodLighterOnBarrel");	
+	for(int i=1;i<=3;i++)
+		AddUseCallback("flamethrower", "rbarrel0"+i, "NoGoodLighterSprayOnBarrel");	
+	
+	/*Messages noting that it is pointless to use spray can or cloth on the barrels
+	 */
+	for(int i=1;i<=3;i++)
+		AddUseCallback("spraycan01", "shedfire"+i, "SprayCanOnShelterBarrel");
+	for(int i=1;i<=3;i++)
+		AddUseCallback("cloth01", "shedfire"+i, "ClothOnShelterBarrel");
+	for(int i=1;i<=3;i++)
+		AddUseCallback("cloth02", "shedfire"+i, "ClothOnShelterBarrel");
+		
+	/*Soak the cloth after it is placed in barrel
+	 */
+	AddUseCallback("alkohol01", "clothbarrel", "SoakClothAfterPlacedInBarrel");
+	
+	/*Do not light the cloth in barrel as it's not in the correct position
+	 */
+	AddUseCallback("lighter", "clothbarrel", "NoGoodBarrelNotInPlace");
+	AddUseCallback("flamethrower", "clothbarrel", "NoGoodBarrelNotInPlace");
+	
+	/*Messages that cloth can burn with out alcohol or that burning it with alocohol is a waste(as the cloth should be in barrel first)
+	 */
+	AddCombineCallback("lighter","cloth01", "LighterCombineCloth");
+	AddCombineCallback("flamethrower","cloth01", "LighterCombineCloth");
+	AddCombineCallback("lighter","cloth02", "LighterCombineCloth02");
+	AddCombineCallback("flamethrower","cloth02", "LighterCombineCloth02");
+	
+	/*No use combining these two items
+	 */
+	AddCombineCallback("spraycan01","alkohol01", "SpraycanCombineAlkohol");
+	AddCombineCallback("lighter","alkohol01", "LighterCombineAlkohol");
+	AddCombineCallback("flamethrower","alkohol01", "FlameThrowerCombineAlkohol");
+	
+	/*Soak cloth before attaching it to barrel
+	 */
+	AddCombineCallback("cloth01","alkohol01", "ClothCombineAlkohol");
+	
+	/*Combine these two items to make the flame thrower
+	 */
+	AddCombineCallback("spraycan01","lighter", "SpraycanCombineLighter");
+	
+	/*Messages for picking up certain items
+	 */
+	AddPickupCallback("lighter", "PickLighter");
+	AddPickupCallback("spraycan01", "PickSprayCan");
+	AddPickupCallback("cloth01", "PickCloth");
+	
+	/*Areas only active when barrels in sheds lit
+	 */
+	for(int i=1;i<=3;i++)
+		SetGameEntityActive("shedarea"+i, false);
+		
+	
+	/*Interact callbacks for all the junk in puzzle 2 
+	 */
+	for(int i=1;i<=15;i++)
+		AddEntityCallback("PlayerInteract", "junk"+i, "InteractJunk"); 
+	
+	SetGameEntityActive("turnofhints", false);
+	
+	for(int i=1;i<=3;i++)
+		SetGameEntityActive("shedfire"+i+"d", false);
+		
+	/*Setup lever
+	*/
+	SetLeverCallback("blever01","Enter","PullLever");
+	SetLeverStuck("blever01",-1);
+	AddEntityCallback("PlayerInteract","blever01","PlayerInteractLever");
+	AddUseCallback("flamethrower", "blever01", "UseFlameThrowerOnLever");
+	
+	AddUseCallback("flamethrower", "chunkice01", "UseOnChunckIce");
+	AddUseCallback("lighter", "chunkice01", "UseOnChunckIce");
+	
+	//---- LIGHT INIT ----------------------------------------
+	for(int i=1;i<=3;i++)
+	{
+		SetLight3DFlicker("shedfire"+i+"l",
+                          0.817,0.599, 0.4, 0.5,
+                          4.5,		//radius
+                          0.1, 0.6,
+                          "","", 	//on sound and ps
+                          0.1, 0.3,
+                          "","", 	//off sound and ps
+                          true,		//fade
+                          2, 1.4);	//Fade time on/off
+		SetLight3DFlickerActive("shedfire"+i+"l", false);
+		
+		//FadeLight3D("shedfire"+i+"l",0,0,0,0, 0, 0);
+		SetLight3DVisible("shedfire"+i+"l", false);
+	}
+	
+	
+	//---- LINK INIT -----------------------------------------
+	SetupLinkLockedProp("link02","interact_locked_metal_door","15_outside","LockedDoorTo16");
+		SetLinkLocked("link02", true);
+	
+	SetupLinkLockedProp("link01","interact_locked_metal_door","15_outside","LockedDoorTo14");
+		SetLinkLocked("link01", true);
+		
+	SetupLink(	"link01", //Link name
+				"level14_cave.dae", //New map
+				"link02", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"loadscreen_infectedcorridor.jpg");
+	
+	SetupLink(	"link02", //Link name
+				"level16_infected_corridors.dae", //New map
+				"link01", //Positon on new map
+				"door_metal_boat_open","door_metal_boat_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"loadscreen_infectedcorridor.jpg");
+				
+	
+	//---- SOUND INIT ----------------------------------------
+	for(int i=1;i<=3;i++)
+		StopSoundEntity("shedfire"+i+"s", false);
+		
+	StopSoundEntity("rumble", false);
+	StopSoundEntity("bsound", false);
+	
+	//---- TEXT INIT -------------------------------------------
+	for(int i=1;i<=3;i++)
+		SetGameEntityDescriptionOnceTrans("rbarrel0"+i,"15_outside","DescLastBarrels");
+	for(int i=1;i<=3;i++)
+		SetGameEntityDescriptionOnceTrans("shedfire"+i,"15_outside","DescShedBarrels");
+	SetGameEntityDescriptionOnceTrans("chunkice01","15_outside","DescChunkIce");
+	SetGameEntityDescriptionOnceTrans("generator01","15_outside", "DescGenerator");
+	
+	
+	//---- TIMER INIT ----------------------------------------
+	CreateTimer("ColdPain1", 4, "ColdPainEvent01",false);	//Start the pain loop from the cold.
+	
+	
+	//---- VARIABLE INIT ---------------------------------------
+	CreateLocalVar("ColdOn", 1);		//Check if player is out in cold, if so inflict pain.
+	CreateLocalVar("FreezeMessage", 3);	//Display freeze messages depending on health and do it only once.
+	CreateLocalVar("ClothSoaked", 0);	//Check if cloth is soaked when trying to lit it.
+	CreateLocalVar("LeverWorking", 0);	//Check if lever is working and not frozen.
+	
+	SetPlayerHealth(100);
+	
+	ClearSavedMaps();
+	AutoSave();
+	
+	
+	CreateTimer("clar",4,"ClarenceComplainsOnCold",false);
+}	
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+
+}

@@ -1,0 +1,305 @@
+
+//------------------------------------------------------------
+
+void ClickCurrentOpsFolder(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("CurrentOpsWindow","Visible",true);
+	SetWidgetBool("CurrentOpsWindow","Enabled",true);
+	SetAttentionWidget("CurrentOpsWindow");	
+
+	PlayGuiSound("gui_open_icon", 0.4f);	
+}
+
+void CloseCurrentOpsWindow(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("CurrentOpsWindow","Visible",false);
+	SetWidgetBool("CurrentOpsWindow","Enabled",false);
+	SetAttentionWidget("");	
+
+	PlayGuiSound("gui_close_icon", 0.4f);	
+}
+
+//------------------------------------------------------------
+
+void ClickInternationalWorkFolder(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("InternationalWorkWindow","Visible",true);
+	SetWidgetBool("InternationalWorkWindow","Enabled",true);
+	SetAttentionWidget("InternationalWorkWindow");		
+	
+	PlayGuiSound("gui_open_icon", 0.4f);
+}
+
+void CloseInternationalWorkWindow(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("InternationalWorkWindow","Visible",false);
+	SetWidgetBool("InternationalWorkWindow","Enabled",false);
+	SetAttentionWidget("");		
+	
+	PlayGuiSound("gui_close_icon", 0.4f);	
+}
+
+//------------------------------------------------------------
+
+void ClickDoorLockFile(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("DoorLockWindow","Visible",true);
+	SetWidgetBool("DoorLockWindow","Enabled",true);
+	SetAttentionWidget("DoorLockWindow");	
+	
+	SetWidgetString("DoorIDText","Text","");
+
+	PlayGuiSound("gui_open_icon", 0.4f);	
+}
+
+void CloseDoorLockWindow(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("DoorLockWindow","Visible",false);
+	SetWidgetBool("DoorLockWindow","Enabled",false);
+	SetAttentionWidget("");	
+
+	PlayGuiSound("gui_close_icon", 0.4f);	
+}
+
+
+//------------------------------------------------------------
+
+void ClickGreenlandFile(string asName, string asMessage, int alVal)
+{
+	CreateGuiTextView(	"GUI", "NoteName_GreenlandSite", 
+				"Notes", "greeenlandsite","DoSoundText");	
+				
+	PlayGuiSound("gui_open_text", 0.6f);
+}
+
+void DoSound()
+{
+	PlayGuiSound("gui_close_icon", 0.4f);	
+}
+
+void DoSoundText()
+{
+	PlayGuiSound("gui_close_text", 0.6f);	
+}
+//------------------------------------------------------------
+
+void ClickWaterCaveFile(string asName, string asMessage, int alVal)
+{
+	CreateGuiTextView(	"GUI", "NoteName_WaterCave", 
+				"Notes", "watercave","CloseWaterCave");	
+				
+	PlayGuiSound("gui_open_text", 0.6f);
+}
+
+void CloseWaterCave()
+{
+	CreateLocalVar("FirstThingyClarence", 0);
+	if(GetLocalVar("FirstThingyClarence") == 0)
+	{
+		AddRadioMessage("voice_clarence", "08_06_1","voice_clarence_08_06_1.ogg");
+		AddRadioMessage("voice_clarence", "08_06_2","voice_clarence_08_06_2.ogg");
+		
+		SetLocalVar("FirstThingyClarence", 1);
+	}	
+	
+	PlayGuiSound("gui_close_text", 0.6f);
+}
+
+void ClickWaterCavePicFile(string asName, string asMessage, int alVal)
+{
+	ViewImage("PicWaterCave", "GUI", "File_WaterCavePicFile");
+	
+	PlayGuiSound("gui_open_icon", 0.4f);	
+}
+
+//------------------------------------------------------------
+
+void ClickTempleFile(string asName, string asMessage, int alVal)
+{
+	CreateGuiTextView(	"GUI", "NoteName_Temple", 
+				"Notes", "temple","DoSoundText");	
+				
+	PlayGuiSound("gui_open_text", 0.6f);	
+}
+
+void ClickTemplePicFile(string asName, string asMessage, int alVal)
+{
+	ViewImage("PicTemple", "GUI", "File_TemplePicFile");
+	
+	PlayGuiSound("gui_open_icon", 0.4f);
+}
+
+//------------------------------------------------------------
+
+void ClickOtherSitesFile(string asName, string asMessage, int alVal)
+{
+	CreateGuiPopUpTrans(	"GUI","Error",
+				"GUI","CorruptFile",
+				"GUI","OK",
+				"", "",
+				"DoFail");
+	
+	PlayGuiSound("gui_button_off", 1);
+}
+
+void DoFail(int xButton)
+{
+	PlayGuiSound("gui_button_ok", 1);
+}
+//------------------------------------------------------------
+
+void ViewImage(string asImage, string asTextCat,string asTextEntry)
+{
+	SetWidgetBool("ImageWindow","Visible",true);
+	SetWidgetBool("ImageWindow","Enabled",true);
+	SetAttentionWidget("ImageWindow");
+	
+	SetWidgetString("ImageViewer","Image",asImage);
+	SetWidgetStringTrans("ImageWindow","Text", asTextCat, asTextEntry);
+	
+	PlayGuiSound("gui_open_icon", 0.4f);
+}
+
+void CloseImageWindow(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("ImageWindow","Visible",false);
+	SetWidgetBool("ImageWindow","Enabled",false);
+	SetAttentionWidget("");	
+	
+	SetAttentionWidget("CurrentOpsWindow");
+	
+	PlayGuiSound("gui_close_icon", 0.4f);
+}
+
+//------------------------------------------------------------
+
+void DoorLockWindowOKPressed(string asName, string asMessage, int alVal)
+{
+	SetWidgetBool("DoorLockWindow","Visible",false);
+	SetWidgetBool("DoorLockWindow","Enabled",false);
+	SetAttentionWidget("");	
+	
+	
+	////////////////////////
+	//Correct DoorID
+	if(GetWidgetString("DoorIDText","Text") == "3061")
+	{
+		//Locked
+		if(GetLocalVar("terminal_door_unlocked")==0)
+		{
+			CreateGuiPopUpTrans(	"GUI","Success",
+					"GUI","DoorUnlocked",
+					"GUI","OK",
+					"", "",
+					"DoFail");
+					
+			SetLocalVar("terminal_door_unlocked",1);
+			
+			SetGlobalVar("07_security_door", 1);
+			SetGlobalVar("07_remove_infected_08", 1);
+			
+			PlayGuiSound("gui_button_on", 1);
+		}
+		//Not locked
+		else
+		{
+			CreateGuiPopUpTrans(	"GUI","Error",
+					"GUI","DoorAlreadyUnlocked",
+					"GUI","OK",
+					"", "",
+					"DoFail");
+
+			PlayGuiSound("gui_button_off", 1);
+		}
+	}
+	////////////////////////
+	//Incorrect DoorID
+	else
+	{
+		CreateGuiPopUpTrans(	"GUI","Error",
+				"GUI","InvalidDoorID",
+				"GUI","OK",
+				"", "",
+				"DoFail");
+		
+		PlayGuiSound("gui_button_off", 1);
+	}
+}
+
+//------------------------------------------------------------
+
+void PressCloseTerminal(string asName, string asMessage, int alVal)
+{
+	CloseScreenGui();	
+}
+
+//------------------------------------------------------------
+
+
+
+///////////////////////////////////////
+/*This function is run once, when gui is loaded*/
+/* (This means all callbacks etc should be done here)*/
+void OnLoad()
+{
+	PlayGuiSound("gui_login", 0.8f);
+	
+	SetWidgetCallback("CloseTerminal","ButtonPressed","PressCloseTerminal");
+	
+	///////////////////
+	// Local Vars
+	CreateLocalVar("terminal_door_unlocked",0);
+	
+	
+	///////////////////
+	// Files
+	//Desktop
+	SetWidgetCallback("CurrentOpsFolder","MouseDoubleClick","ClickCurrentOpsFolder");
+	SetWidgetCallback("InternationalWorkFolder","MouseDoubleClick","ClickInternationalWorkFolder");
+	SetWidgetCallback("DoorLockFile","MouseDoubleClick","ClickDoorLockFile");
+	
+	//Current Ops 
+	SetWidgetCallback("WaterCaveFile","MouseDoubleClick","ClickWaterCaveFile");
+	SetWidgetCallback("WaterCavePicFile","MouseDoubleClick","ClickWaterCavePicFile");
+	SetWidgetCallback("TempleFile","MouseDoubleClick","ClickTempleFile");
+	SetWidgetCallback("TemplePicFile","MouseDoubleClick","ClickTemplePicFile");
+	SetWidgetCallback("GreenlandFile","MouseDoubleClick","ClickGreenlandFile");
+	
+	
+	//International
+	SetWidgetCallback("OtherSitesFile","MouseDoubleClick","ClickOtherSitesFile");
+		
+		
+	///////////////////
+	// Buttons
+	SetWidgetCallback("CloseCurrentOpsWindow","ButtonPressed","CloseCurrentOpsWindow");
+	SetWidgetCallback("CloseInternationalWorkWindow","ButtonPressed","CloseInternationalWorkWindow");
+	SetWidgetCallback("CloseSecurityWindow","ButtonPressed","CloseDoorLockWindow");
+	SetWidgetCallback("CloseSecurityWindow","ButtonPressed","CloseDoorLockWindow");
+	SetWidgetCallback("CloseImageWindow","ButtonPressed","CloseImageWindow");
+	
+	SetWidgetCallback("DoorLockWindowOK","ButtonPressed","DoorLockWindowOKPressed");
+	SetWidgetCallback("DoorLockWindowCancel","ButtonPressed","CloseDoorLockWindow");
+}
+
+///////////////////////////////////////
+/*This function is run when gui is started*/
+void OnStart()
+{
+	
+}
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{	
+
+}
+
+///////////////////////////////////////
+/*This function is run when gui exits*/
+void OnExit()
+{
+	PlayGuiSound("gui_logout", 0.5f);
+	SetLampLit("terminal01", false, true);
+}

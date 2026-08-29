@@ -1,0 +1,741 @@
+/////////////////////////////
+//START WINCH / KILL INFECTED PUZZLE
+
+void WheelAtMax(string asName, int alType, int alState)
+{
+	if(alState != 1) return;
+	if(GetLocalVar("BoxIsUp")==1) return;
+	
+	SetLocalVar("BoxIsUp",1);
+	
+	SetLeverStuck("eleclever01", 0);
+	SetWheelStuck("valve01",1);
+	
+	CreateSoundEntity("winch","18_box_top", "winch");
+	
+	AddEntityCollideCallback("Enter","boxnchain01","boxdown","EnterBoxDown");
+	
+	//AddSubTitle("Wheel At max!", 2);
+}
+
+//----------------------------------------------
+
+void PlayerInteractLever(string asEntity)
+{
+	if(GetLocalVar("BoxIsUp")==1) return;
+	
+	AddSubTitleTrans("18_research_room", "EventInteractStuckLever",3);
+}
+
+//----------------------------------------------
+
+void LeverAtMax(string asName, int alType, int alState)
+{
+	if(alState != 1) return;
+	if(GetLocalVar("BoxIsUp")==0) return;
+	
+	PlayGuiSound("18_pull_lever", 1);
+	
+	CreateSoundEntity("winch","18_box_down", "winch");
+	
+	SetWheelStuck("valve01",-1);
+	
+	CreateTimer("resetwheel", 3, "ResetLeverAndWheel",false);
+	
+	//AddSubTitle("Lever At max!", 2);	
+	
+	SetLocalVar("BoxIsUp",0);
+	
+	if(GetLocalVar("InfectedInKillZone")==1)
+	{
+		CreateTimer("deathtweak1",0.3, "DeathTweak",false);
+		CreateTimer("deathtweak",0.6, "DeathTweak",false);
+		
+		StartFlash(0.25,3,6);
+		
+		SetPlayerActive(false);
+		
+		SetLocalVar("SwansonDead",1);
+		SetupLinkLoadText("link01", //Link name
+				"level16_infected_corridors.dae", //New map
+				"link03", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"LoadTexts", "18_to_16",
+				"loadscreen_infectedcorridor.jpg");
+	}
+}
+
+//-------------------------------------------------
+void DeathTweak(string asTimer)
+{
+	if(asTimer == "deathtweak")
+		CreateSoundEntity("boxdown","break_metal_door", "boxdown");
+		
+	if(asTimer == "deathtweak1")
+	{
+		SetGameEntityActive("infected01", false);
+		
+		CreateSoundEntity("boxdown","18_swanson", "boxdown");
+	
+		CreateTimer("deathtweak2",0.4, "DeathTweak",false);
+	}
+	if(asTimer == "deathtweak2")
+	{
+		PlayGuiSound("09_crush", 1);
+		
+		CreateTimer("killswanson",0.7, "KillSwansonEvents",false);
+	}
+}
+//----------------------------------------------
+void ResetLeverAndWheel(string asTimer)
+{
+	SetWheelStuck("valve01",0);
+	SetLeverStuck("eleclever01", -1);
+}
+
+//----------------------------------------------
+
+void EnterInfectedBoxKillZone(string asParent, string asChild)
+{
+	SetLocalVar("InfectedInKillZone",1);
+	//AddSubTitle("Enter kill zone!", 2);
+}
+
+void LeaveInfectedBoxKillZone(string asParent, string asChild)
+{
+	SetLocalVar("InfectedInKillZone",0);
+	//AddSubTitle("Leave kill zone!", 2);
+}
+
+void EnterBoxDown(string asParent, string asChild)
+{
+	//CreateSoundEntity("boxdown","break_metal_door", "boxdown");
+	
+	RemoveEntityCollideCallback("Enter","boxnchain01","boxdown");
+}
+
+//----------------------------------------------
+
+
+void KillSwansonEvents(string asTimer)
+{
+	float fAdd = 1;
+	
+	switch(GetLocalVar("KillEventCount"))
+	{
+		case 0:
+			//StopGameMusic(0.5,0);
+			//PlayGameMusic("Penumbra_BP_C10", 0.9f,0.5f,false, 10);
+			PlayGameMusic("Penumbra_EP1_C7.ogg", 1,0.5f,false, 10);
+			
+			SetDoorLocked("storagedoor01", false);
+			
+			SetLocalVar("InfectedInKillZone",0);
+						
+			SetGameEntityActive("corpse", true);
+			//for(int i=1; i<=5; ++i) SetGameEntityActive("chunk0"+i,true);
+			
+			SetLocalVar("DeathEvent",1);
+		
+			StartPlayerFearFilter(1);
+			StartPlayerLookAt("lookatcorpse",0.6, 6);
+			fAdd = 2.0f;
+			break;
+		case 2:
+			SetWideScreenActive(true);
+			
+			//Clarence speaks comments on swanson
+			AddRadioMessage("voice_clarence", "18_02_1","voice_clarence_18_02_1.ogg");
+			AddRadioMessage("voice_clarence", "18_02_2","voice_clarence_18_02_2.ogg");
+			
+			fAdd = 7.0f; //<- length of dialouge (or similar)
+			break;
+		case 3:
+			SetPlayerActive(true);
+			SetWideScreenActive(false);
+			
+			SetLocalVar("ClarenceNags",1);
+			AddRadioMessage("voice_clarence", "18_02_3","voice_clarence_18_02_3.ogg");
+			//AddRadioMessage("voice_clarence", "18_02_4","voice_clarence_18_02_4.ogg");
+			//AddRadioMessage("voice_clarence", "18_02_5","voice_clarence_18_02_5.ogg");
+			
+			SetRadioOnEndCallback("ClarenceStopNagging");
+		
+			fAdd = 16.0f; //<- length of dialouge (or similar)
+			break;
+		case 4:
+			StopPlayerFearFilter();
+			StopPlayerLookAt();
+			
+			SetGameEntityActive("largeshelf01", true);
+			SetGameEntityActive("largeshelf02", true);
+			SetGameEntityActive("largeboxes", true);
+			
+			SetLocalVar("DeathEvent",2);
+				
+			AutoSave();
+			return;
+	}
+
+	AddLocalVar("KillEventCount", 1);
+	
+	CreateTimer("killswanson",fAdd, "KillSwansonEvents",false);
+} 
+
+void ClarenceStopNagging()
+{
+	AddRadioMessage("voice_clarence", "18_02_4","voice_clarence_18_02_4.ogg");
+	AddRadioMessage("voice_clarence", "18_02_5","voice_clarence_18_02_5.ogg");
+	
+	SetRadioOnEndCallback("ClarenceStopNagging2");
+	
+	PlayGameMusic("Penumbra_BP_C10", 0.9f,0.03f,false, 10);
+}
+
+void ClarenceStopNagging2()
+{
+	SetLocalVar("ClarenceNags",0);
+}
+
+//----------------------------------------------
+
+void PlayerInteractCorpse(string asEntity)
+{
+	if(GetLocalVar("FoundKey")==0)
+	{
+		//AddSubTitleTrans("18_research_room", "EventSearchCorpse1", 3.5f);
+		AddMessageTrans("18_research_room", "EventSearchCorpse1");
+		PlayGuiSound("pick_key", 1);
+		SetLocalVar("FoundKey",1);
+		GiveItem("swansonkey","item_swanson_key.ent",-1);
+		
+		if(GetLocalVar("ClarenceNags")==0)
+			CreateTimer("clarkey",3,"ClarenceSpeaksAboutKey",false);		
+	}
+	else
+	{
+		AddSubTitleTrans("18_research_room", "EventSearchCorpse2", 3.5f);
+	}	
+}
+
+void ClarenceSpeaksAboutKey(string asTimer)
+{
+	AddRadioMessage("voice_clarence", "18_03_1","voice_clarence_18_03_1.ogg");
+}
+
+
+//----------------------------------------------
+
+
+//STOP WINCH PUZZLE
+/////////////////////////////
+
+
+/////////////////////////////
+//START INFECTED APPEARS
+
+void EnterShowInfected(string asParent, string asChild)
+{
+	RemoveEntityCollideCallback("Enter",asParent, asChild);
+	
+	CreateSoundEntity("lookatdoor","18_infected_noise", "lookatdoor");
+	
+	CreateTimer("showinfected",0.5f, "ShowInfectedEvents",false);
+	
+	StopGameMusic(0.5f,0);
+}
+
+void ShowInfectedEvents(string asTimer)
+{
+	float fAdd = 1;
+	
+	switch(GetLocalVar("InfectedEventCount"))
+	{
+		case 0:
+			PlayGuiSound("player_scare_high", 1);
+			SetPlayerActive(false);
+			SetWideScreenActive(true);
+			
+			StartPlayerLookAt("lookatdoor",3, 13);
+			fAdd = 0.5f;
+			break;
+		case 1:
+			SetDepthOfFieldActive(true,1);
+			SetupDepthOfField(0,0.1,0.2);
+			CreateSoundEntity("lookatdoor","18_slam_door", "lookatdoor");
+			SetDoorLocked("storagedoor01", true);
+			fAdd = 2.5f;
+			break;
+		case 2:
+			PlayGuiSound("player_scare_mid", 1);
+			
+			CreateSoundEntity("lookatinfected","18_infected_noise", "lookatinfected");
+			
+			StartPlayerLookAt("lookatinfected",0.6, 7);
+			
+			SetGameEntityActive("infected01", true);
+			
+			fAdd = 0.7f;
+			break;
+		case 3:	
+			PlayGuiSound("player_scare_low", 1);
+			SetDepthOfFieldActive(false,2);
+			AddBodyImpulse("infirmarydoor02_doorShape","World",6,0,0);
+			fAdd = 2.5f;
+			
+			//Clarence speaks comments on enemy
+			//AddRadioMessage("voice_clarence", "18_01_1","voice_clarence_18_01_1.ogg");
+			//AddRadioMessage("voice_clarence", "18_01_2","voice_clarence_18_01_2.ogg");
+			
+			break;
+		case 4:
+			AddRadioMessage("voice_clarence", "18_01_1","voice_clarence_18_01_1.ogg");
+			AddRadioMessage("voice_clarence", "18_01_2","voice_clarence_18_01_2.ogg");
+			
+			PlayGuiSound("player_scare_high", 1);
+			AddBodyImpulse("infirmarydoor02_doorShape","World",3,0,0);
+			
+			ShowEnemyPlayer("infected01");
+			
+			
+			SetPlayerActive(true);
+			SetWideScreenActive(false);
+			StopPlayerLookAt();
+			return;
+	}
+
+	AddLocalVar("InfectedEventCount", 1);
+	
+	CreateTimer("showinfected",fAdd, "ShowInfectedEvents",false);
+} 
+
+
+//STOP INFECTED APPEARS
+/////////////////////////////
+
+
+/////////////////////////////
+//START MISC INTERACTIONS
+
+void PlayerInteractSodaMachine(string asEntity)
+{
+	AddSubTitleTrans("18_research_room", "EventClickSodaMachine", 3.5f);
+	PlayGuiSound("02_vend_machine_button", 1);
+	
+}
+
+//----------------------------------------------
+
+void PlayerInteractGate(string asEntity)
+{
+	AddSubTitleTrans("18_research_room", "EventInteractGate", 3.5f);
+	PlayGuiSound("interact_locked_metal_door", 0.7f);
+}
+
+//----------------------------------------------
+
+void UseKeyOnDoor(string asItem, string asEntity)
+{
+	AddSubTitleTrans("18_research_room", "EventUnlockDoor", 3.5f);	
+	
+	SetDoorLocked("door01", false);
+	PlayGuiSound("key_unlock", 1);
+	
+	//PlayGameMusic("Penumbra_BP_PS6", 0.9f,0.6f,false, 10);
+	
+	RemoveItem(asItem);
+	
+	RemoveNotebookTask("18LockedDoor");
+	RemoveEntityCallback("PlayerInteract","door01");
+}
+
+//----------------------------------------------
+
+void InteractComputer(bool abActive)
+{
+	if(abActive)
+	{
+		
+		OpenScreenGui("18_terminal_gui.gui");	
+		
+		CreateLocalVar("openterminal",0);
+		if(GetLocalVar("openterminal")==0)
+		{
+			SetGlobalVar("18_SwansonDead",1);
+			SetLocalVar("openterminal",1);
+			AddRadioMessage("voice_clarence", "18_04_1","voice_clarence_18_04_1.ogg");	
+		}
+	}
+}
+
+//----------------------------------------------
+
+void UseCoinOnSodaMachine(string asItem, string asEntity)
+{
+	RemoveItem(asItem);
+	
+	PlayGuiSound("02_vend_machine_coin", 1);
+	
+	//AddSubTitleTrans("18_research_room", "EventCoinOnSodaMachine", 3.5f);		
+	
+	CreateTimer("spraycans", 3, "SprayCans",false);
+}
+
+void SprayCans(string asTimer)
+{
+	CreateTimer("sodacan01", 0.1,"ShootCan",false);
+	CreateTimer("sodacan02", 2.1,"ShootCan",false);
+	CreateTimer("sodacan03", 4.6,"ShootCan",false);
+	CreateTimer("sodacan04", 6.7,"ShootCan",false);
+}
+
+void ShootCan(string asTimer)
+{
+	CreateSoundEntity("sodadown","02_vend_machine_can","sodamachine");
+	CreateTimer(asTimer, 0.3,"ShootCan02", false);
+}
+
+void ShootCan02(string asTimer)
+{
+	CreateSoundEntity("sodadown","imp_metal_can_high","sodamachine");
+	SetGameEntityActive(asTimer,true);
+	AddBodyImpulse(asTimer,"World", RandFloat(8,17), RandFloat(0,2), RandFloat(-2,2));
+}
+
+
+//----------------------------------------------
+
+void PlayerInteractDoor(string asEntity)
+{
+	RemoveEntityCallback("PlayerInteract","door01");	
+	
+	AddNotebookTask("18LockedDoor", "PersonalNotes", "18LockedDoor");
+}
+
+//-------------------------------------------------
+
+void PlayerInteractBath(string asEntity)
+{
+	if(asEntity == "smallsinks")
+		PlayGuiSound("interact_sink", 0.6f);
+	if(asEntity == "toilet01" || asEntity == "toilet02")
+		PlayGuiSound("interact_toilet", 0.9f);
+}
+
+//----------------------------------------------
+
+void InteractDesklamp(bool abActive)
+{
+	if(abActive)
+	{
+		if(GetLocalVar("TurnOnDesklamp")==0)
+		{
+			CreateTimer("delaylightoff",0.2f, "DelayLightOff",false);
+			SetLocalVar("TurnOnDesklamp",1);
+		}
+	}
+}
+void DelayLightOff(string asTimer)
+{
+	SetLampLit("florescent01", false, false);
+	
+	SetSectorProperties("4",0.7f,0.7f,0.7f);
+	SetSectorProperties("5",0.8f,0.8f,0.8f);
+	
+	//FadeOutSoundEntity("lsound3",2);
+			
+	//CreateSoundEntity("paperpiles01","18_light_out", "paperpiles01");
+	CreateSoundEntity("paperpiles01","light_flicker.snt", "paperpiles01");
+	
+	CreateTimer("delaylightoff",1.2f, "DelayLightOff02",false);
+}
+
+void DelayLightOff02(string asTimer)
+{
+	SetSectorProperties("4",1.5,1.5,1.5);
+	SetSectorProperties("5",1.0f,1.0f,1.0f);
+	
+	
+	SetLampLit("florescent01", true, false);
+	
+	CreateTimer("delaylightoff",0.2f, "DelayLightOff03",false);
+	CreateSoundEntity("paperpiles01","light_flicker.snt", "paperpiles01");
+}
+
+void DelayLightOff03(string asTimer)
+{
+	SetSectorProperties("4",0.7f,0.7f,0.7f);
+	SetSectorProperties("5",0.8f,0.8f,0.8f);
+	
+	SetLampLit("florescent01", false, false);
+	
+	CreateTimer("delaylightoff",0.3f, "DelayLightOff04",false);
+	CreateSoundEntity("paperpiles01","light_flicker.snt", "paperpiles01");
+}
+
+void DelayLightOff04(string asTimer)
+{
+	SetSectorProperties("4",1.5,1.5,1.5);
+	SetSectorProperties("5",1.0f,1.0f,1.0f);
+	
+	
+	SetLampLit("florescent01", true, false);
+	
+	CreateTimer("delaylightoff",0.3f, "DelayLightOff05",false);
+	CreateSoundEntity("paperpiles01","light_flicker.snt", "paperpiles01");
+}
+
+void DelayLightOff05(string asTimer)
+{
+	SetSectorProperties("4",0.7f,0.7f,0.7f);
+	SetSectorProperties("5",0.8f,0.8f,0.8f);
+	
+	SetLampLit("florescent01", false, false);
+	
+	CreateTimer("delaylightoff",0.5f, "DelayLightOff06",false);
+	CreateSoundEntity("paperpiles01","light_flicker.snt", "paperpiles01");
+}
+
+void DelayLightOff06(string asTimer)
+{
+	SetSectorProperties("4",1.5,1.5,1.5);
+	SetSectorProperties("5",1.0f,1.0f,1.0f);
+	
+	SetLampLit("florescent01", true, true);
+	CreateSoundEntity("paperpiles01","light_flicker.snt", "paperpiles01");
+}
+
+//STOP MISC INTERACTIONS
+/////////////////////////////
+
+
+////////////////
+//START NARRATOR
+void Narrator(string asTimer)
+{
+	if(asTimer == "narrator1")
+		PlayGuiSound("general_speaker_noise", 1);
+	
+	if(asTimer == "narrator2")
+		PlayGuiSound("voice_narrator_xx_03_1", 1);
+}
+//STOP NARRATOR
+///////////////
+
+
+//////////////////////////////////////////////////////////
+/*This function is run the FIRST time the map is loaded */
+void OnStart()
+{	
+	//MAP INIT
+	PlayGameMusic("Penumbra_BP_A4", 0.9f,0.3f,true, 0);
+	
+	LinkSoundEnvToAllSectors("soundenvs/EnvPreset039_Factory_LargeRoom.snv", 0.01f);
+	LinkSoundEnvToSector("4", "soundenvs/EnvPreset037_Factory_MediumRoom.snv", 0.01f,10);
+	LinkSoundEnvToSector("2", "soundenvs/EnvPreset043_Factory_SmallRoom.snv", 0.01f,10);
+	LinkSoundEnvToSector("3", "soundenvs/EnvPreset043_Factory_SmallRoom.snv", 0.01f,10);
+	LinkSoundEnvToSector("5", "soundenvs/EnvPreset003_Bathroom.snv", 0.01f,10);
+	LinkSoundEnvToSector("6", "soundenvs/EnvPreset002_Room.snv", 0.01f,10);
+	
+	SetSectorProperties("3",1.3,1,1);
+	SetSectorProperties("4",1.5,1.5,1.5);
+	
+	SetAmbientColor(0.07,0.09,0.08); //Röd, Grön och Blå som kan ha värde 0.0 till 1.0, 0 är helt mörkt.
+	
+	SetFogActive(true);			//true eller false. Om det ska vara fog i banan
+	SetFogCulling(false);			//true eller false. Culling är en optimering som gör att saker som är helt täckta av fog inte renderas.
+	SetFogProperties(12, 			//The distance at which fog start
+					 24,  			//The distance at which fog has reach max intensity
+					 0.15,0.18,0.15 //Color of fog (r,g,b)
+									//Setting this to color of the skybox
+					);
+					
+	SetMapGameNameTrans("SaveNames", "level18_research_room");
+	
+	//LIGHT INTIT
+	//SetLight3DOnlyAffectInSector("uv1_pointLight1", false);
+	//SetLight3DOnlyAffectInSector("wallflour01_pointLight1", false);
+	//SetLight3DOnlyAffectInSector("manylights", false);
+	
+						
+					
+	//ENTITY INIT
+	SetLampLit("desklamp01", false, false);
+	
+	SetDoorLocked("door01", true);
+	SetDoorLockedProperties("door01","18_research_room","EventDoorLocked",
+				"interact_closed_door",true);
+				
+	SetDoorLockedProperties("storagedoor01","18_research_room","EventDoorJammed",
+				"interact_closed_door",true);
+				
+	SetLeverStuck("eleclever01", -1);
+	SetGameEntityMaxInteractDist("eleclever01",2);
+	
+	SetGameEntityActive("infected01", false);
+	
+	SetGameEntityActive("corpse", false);
+	
+	for(int i=1; i<=4; ++i) SetGameEntityActive("sodacan0"+i, false);
+	
+	SetLampLit("terminal01",false,false);
+	
+	//ConnectWheelToController("valve01","boxnchain01","position",3.1,0.1);
+	ConnectWheelToJoint("valve01","boxnchain01_joint1",-3.2f, 0.4f, 0.05f);
+	//SetJointProperty("boxnchain01_joint1", "MinLimit", -3.2);
+	//SetJointProperty("boxnchain01_joint1", "MaxLimit", 5.2);
+	
+	RemoveItem("keycard");
+	
+	SetGameEntityActive("largeshelf01", false);
+	SetGameEntityActive("largeshelf02", false);
+	SetGameEntityActive("largeboxes", false);
+	
+	PreloadSound("player_scare_high.snt"); PreloadSound("player_scare_med.snt");
+	PreloadSound("player_scare_low.snt");
+	
+	
+	//LINK INIT
+	SetupLink(	"link01", //Link name
+			"level16_infected_corridors.dae", //New map
+			"link03", //Positon on new map
+			"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+			0.5f , 0.5f,//Fade out and in time (seconds).
+			"loadscreen_infectedcorridor.jpg");
+	
+	
+	//CALLBACK INIT
+	SetWheelCallback("valve01", "Enter", "WheelAtMax");
+	SetLeverCallback("eleclever01", "Enter", "LeverAtMax");
+	
+	AddEntityCollideCallback("Enter","infected01","boxkillzone","EnterInfectedBoxKillZone");
+	AddEntityCollideCallback("Leave","infected01","boxkillzone","LeaveInfectedBoxKillZone");
+	
+	AddEntityCollideCallback("Enter","Player","showinfected","EnterShowInfected");
+	
+	
+	//INTERACT INIT
+	AddEntityCallback("PlayerInteract","smallsinks","PlayerInteractBath");
+	AddEntityCallback("PlayerInteract","toilet02","PlayerInteractBath");
+	AddEntityCallback("PlayerInteract","toilet01","PlayerInteractBath");
+	
+	AddEntityCallback("PlayerInteract","door01","PlayerInteractDoor");	
+		
+	AddEntityCallback("PlayerInteract","sodamachine","PlayerInteractSodaMachine");
+	AddEntityCallback("PlayerInteract","gate","PlayerInteractGate");
+	
+	AddEntityCallback("PlayerInteract","eleclever01","PlayerInteractLever");
+	
+	AddEntityCallback("PlayerInteract","corpse","PlayerInteractCorpse");
+	
+	AddUseCallback("swansonkey", "door01", "UseKeyOnDoor");
+	
+	AddUseCallback("coin03", "sodamachine", "UseCoinOnSodaMachine");
+	
+	SetLampLitChangeCallback("terminal01","InteractComputer");
+	SetLampLitChangeCallback("desklamp01","InteractDesklamp");
+	
+	
+	//VAR INIT
+	CreateLocalVar("BoxIsUp",0); //If the metal box is it's tops postion and rad to be dropped.
+	CreateLocalVar("InfectedInKillZone",0); //If infected is below the box or not.
+	CreateLocalVar("KillEventCount",0); //Count used for kill event.
+	CreateLocalVar("InfectedEventCount",0); //Count used for Infected appears event.
+	CreateLocalVar("FoundKey",0); //See if player has searched corpse..
+	CreateLocalVar("SwansonDead",0); //See if swanson has been killed and if a new load text used.	
+	CreateLocalVar("TurnOnDesklamp",0);	//Lights overload
+	CreateLocalVar("ClarenceNags",0);	//If clarence is still talking after killing Swanson. Use to determine if to play pickup key comment.
+	CreateLocalVar("DeathEvent",0);		//If the death event has started.
+	
+	CreateTimer("narrator1",5,"Narrator",false);
+	CreateTimer("narrator2",6.2f,"Narrator",false);
+	
+	
+	//TEXT INIT
+	SetGameEntityDescriptionOnceTrans("sodamachine","18_research_room","DescSodaMachine");
+	SetGameEntityDescriptionOnceTrans("projscreen","18_research_room","DescProjectionScreen");
+	SetGameEntityDescriptionOnceTrans("shelf01","18_research_room","DescShelf01");
+	SetGameEntityDescriptionOnceTrans("paperpiles01","18_research_room","DescPaperPile01");
+	SetGameEntityDescriptionOnceTrans("paperpiles02","18_research_room","DescPaperPile02");
+	SetGameEntityDescriptionOnceTrans("brokenlamp","18_research_room","DescBrokenLamp");
+	SetGameEntityDescriptionOnceTrans("toilet01","18_research_room","DescToilet01");
+	SetGameEntityDescriptionOnceTrans("toilet02","18_research_room","DescToilet02");
+	SetGameEntityDescriptionOnceTrans("bloodsign","18_research_room","DescBloodSign");
+	SetGameEntityDescriptionOnceTrans("photos01","18_research_room","DescPhotos01");
+	SetGameEntityDescriptionOnceTrans("postercalender","18_research_room","DescPosterCalender");
+	SetGameEntityDescriptionOnceTrans("largeshelf01","18_research_room","DescLargeShelf01");
+	SetGameEntityDescriptionOnceTrans("largeshelf02","18_research_room","DescLargeShelf02");
+	SetGameEntityDescriptionOnceTrans("gate","18_research_room","DescGate");
+	SetGameEntityDescriptionOnceTrans("winch","18_research_room","DescWinch");
+	SetGameEntityDescriptionOnceTrans("largeboxes","18_research_room","DescLargeBoxes");
+	SetGameEntityDescriptionOnceTrans("sink","18_research_room","DescSink");
+	SetGameEntityDescriptionOnceTrans("strangephotos","18_research_room","DescStrangePhotos");
+	SetGameEntityDescriptionOnceTrans("metalshelves01","18_research_room","DescShelves01");
+	SetGameEntityDescriptionOnceTrans("metalshelves02","18_research_room","DescShelves02");
+	SetGameEntityDescriptionOnceTrans("metalshelves03","18_research_room","DescShelves03");
+	SetGameEntityDescriptionOnceTrans("smallsinks","18_research_room","DescSmallSinks");
+	SetGameEntityDescriptionOnceTrans("corpse","18_research_room","DescCorpse");
+	
+	RemoveNotebookTask("16KeyCardNeeded");
+	
+	AutoSave();
+	
+	//Debug:
+	//RemoveEntityCollideCallback("Enter","Player","showinfected");
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is loaded */
+void OnLoad()
+{
+	if(GetLocalVar("SwansonDead")==1)
+	{
+		SetLocalVar("SwansonDead",2);
+		SetupLink(	"link01", //Link name
+				"level16_infected_corridors.dae", //New map
+				"link03", //Positon on new map
+				"door_leveldoor01_open","door_leveldoor01_close", //Stop and end sound.
+				0.5f , 0.5f,//Fade out and in time (seconds).
+				"loadscreen_infectedcorridor.jpg");
+	}
+
+
+
+
+
+
+}
+
+
+///////////////////////////////////////
+/*This function is run 60 times a sec*/
+void OnUpdate()
+{
+	/*float fAngle =  GetWheelAngle("valve01");
+	float fT = fAngle / 1050.0f;
+	
+	float fMin = (0.4 + 3.2) * fT - 3.2;
+	
+	SetJointProperty("boxnchain01_joint1", "MinLimit", fMin);*/
+		
+}
+
+
+/////////////////////////////////////////////////////
+/*This function is run everytime the map is unloaded */
+void OnExit()
+{
+	if(GetLocalVar("DeathEvent")==1)
+	{
+		StopPlayerFearFilter();
+		StopPlayerLookAt();
+			
+		SetLocalVar("DeathEvent",2);
+	}
+}
+
+
+
+

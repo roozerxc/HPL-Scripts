@@ -1,0 +1,204 @@
+#include "terminals/phone_base.hps"
+#include "helpers/helper_props.hps"
+#include "helpers/helper_audio.hps"
+#include "helper_map.hps"
+
+
+
+//------------------------------------------------------------
+
+class cScrEntityApartmentPhone: cScrEntityBasePhone
+{
+	///////////////////////////////////////
+	/*This function is run once, when gui is loaded*/
+	/* (This means all callbacks etc should be done here)*/
+	void OnLoad()
+	{
+		cScrEntityBasePhone::OnLoad();
+		SetupCaller();
+	}
+	
+	
+	///////////////////////////////////////
+	/*This function is run 60 times a sec*/
+	void OnUpdate(float afTimeStep)
+	{
+		cScrEntityBasePhone::OnUpdate(afTimeStep);
+	}
+
+	///////////////////////////////////////
+	/*This function is run when gui exits*/
+	void OnExit()
+	{
+		cScrEntityBasePhone::OnExit();
+	}
+
+	//-------------------------------------------------------
+	
+	/////////////////////////////////////////
+	// INIT CALLER AND VOICE DEPENDING ON GLOBAL VARS
+	/////////////////////////////////////////
+	
+	//-------------------------------------------------------
+	
+	void SetupCaller()
+	{
+		msCallerID = "David";
+		tWString sWCallerID = cResources_Translate("00_01_apartment", "GUILabelCallerID"+msCallerID);
+		
+		cWidgetLabel@ pCallerID = cast<cWidgetLabel>(mpGUI.GetWidgetFromName("LabelCallerID"));
+		
+		pCallerID.SetText(sWCallerID);
+		pCallerID.SetTextAlign(eFontAlign_Center);
+	}
+	
+	
+	//-------------------------------------------------------
+	
+	/////////////////////////////////////////
+	// ANSWER OR HANGUP
+	/////////////////////////////////////////
+	
+	//-------------------------------------------------------
+	
+	void Answer(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		cScript_SetGlobalVarBool("AnsweredPhone", true); //In time
+		
+		Sound_Stop("phone_ringing", 0);
+		
+		Voice_SetFocusScene("PhoneCall");
+		
+		Dialog_Begin();
+			Dialog_AddBranch("CompleteCall");
+			Dialog_AddSubject("CompleteCall", "PhoneCallEnded");
+		Dialog_End();
+	
+		DropFocus();
+	}
+	
+	//-------------------------------------------------------
+	
+	void Hangup(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		DropFocus();
+	}
+	//-------------------------------------------------------
+	
+	/////////////////////////////////////////
+	// READ SMS OR CLOSE PHONE
+	/////////////////////////////////////////
+	
+	//-------------------------------------------------------
+	
+	void Yes(iWidget@ apWidget, cGuiMessageData@ apData)
+	{
+		//Remove labels
+		mpGUI.GetWidgetFromName("LabelCallIncoming").SetVisible(false);
+		mpGUI.GetWidgetFromName("LabelCallerID").SetVisible(false);
+		mpGUI.GetWidgetFromName("LabelReadNow").SetVisible(false);
+
+		//Remove button
+		mpGUI.GetWidgetFromName("AnswerButton").SetVisible(false);
+		mpGUI.GetWidgetFromName("LabelYes").SetVisible(false);
+		
+		//Change hangup/no button to close button
+		mpGUI.GetWidgetFromName("LabelNo").SetText( cResources_Translate("00_01_apartment", "GUIButtonClose") );
+
+		//Show SMS
+		cWidgetLabel@ pSMS = cast<cWidgetLabel>(mpGUI.GetWidgetFromName("LabelSMS"));
+		
+		pSMS.SetText( cResources_Translate("00_01_apartment", "GUILabelSMS"+msCallerIDSMS) );
+		pSMS.SetWordWrap(true);
+
+		AddCallback("HangupButton", eGuiMessage_ButtonPressed, "Close");
+		AddCallback("HangupButton", eGuiMessage_MouseDown, "Close");
+	}
+	
+	//-------------------------------------------------------
+	
+	/////////////////////////////////////////
+	// START AND EXIT THE TERMINAL
+	/////////////////////////////////////////
+	
+	//-------------------------------------------------------
+	
+	void OnPlayerEnter()
+	{
+		//IF msCallerIDSMS is set then this is a second phone use, ie a SMS has arrived.
+		//Update texts and graphics to make phone in SMS state.
+		if(msCallerIDSMS != "" || cScript_GetGlobalVarBool("PhoneSMSSent") == true)
+		{
+			msCallerIDSMS = msCallerID;
+			//Set SMS incoming message
+			tWString sWIncomingSMS = cResources_Translate("00_01_apartment", "GUILabelIncomingSMS");
+			
+			cWidgetLabel@ pIncomingSMS = cast<cWidgetLabel>(mpGUI.GetWidgetFromName("LabelCallIncoming"));
+			pIncomingSMS.SetText(sWIncomingSMS);
+			pIncomingSMS.SetTextAlign(eFontAlign_Center);
+			
+			//Set name of SMS sender
+			tWString sWCallerID = cResources_Translate("00_01_apartment", "GUILabelCallerID"+msCallerIDSMS);
+		
+			cWidgetLabel@ pCallerID = cast<cWidgetLabel>(mpGUI.GetWidgetFromName("LabelCallerID"));
+		
+			pCallerID.SetText(sWCallerID);
+			pCallerID.SetTextAlign(eFontAlign_Center);
+			
+			//Set read now label
+			tWString sWReadNow = cResources_Translate("00_01_apartment", "GUILabelReadNow");
+		
+			cWidgetLabel@ pReadNow = cast<cWidgetLabel>(mpGUI.GetWidgetFromName("LabelReadNow"));
+		
+			pReadNow.SetText(sWReadNow);
+			pReadNow.SetTextAlign(eFontAlign_Center);
+			
+			mpGUI.GetWidgetFromName("LabelYes").SetText(cResources_Translate("00_01_apartment", "GUIButtonYes"));
+			mpGUI.GetWidgetFromName("LabelNo").SetText(cResources_Translate("00_01_apartment", "GUIButtonNo"));
+			
+			cWidgetImage@ pAnswerImage = cast<cWidgetImage>(mpGUI.GetWidgetFromName("AnswerButton"));
+			pAnswerImage.SetImage(mBaseObj.GetImage("ReadImage"));
+			cWidgetImage@ pHangupImage = cast<cWidgetImage>(mpGUI.GetWidgetFromName("HangupButton"));
+			pHangupImage.SetImage(mBaseObj.GetImage("SkipImage"));
+			
+			mpGUI.GetWidgetFromName("Caller").SetVisible(false);
+			
+			AddCallback("AnswerButton", eGuiMessage_ButtonPressed, "Yes");
+			AddCallback("AnswerButton", eGuiMessage_MouseDown, "Yes");
+			AddCallback("HangupButton", eGuiMessage_ButtonPressed, "No");
+			AddCallback("HangupButton", eGuiMessage_MouseDown, "No");
+			
+			mpGUI.GetWidgetFromName("BackgroundScreen").SetVisible(true);
+			
+			return;
+		}
+		
+		cScript_SetGlobalVarBool("PlayerOnPhone", true);	//Used to not have characters start talking while he is on phone.
+
+		mpGUI.GetWidgetFromName("BackgroundScreen").SetVisible(true);
+		
+		mpGUI.GetWidgetFromName("LabelYes").SetText(cResources_Translate("00_01_apartment", "GUIButtonAnswer"));
+		mpGUI.GetWidgetFromName("LabelNo").SetText(cResources_Translate("00_01_apartment", "GUIButtonHangup"));
+		
+	}
+	
+	void OnPlayerExit()
+	{
+		cScrEntityBasePhone::OnPlayerExit();
+		Player_SetActive(true);
+		
+		Prop_SetActiveAndFade("cellphone_terminal", false, 0);
+	
+		Sound_Stop("phone_ringing", 0);
+		
+		//Player gets a SMS couple of seconds later if he never talked to anyone on the phone..
+		if(cScript_GetGlobalVarInt("AnsweredPhone") != 1 && msCallerIDSMS == "")
+		{
+			cLux_AddDebugMessage("SMS set");
+			
+			msCallerIDSMS = msCallerID;
+			
+			Map_AddTimer("phone_sms", 10, "TimerPhoneSMS"); //Method in level .hps file.
+		}
+	}
+}
